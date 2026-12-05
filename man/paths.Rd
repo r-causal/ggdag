@@ -94,7 +94,8 @@ ggdag_paths_fan(
 checks DAG for outcome variable.}
 
 \item{adjust_for}{character vector, a set of variables to control for.
-Default is \code{NULL}.}
+The default, \code{NULL}, uses the adjusted nodes recorded on the DAG, including
+those set by \code{\link[=adjust_for]{adjust_for()}}. Pass \code{character(0)} to find unadjusted paths.}
 
 \item{limit}{maximum amount of paths to show. In general, the number of paths grows
 exponentially with the number of variables in the graph, such that path inspection

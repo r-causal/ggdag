@@ -104,7 +104,8 @@ strip_path_results <- function(.tdy_dag) {
 #' @inheritParams path_params
 #' @inheritParams dagitty::paths
 #' @param adjust_for character vector, a set of variables to control for.
-#'   Default is `NULL`.
+#'   The default, `NULL`, uses the adjusted nodes recorded on the DAG, including
+#'   those set by [adjust_for()]. Pass `character(0)` to find unadjusted paths.
 #' @param directed logical. Should only directed paths be shown?
 #' @param paths_only logical. Should only open paths be returned? Default is
 #'   `FALSE`, which includes every variable and edge in the DAG regardless
@@ -148,12 +149,13 @@ dag_paths <- function(
 ) {
   .tdy_dag <- if_not_tidy_daggity(.dag, ...)
   .tdy_dag <- strip_path_results(.tdy_dag)
+  .dag <- pull_dag(.tdy_dag)
 
   if (is.null(from)) {
-    from <- dagitty::exposures(pull_dag(.tdy_dag))
+    from <- dagitty::exposures(.dag)
   }
   if (is.null(to)) {
-    to <- dagitty::outcomes(pull_dag(.tdy_dag))
+    to <- dagitty::outcomes(.dag)
   }
   if (is_empty_or_null(from) || is_empty_or_null(to)) {
     abort(
@@ -165,10 +167,11 @@ dag_paths <- function(
     )
   }
   check_single_endpoints(from, to, "dag_paths")
+  adjust_for <- adjust_for %||% dagitty::adjustedNodes(.dag)
 
   # Get all paths of the requested type
   all_paths_raw <- dagitty::paths(
-    pull_dag(.tdy_dag),
+    .dag,
     from,
     to,
     Z = adjust_for,
@@ -178,7 +181,7 @@ dag_paths <- function(
 
   # Get directed paths to identify causal paths
   causal_paths_raw <- dagitty::paths(
-    pull_dag(.tdy_dag),
+    .dag,
     from,
     to,
     Z = adjust_for,
