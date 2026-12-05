@@ -9,7 +9,9 @@ vignette: >
   %\VignetteEncoding{UTF-8}
 ---
 
-```{r setup, include = FALSE}
+```{r}
+#| label: setup
+#| include: false
 if (identical(Sys.getenv("IN_PKGDOWN"), "true")) {
   dpi <- 320
 } else {
@@ -30,7 +32,8 @@ set.seed(2939)
 
 *A quick note on terminology: I use the terms confounding and selection bias below, the terms of choice in epidemiology. The terms, however, depend on the field. In some fields, confounding is referred to as omitted variable bias or selection bias. Selection bias also sometimes refers to* variable *selection bias, a related issue that refers to misspecified models.*
 
-```{r set_theme}
+```{r}
+#| label: set_theme
 #  set theme of all DAGs to `theme_dag()`
 library(ggdag)
 library(ggplot2)
@@ -73,7 +76,8 @@ ggdag(coffee_dag, text = FALSE, use_labels = "label")
 
 Which one is the confounder, addictive behavior or smoking? Only one or the other needs to be controlled for to block the path:
 
-```{r, fig.width = 7.5}
+```{r}
+#| fig-width: 7.5
 ggdag_adjustment_set(coffee_dag, text = FALSE, use_labels = "label", shadow = TRUE)
 ```
 
@@ -103,7 +107,8 @@ m_bias(
 
 From a classical confounding perspective, it seems like the mother's diabetes status might be a confounder: it's associated with both the exposure and outcome, and it's not a descendant of either. However, the association with the outcome and exposure is not direct for either; it's due to confounding by genetic risk and childhood income, respectively. Drawing it as a DAG makes it clear that the mother's diabetes status is a collider, and adjusting for it will induce an association between genetic risk and childhood income, thus opening a back-door path from education to diabetes status:
 
-```{r, fig.width = 7.5}
+```{r}
+#| fig-width: 7.5
 m_bias(
   x = "Education",
   y = "Diabetes",
