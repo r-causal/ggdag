@@ -87,7 +87,10 @@ test_that("path plots honor conditioning already recorded on the DAG", {
 
   for (node in c("z", "w")) {
     adjusted <- ggdag_paths_fan(adjust_for(dag, node))
-    expect_setequal(stats::na.omit(adjusted$data$path_type), c("direct", "other"))
+    expect_setequal(
+      stats::na.omit(adjusted$data$path_type),
+      c("direct", "other")
+    )
   }
 
   overridden <- ggdag_paths_fan(
