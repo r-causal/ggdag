@@ -14,6 +14,8 @@
 
 * `dagify()` raises its own condition classes for a formula it rejects. Each formula was validated through `purrr::walk()`, so a self-loop arrived wrapped in `purrr_error_indexed` and `tryCatch(ggdag_dag_error = )` did not see it.
 
+* `dagify()` accepts `adjusted` to record conditioned variables when creating a DAG. `ggdag_adjust()` uses these variables when plotting the adjusted graph. (#112)
+
 * `dagify()` keeps the curvature of an edge whose parent is a name written in backticks, such as `y ~ curved(\`my var\`, 0.5)`. The name was read in its deparsed form, backticks and all, so it matched no node and the curvature was dropped without a word.
 
 * A node name ending in a backslash is rejected with an error from ggdag rather than a parse error from dagitty. dagitty reads the last backslash of a name as escaping the closing quote, so such a name cannot be written down at all.

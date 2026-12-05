@@ -9,6 +9,7 @@ dagify(
   exposure = NULL,
   outcome = NULL,
   latent = NULL,
+  adjusted = NULL,
   labels = NULL,
   coords = NULL
 )
@@ -24,6 +25,9 @@ the DAG)}
 
 \item{latent}{a character vector for any latent variables (must be a variable
 name in the DAG)}
+
+\item{adjusted}{a character vector of variable names to mark as adjusted.
+Use \code{\link[=ggdag_adjust]{ggdag_adjust()}} to plot the graph with these adjustments.}
 
 \item{labels}{a named character vector, labels for variables in the DAG}
 
