@@ -46,6 +46,8 @@ dag2 <- dag
 #'   the DAG)
 #' @param latent a character vector for any latent variables (must be a variable
 #'   name in the DAG)
+#' @param adjusted a character vector of variable names to mark as adjusted.
+#'   Use [ggdag_adjust()] to plot the graph with these adjustments.
 #' @param labels a named character vector, labels for variables in the DAG
 #' @param coords coordinates for the DAG nodes. Can be a named list or a
 #'   `data.frame` with columns x, y, and name
@@ -100,6 +102,7 @@ dagify <- function(
   exposure = NULL,
   outcome = NULL,
   latent = NULL,
+  adjusted = NULL,
   labels = NULL,
   coords = NULL
 ) {
@@ -110,6 +113,7 @@ dagify <- function(
     exposure,
     outcome,
     latent,
+    adjusted,
     call = rlang::current_env()
   )
 
@@ -151,6 +155,9 @@ dagify <- function(
   }
   if (!is.null(latent)) {
     dagitty::latents(dgty) <- latent
+  }
+  if (!is.null(adjusted)) {
+    dagitty::adjustedNodes(dgty) <- adjusted
   }
   if (!is.null(coords)) {
     if (is.data.frame(coords)) {
@@ -241,6 +248,7 @@ validate_dag_inputs <- function(
   exposure = NULL,
   outcome = NULL,
   latent = NULL,
+  adjusted = NULL,
   call = rlang::caller_env()
 ) {
   # Every argument must be a two-sided formula before anything indexes into it.
@@ -293,7 +301,7 @@ validate_dag_inputs <- function(
   # Collect all variables mentioned in formulas
   all_vars_in_dag <- unique(unlist(purrr::map(fmlas, ~ all.vars(.x))))
 
-  # Validate that exposure, outcome, and latent are in the DAG
+  # Validate that named variables are in the DAG
   if (!is.null(exposure) && !all(exposure %in% all_vars_in_dag)) {
     missing <- setdiff(exposure, all_vars_in_dag)
     abort(
@@ -323,6 +331,18 @@ validate_dag_inputs <- function(
     abort(
       c(
         "Latent variable(s) not found in DAG.",
+        "x" = "Missing: {.val {missing}}",
+        "i" = "Available variables: {.val {all_vars_in_dag}}"
+      ),
+      error_class = "ggdag_missing_error"
+    )
+  }
+
+  if (!is.null(adjusted) && !all(adjusted %in% all_vars_in_dag)) {
+    missing <- setdiff(adjusted, all_vars_in_dag)
+    abort(
+      c(
+        "Adjusted variable(s) not found in DAG.",
         "x" = "Missing: {.val {missing}}",
         "i" = "Available variables: {.val {all_vars_in_dag}}"
       ),

@@ -69,6 +69,34 @@ test_that("dagify validates variables exist in DAG", {
   )
 })
 
+test_that("dagify records adjusted nodes", {
+  model <- dagify(
+    y ~ x + z + `other cause`,
+    x ~ z,
+    exposure = "x",
+    outcome = "y",
+    adjusted = c("other cause", "z")
+  )
+
+  expect_setequal(dagitty::adjustedNodes(model), c("other cause", "z"))
+  expect_identical(dagitty::exposures(model), "x")
+  expect_identical(dagitty::outcomes(model), "y")
+
+  plotted <- ggdag_adjust(model)
+  expect_setequal(
+    plotted$data$name[plotted$data$adjusted == "adjusted"],
+    c("other cause", "z")
+  )
+})
+
+test_that("dagify rejects adjusted nodes that are missing from the DAG", {
+  expect_error(
+    dagify(y ~ x + z, adjusted = c("z", "unknown"), exposure = "x"),
+    "Adjusted variable.*not found in DAG",
+    class = "ggdag_missing_error"
+  )
+})
+
 test_that("dagify accepts valid DAG specifications", {
   expect_silent(
     dag1 <- dagify(y ~ x + z, x ~ z, exposure = "x", outcome = "y")
