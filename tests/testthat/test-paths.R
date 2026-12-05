@@ -73,6 +73,33 @@ test_that("DAG paths are identified and drawn correctly", {
   )
 })
 
+test_that("path plots honor conditioning already recorded on the DAG", {
+  dag <- dagify(
+    z ~ x + y,
+    y ~ x,
+    w ~ z,
+    exposure = "x",
+    outcome = "y"
+  )
+
+  unadjusted <- ggdag_paths_fan(dag)
+  expect_setequal(stats::na.omit(unadjusted$data$path_type), "direct")
+
+  for (node in c("z", "w")) {
+    adjusted <- ggdag_paths_fan(adjust_for(dag, node))
+    expect_setequal(
+      stats::na.omit(adjusted$data$path_type),
+      c("direct", "other")
+    )
+  }
+
+  overridden <- ggdag_paths_fan(
+    adjust_for(dag, "z"),
+    adjust_for = character(0)
+  )
+  expect_setequal(stats::na.omit(overridden$data$path_type), "direct")
+})
+
 test_that("dag_paths() handles no open paths correctly (issue #180)", {
   # Create a DAG where Treatment and Outcome are d-separated by a collider
   dag <- dagify(
