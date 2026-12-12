@@ -130,6 +130,11 @@ adjustment sets or a \code{ggplot}
 \description{
 See \code{\link[dagitty:adjustmentSets]{dagitty::adjustmentSets()}} for details.
 }
+\details{
+To find adjustment sets for the joint effect of several exposures,
+pass their names as a character vector to \code{exposure} in \code{\link[=dagify]{dagify()}} or in
+either adjustment-set function.
+}
 \section{Edge layers of the composite plotters}{
 
 The plotters that color or fade edges by an analysis column build their edge
@@ -160,5 +165,15 @@ ggdag_adjustment_set(
   exposure = "x3",
   outcome = "x5"
 )
+
+# The joint effect of x1 and x2 on y requires adjustment for z1 and z2.
+joint_dag <- dagify(
+  y ~ x1 + x2 + z1 + z2,
+  x1 ~ z1,
+  x2 ~ z2,
+  exposure = c("x1", "x2"),
+  outcome = "y"
+)
+dag_adjustment_sets(joint_dag)
 
 }
