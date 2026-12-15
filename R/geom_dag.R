@@ -1313,6 +1313,12 @@ geom_dag_edges_fan <- function(
 #' Adjusting for a collider activates pathways between the parent of the
 #' collider. This geom adds a curved edge between any such parent nodes.
 #'
+#' @details
+#' To show selected activated paths in [ggdag_adjust()], set
+#' `collider_lines = FALSE` and add this geom with a `data` function. Keep rows
+#' marked with `collider_line` and select their endpoints using `name` and `to`.
+#' The filter applies only to the added layer, so the original DAG stays visible.
+#'
 #' @inheritParams ggplot2::geom_curve
 #' @param linewidth a numeric vector of length 1. Edge width
 #' @param size deprecated. Please use `linewidth`.
@@ -1332,6 +1338,14 @@ geom_dag_edges_fan <- function(
 #'   geom_dag_text() +
 #'   theme_dag() +
 #'   scale_adjusted()
+#'
+#' # Show just the association between x and y after adjusting for m.
+#' dag <- dagify(m ~ x + y + z)
+#' chosen <- c("x", "y")
+#' ggdag_adjust(dag, var = "m", collider_lines = FALSE) +
+#'   geom_dag_collider_edges(data = function(edges) {
+#'     subset(edges, collider_line & name %in% chosen & to %in% chosen)
+#'   })
 geom_dag_collider_edges <- function(
   mapping = NULL,
   data = NULL,

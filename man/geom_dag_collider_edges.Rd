@@ -138,6 +138,12 @@ the default plot specification, e.g. \code{\link[ggplot2:annotation_borders]{ann
 Adjusting for a collider activates pathways between the parent of the
 collider. This geom adds a curved edge between any such parent nodes.
 }
+\details{
+To show selected activated paths in \code{\link[=ggdag_adjust]{ggdag_adjust()}}, set
+\code{collider_lines = FALSE} and add this geom with a \code{data} function. Keep rows
+marked with \code{collider_line} and select their endpoints using \code{name} and \code{to}.
+The filter applies only to the added layer, so the original DAG stays visible.
+}
 \examples{
 library(dagitty)
 library(ggplot2)
@@ -151,4 +157,12 @@ dagify(m ~ a + b, x ~ a, y ~ b) |>
   geom_dag_text() +
   theme_dag() +
   scale_adjusted()
+
+# Show just the association between x and y after adjusting for m.
+dag <- dagify(m ~ x + y + z)
+chosen <- c("x", "y")
+ggdag_adjust(dag, var = "m", collider_lines = FALSE) +
+  geom_dag_collider_edges(data = function(edges) {
+    subset(edges, collider_line & name \%in\% chosen & to \%in\% chosen)
+  })
 }
