@@ -45,3 +45,19 @@ sometimes used to demarcate opened pathways, and \code{scale_adjusted()} does th
 whenever \code{\link[=geom_dag_collider_edges]{geom_dag_collider_edges()}} is used. \code{scale_dag()} is deprecated in
 favor of \code{scale_adjusted()}.
 }
+\details{
+Add a named \code{\link[ggplot2:scale_shape_manual]{ggplot2::scale_shape_manual()}} to
+\code{\link[=ggdag_adjustment_set]{ggdag_adjustment_set()}} or \code{\link[=ggdag_dseparated]{ggdag_dseparated()}} to change the shapes for
+adjustment status. For example, diamonds can mark adjusted nodes in a
+figure that uses squares for selection nodes.
+}
+\examples{
+dag <- dagify(y ~ x + z, x ~ z, exposure = "x", outcome = "y")
+ggdag_adjustment_set(dag) +
+  ggplot2::scale_shape_manual(
+    values = c(adjusted = 18, unadjusted = 19),
+    limits = c("adjusted", "unadjusted"),
+    guide = ggplot2::guide_legend(order = 1)
+  )
+
+}
