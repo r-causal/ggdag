@@ -156,6 +156,11 @@ dag_theme <- function(presets, ...) {
 #' whenever [geom_dag_collider_edges()] is used. `scale_dag()` is deprecated in
 #' favor of `scale_adjusted()`.
 #'
+#' Add a named [ggplot2::scale_shape_manual()] to
+#' [ggdag_adjustment_set()] or [ggdag_dseparated()] to change the shapes for
+#' adjustment status. For example, diamonds can mark adjusted nodes in a
+#' figure that uses squares for selection nodes.
+#'
 #' @param include_linetype Logical. Include linetype scale for dashed lines on
 #'   collider edges? Default is TRUE.
 #' @param include_shape Logical. Include shape scale for adjustment status
@@ -174,6 +179,15 @@ dag_theme <- function(presets, ...) {
 #'
 #'   - A function that takes the limits as input and returns breaks as output
 #'
+#'
+#' @examples
+#' dag <- dagify(y ~ x + z, x ~ z, exposure = "x", outcome = "y")
+#' ggdag_adjustment_set(dag) +
+#'   ggplot2::scale_shape_manual(
+#'     values = c(adjusted = 18, unadjusted = 19),
+#'     limits = c("adjusted", "unadjusted"),
+#'     guide = ggplot2::guide_legend(order = 1)
+#'   )
 #'
 #' @export
 #' @rdname scale_adjusted
