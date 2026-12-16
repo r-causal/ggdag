@@ -1,0 +1,67 @@
+---
+title: "Customizing DAG plots"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Customizing DAG plots}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+Use `dagify()` to specify relationships and `coords` to place the nodes. Then use ggplot2 layers to choose how to draw the graph.
+
+## Place the nodes
+
+The two vectors in `coords` use node names to pair a horizontal and vertical position with each variable. Setting these coordinates gives the same layout each time you plot the graph.
+
+```{r}
+#| label: place-nodes
+#| fig.width: 5
+#| fig.height: 3
+#| fig.alt: "A four-node causal graph with Z and M above X and Y. X points to M and Y, Z points to X and M, and M points to Y. A bidirected curve connects X and Y."
+library(ggdag)
+library(ggplot2)
+
+model <- dagify(
+  Y ~ X + M,
+  M ~ X + Z,
+  X ~ Z,
+  X ~~ Y,
+  coords = list(
+    x = c(Z = -1, X = 0, M = 1.2, Y = 2.3),
+    y = c(Z = 0.6, X = 0, M = 0.8, Y = 0)
+  )
+)
+
+ggdag(model)
+```
+
+Here, `X ~~ Y` draws a bidirected edge to represent an unmeasured common cause of `X` and `Y`.
+
+## Style the edges and labels
+
+Use small black points, italic labels, and solid directed arrows for a textbook-style diagram. `geom_dag_edges()` uses straight links for directed edges and curved links with two arrowheads for bidirected edges. Map `edge_linetype` to the edge direction to make the bidirected edge dashed.
+
+```{r}
+#| label: style-dag
+#| fig.width: 5
+#| fig.height: 3
+#| fig.alt: "The same four nodes as black dots with italic labels. Directed arrows are solid. The bidirected edge between X and Y is dashed and curves below them."
+model |>
+  tidy_dagitty() |>
+  ggplot(aes_dag()) +
+  geom_dag_edges(aes(edge_linetype = direction), curvature = -0.45) +
+  geom_dag_point(size = 2) +
+  geom_dag_text(
+    colour = "black",
+    family = "serif",
+    fontface = "italic",
+    nudge_y = 0.12
+  ) +
+  ggraph::scale_edge_linetype_manual(
+    values = c("->" = "solid", "<->" = "dashed"),
+    guide = "none"
+  ) +
+  theme_dag()
+```
+
+Adjust `curvature` to route the bidirected edge around the other nodes. Change `nudge_y` to move the labels in data coordinates.
