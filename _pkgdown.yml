@@ -88,6 +88,8 @@ navbar:
       href: articles/intro-to-ggdag.html
     - text: An Introduction to DAGs
       href: articles/intro-to-dags.html
+    - text: Customizing DAG plots
+      href: articles/customizing-dags.html
     - text: Common Structures of Bias
       href: articles/bias-structures.html
   - text: News
