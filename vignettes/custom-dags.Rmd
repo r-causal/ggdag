@@ -1,0 +1,682 @@
+---
+title: "Customizing DAGs"
+author: "Malcolm Barrett"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Customizing DAGs}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r}
+#| label: setup
+#| include: false
+if (identical(Sys.getenv("IN_PKGDOWN"), "true")) {
+  dpi <- 320
+} else {
+  dpi <- 72
+}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  fig.align = "center",
+  fig.dpi = dpi,
+  fig.width = 5.5,
+  fig.height = 3.5,
+  warning = FALSE,
+  message = FALSE
+)
+set.seed(2939)
+```
+
+You can often get the figure you want by changing a few arguments to
+`ggdag()`. But suppose you want to draw one arrow in a different color,
+move a label out of its way, or give two kinds of adjusted variables
+different symbols. Each of those decisions belongs to a layer of a ggplot.
+We'll build up a figure one layer at a time, then put the layers together
+in five recipes.
+
+This vignette picks up where [An introduction to ggdag](intro-to-ggdag.html)
+leaves off. For the assumptions behind the arrows, see
+[An introduction to directed acyclic graphs](intro-to-dags.html).
+
+# Building blocks
+
+## Start with the coordinates
+
+Suppose we're studying whether listening to a comedy podcast before an exam
+affects a student's score. We think preparation and morning mood affect both
+listening and performance. We also think a student's sense of humor affects
+whether they listen, but we haven't measured it.
+
+The quick plots use the current ggplot2 theme. We'll set `theme_dag()` once
+to hide the axes and grid by default.
+
+```{r}
+#| label: plot-libraries
+library(ggdag)
+library(ggplot2)
+library(dplyr)
+
+theme_set(theme_dag())
+```
+
+Give the three possible causes of listening the same time point. Putting
+humor in the middle leaves room for the longer arrows from preparation and
+mood to reach the exam score above and below the listening node.
+
+```{r}
+#| label: podcast-diagram
+times <- list(c("mood", "humor", "prep"), "listen", "exam")
+titles <- c(
+  mood = "Morning mood",
+  humor = "Sense of humor",
+  prep = "Preparation",
+  listen = "Podcast",
+  exam = "Exam score"
+)
+
+podcast <- dagify(
+  listen ~ mood + humor + prep,
+  exam ~ mood + prep + listen,
+  exposure = "listen",
+  outcome = "exam",
+  latent = "humor",
+  labels = titles,
+  coords = time_ordered_coords(times)
+)
+```
+
+Pass the DAG directly to `ggplot()`. The ggdag method tidies it for us.
+`aes_dag()` maps `x` and `y` to the coordinates of each variable and
+`xend` and `yend` to the coordinates of the variable at the other end of
+each arrow. The point and text layers only need the starting coordinates.
+We'll use each variable's first letter so the text fits inside a point.
+We save the text as an ordinary ggplot2 layer called `initials` so we can
+reuse it in later plots.
+
+```{r}
+#| label: fig-podcast-layers
+#| fig-alt: "Mood and preparation each point to listening and exam score."
+base <- ggplot(podcast, aes_dag())
+initials <- geom_dag_text(aes(label = toupper(substr(name, 1, 1))))
+
+base +
+  geom_dag_edges() +
+  geom_dag_point() +
+  initials +
+  expand_plot()
+```
+
+The tidy data have a row for each outgoing edge. Preparation appears twice,
+once for each arrow, but the node layers draw it once per panel. Exam score
+has a row of its own with missing end coordinates. That's why we can draw a
+point for it even though it has no outgoing arrows.
+
+We usually draw edges first, then nodes, then text, so the text stays on top.
+With separate layers, ggdag can find the node size in either order. It uses
+that size to shorten the ends of the edges (the *caps*), even when you add
+the points last.
+
+## Change several layers together
+
+`geom_dag()` supplies the set of layers behind `ggdag()`. Here we give
+each variable a ring and put its short name inside. Compare the two arrows
+leaving mood with those in the first plot. We've kept the coordinates and
+changed the space the nodes take up.
+
+```{r}
+#| label: fig-podcast-stylized
+#| fig-alt: "Ringed nodes show the short names of all five variables."
+base +
+  geom_dag(
+    size = 1,
+    node_size = 21,
+    edge_cap = 10.5,
+    text_size = 3.5,
+    use_stylized = TRUE
+  ) +
+  expand_plot(expansion(0.16), expansion(0.16))
+```
+
+`size` scales all the parts together, including text, labels and arrows.
+Use `node_size` and `text_size` to change their proportions. The
+combined layer supplies explicit caps, so when you change `node_size`, try
+half that value for `edge_cap`. You can choose the edge shape with
+`edge_type` or leave out a component with `use_edges = FALSE` or
+`use_nodes = FALSE`.
+
+## Give nodes a meaning
+
+`geom_dag_point()` works like a ggplot2 point with a larger default size.
+`geom_dag_node()`, the layer selected by `use_stylized = TRUE`, draws the
+same shape three times at decreasing sizes. The middle copy gives the ring
+its color, white by default. Here we'll use blue squares with a thin white
+line just inside each border.
+
+```{r}
+#| label: fig-podcast-squares
+#| fig-alt: "Blue squares with inset borders mark the five variables."
+base +
+  geom_dag_edges_link() +
+  geom_dag_node(shape = 15, size = 13, color = "#00608B") +
+  initials +
+  expand_plot()
+```
+
+To vary color by role, call `node_status()` before plotting. It marks the
+exposure, outcome and latent variables in a column called `status`. A missing
+value here means we haven't assigned any of those roles. Giving those
+variables a name of their own keeps them visible and gives the legend a
+useful entry for the two gray points.
+
+```{r}
+#| label: fig-podcast-status
+#| fig-alt: "Listening is blue, exam orange, humor purple and the rest gray."
+roles <- podcast |>
+  node_status(as_factor = FALSE) |>
+  mutate(role = coalesce(status, "other"))
+
+colors <- c(
+  exposure = "#0072B2",
+  outcome = "#B94700",
+  latent = "#80558C",
+  other = "#525B63"
+)
+
+ggplot(roles, aes_dag()) +
+  geom_dag_edges() +
+  geom_dag_point(aes(color = role), size = 12) +
+  initials +
+  scale_color_manual(NULL, values = colors) +
+  expand_plot()
+```
+
+Keep the mapping on the point layer if only the points should change
+color. A mapping inside `aes_dag()` is available to every layer that
+inherits it. This matters when a variable has two outgoing arrows that
+belong to different kinds of paths. We'll give the arrows their own scale
+in the first recipe.
+
+## Decide where the words go
+
+Inside a dark point, the bold white text from `geom_dag_text()` works well.
+For a longer description, move the words outside. We can put a box around
+each one with `geom_dag_label()`. Here the three baseline variables line up
+on the left, so we can right-align their labels and move them all the same
+distance. We'll move the other two labels to the right and nudge the
+podcast label down to clear the arrow from listening to exam score.
+
+```{r}
+#| label: fig-podcast-fixed
+#| fig-height: 4.5
+#| fig-alt: "Boxed names sit beside the five podcast variables."
+dots <- base +
+  geom_dag_edges() +
+  geom_dag_point(size = 7)
+
+room <- expand_plot(expansion(c(0.55, 0.45)), expansion(0.25))
+
+dots +
+  geom_dag_label(
+    aes(label = label),
+    data = \(d) filter(d, x == 1),
+    nudge_x = -0.16,
+    hjust = 1,
+    size = 3.5
+  ) +
+  geom_dag_label(
+    aes(label = label),
+    data = \(d) filter(d, name == "listen"),
+    nudge_x = 0.15,
+    nudge_y = -0.19,
+    size = 3.5
+  ) +
+  geom_dag_label(
+    aes(label = label),
+    data = \(d) filter(d, name == "exam"),
+    nudge_x = 0.16,
+    hjust = 0,
+    size = 3.5
+  ) +
+  room
+```
+
+A nudge is in plot coordinates. Moving the points or adding a fourth time
+point may put a label back in the way. For a layout you're still editing,
+try `geom_dag_label_repel()`. It uses points along the edges as well as
+the nodes to guide label placement. Let the labels move in either direction.
+
+```{r}
+#| label: fig-podcast-repel
+#| fig-height: 4.5
+#| fig-alt: "Boxed labels spread around the five nodes of the podcast DAG."
+space <- expand_plot(expansion(0.35), expansion(0.23))
+
+dots +
+  geom_dag_label_repel(
+    aes(label = label),
+    seed = 10,
+    size = 3.5,
+    box.padding = 0.15
+  ) +
+  space
+```
+
+Here's the same plot with `geom_dag_label_repel2()`. Look at the borders
+and the space around the words. This wrapper removes the outline and
+increases `box.padding` from 1.25 to 2 lines by default. We use the same
+small padding in both plots so the labels stay close to the points.
+Both versions default to `max.overlaps = Inf`, so both keep labels even
+when many objects overlap.
+
+```{r}
+#| label: fig-podcast-repel-two
+#| fig-height: 4.5
+#| fig-alt: "Borderless labels spread around the five podcast nodes."
+dots +
+  geom_dag_label_repel2(
+    aes(label = label),
+    seed = 10,
+    size = 3.5,
+    box.padding = 0.15
+  ) +
+  space
+```
+
+For plain text without a box, use `geom_dag_text_repel()` or
+`geom_dag_text_repel2()`. The second makes the same change to padding.
+Set `seed` to reproduce the placement at a given figure size. Check again
+at the width you plan to publish, since the words take up more of a narrow
+panel even when the seed stays the same.
+
+In `geom_dag()` or `ggdag()`, turn on `use_labels` and turn off `use_text`
+to replace the short names with the `label` column. Use the
+`label_geom` argument to choose the function that draws those labels.
+We'll set it for a series of plots below.
+
+## Choose an edge shape
+
+With the default ggraph engine, `geom_dag_edges()` splits the data by
+direction. It draws a straight link for a directed edge and an arc with
+an arrowhead at each end for a bidirected edge. That's the combination
+called `edge_type = "link_arc"` in the quick plots.
+
+For a graph with only directed edges, you can change the whole drawing
+with one layer. Here the arrows bend as they leave the first column and
+approach the next. Set `edge_color` and `edge_width` outside `aes()` to
+apply the same ink and line weight to every arrow.
+
+```{r}
+#| label: fig-podcast-diagonal
+#| fig-alt: "Blue curves link mood and preparation to listening and exam."
+base +
+  geom_dag_edges_diagonal(edge_color = "#0072B2", edge_width = 0.7) +
+  geom_dag_point(size = 12) +
+  initials +
+  expand_plot()
+```
+
+Use `geom_dag_edges_link()` for straight segments, `geom_dag_edges_arc()`
+for arcs or `geom_dag_edges_diagonal()` for the curves above. The matching
+quick plot choices are `"link"`, `"arc"` and `"diagonal"`. For multiple
+edges with the same endpoints, try `geom_dag_edges_fan()` as a separate
+layer. It spreads those edges apart. There is no `"fan"` choice in
+`ggdag()`.
+
+## Bend just one arrow
+
+The ggarrow engine lets you choose ornaments at the head, middle and tail
+of an arrow with `arrow_head`, `arrow_mid` and `arrow_fins`. Use
+`geom_dag_arrow()` for straight arrows or `geom_dag_arrow_arc()` for
+curves. The plural `geom_dag_arrows()` combines straight directed arrows
+and bidirected arcs. These layers use `color` and `linewidth`.
+
+```{r}
+#| label: fig-podcast-arrows
+#| fig-alt: "Thin blue arrows with winged heads join the five podcast nodes."
+base +
+  geom_dag_arrows(color = "#00608B", linewidth = 0.6) +
+  geom_dag_point(size = 12) +
+  initials +
+  expand_plot()
+```
+
+Suppose we now think a sense of humor can also affect exam performance.
+A straight arrow from humor to exam score would run right through listening.
+Wrap the parent in `curved()` in the formula for the child. This leaves
+the short arrows in place and takes the new arrow around the outside.
+
+```{r}
+#| label: fig-podcast-curved
+#| fig-alt: "A long arc from humor to exam score bypasses the listening node."
+revised <- dagify(
+  listen ~ mood + humor + prep,
+  exam ~ mood + prep + listen + curved(humor, 0.65),
+  exposure = "listen",
+  outcome = "exam",
+  latent = "humor",
+  labels = titles,
+  coords = time_ordered_coords(times)
+)
+
+ggdag(revised, edge_engine = "ggarrow", use_text = FALSE) +
+  initials +
+  expand_plot(expansion(0.16), expansion(0.3))
+```
+
+For an arrow going left to right, positive curvature bends down and
+negative curvature bends up. The setting belongs to the edge. Changing
+the sign leaves the causal assumptions intact. Specify
+`edge_engine = "ggarrow"` when plotting these DAGs. The default ggraph
+engine warns and ignores individual curvatures in `ggdag()`.
+
+If you already have the DAG, `curve_edge()` updates one edge by name.
+For a whole set of changes, `set_curve_edges()` replaces all the curvature
+settings with the rows of a data frame. Here are two ways to move the arc
+to the other side.
+
+```{r}
+#| label: podcast-change-curvature
+above <- curve_edge(revised, "humor", "exam", -0.65)
+
+bends <- data.frame(from = "humor", to = "exam", curvature = -0.65)
+above <- set_curve_edges(revised, bends)
+```
+
+## Make room around the diagram
+
+A point at the edge of the panel can lose half its outline. A label may
+need even more room. `expand_plot()` adds continuous position scales with
+10% extra space at each end by default. The ggdag method for `ggplot()`
+already adds this much space. With two numbers, the first
+controls the low end and the second the high end. Here we give the top
+more room for the arc and use a grid to check the alignment of the three
+middle nodes.
+
+```{r}
+#| label: fig-podcast-grid
+#| fig-alt: "An arc rises above humor, listening and exam score."
+ggdag(above, edge_engine = "ggarrow", use_text = FALSE) +
+  initials +
+  expand_plot(
+    expand_x = expansion(c(0.16, 0.16)),
+    expand_y = expansion(c(0.15, 0.4))
+  ) +
+  theme_dag_grid()
+```
+
+`theme_dag_blank()` is the same theme as `theme_dag()`. Try
+`theme_dag_gray()` for a gray panel. If you have a theme for the rest of
+a paper, keep its fonts and background and add `remove_axes()` and
+`remove_grid()` to the plot. The legend is independent of these choices.
+For example, `scale_adjusted()` supplies shapes and colors for adjustment
+and a dashed line for associations opened by conditioning on a collider.
+
+## Set defaults for a series of figures
+
+When you're drawing several DAGs for the same audience, set the label
+style once. Here `ggdag_options_get()` confirms that labels are on.
+We can still change the label color for just one plot.
+
+```{r}
+#| label: fig-podcast-defaults
+#| fig-height: 4.5
+#| fig-alt: "The podcast DAG uses blue labels and black points."
+ggdag_options_set(
+  label_geom = \(...) {
+    geom_dag_label_repel2(..., seed = 10, box.padding = 0.15)
+  },
+  use_labels = TRUE,
+  use_text = FALSE
+)
+ggdag_options_get("use_labels")
+
+ggdag(
+  podcast,
+  node_size = 8,
+  edge_cap = 4,
+  label_size = 3.5,
+  label_col = "#00608B"
+) +
+  space
+
+ggdag_options_reset()
+```
+
+The reset clears all ggdag options. To preserve earlier preferences in a
+shared session, save the return value of `ggdag_options_set()` as `old`
+and use `do.call(ggdag_options_set, old)` in place of the reset.
+
+# Recipes
+
+## Color nodes and paths as in DAGitty
+
+Suppose we adjust for preparation. The backdoor path through mood stays
+open. We'll use the fill of a point for its role and the color of an
+arrow for its path, so each gets a separate legend.
+
+`edge_backdoor()` adds `path_type` and `open`. By default it considers
+only open paths. Here `"direct"` marks a directed causal path and
+`"backdoor"` marks a path starting with an arrow into listening. In other
+graphs you may also see `"other"` for remaining path types or `"both"`
+for an edge shared by different types. We'll draw unclassified arrows in
+gray, including the two from preparation.
+
+```{r}
+#| label: fig-podcast-dagitty
+#| fig-width: 6
+#| fig-height: 4.5
+#| fig-alt: "The path through mood stays orange after adjusting for prep."
+classified <- roles |>
+  edge_backdoor(adjust_for = "prep") |>
+  mutate(
+    role = if_else(name == "prep", "adjusted", role),
+    path = coalesce(path_type, "unclassified")
+  )
+
+ggplot(classified, aes_dag()) +
+  geom_dag_arrow(aes(color = path), linewidth = 0.8) +
+  geom_dag_point(aes(fill = role), shape = 21, size = 7, key_glyph = "point") +
+  geom_dag_label_repel2(
+    aes(label = label),
+    seed = 10,
+    box.padding = 0.15,
+    color = "black",
+    size = 3.5
+  ) +
+  guides(fill = guide_legend(override.aes = list(size = 4))) +
+  scale_fill_manual("Variable", values = c(colors, adjusted = "#E6AB02")) +
+  scale_color_manual(
+    "Path",
+    values = c(
+      direct = "#0072B2",
+      backdoor = "#D55E00",
+      unclassified = "#999999"
+    )
+  ) +
+  space
+```
+
+## Draw a Pearl-style diagram
+
+Allow mood and humor to share an unmeasured cause. We'll draw that
+bidirected edge as a dashed arc with two heads. A hollow dot identifies
+humor itself as unmeasured. The other dots are solid.
+We use capital initials for the variable names and leave a 6 mm gap from
+each target's center to separate the incoming arrowheads.
+
+```{r}
+#| label: fig-podcast-pearl
+#| fig-alt: "A dashed two-headed arc connects mood to the hollow humor point."
+shared <- dagify(
+  listen ~ mood + humor + prep,
+  exam ~ mood + prep + listen,
+  mood ~~ humor,
+  exposure = "listen",
+  outcome = "exam",
+  latent = "humor",
+  labels = titles,
+  coords = time_ordered_coords(times)
+)
+
+ggplot(shared, aes_dag()) +
+  geom_dag_edges_link(
+    data = \(d) filter(d, direction == "->"),
+    end_cap = ggraph::circle(6, "mm"),
+    edge_width = 0.35
+  ) +
+  geom_dag_edges_arc(
+    data = \(d) filter(d, direction == "<->"),
+    curvature = -0.5,
+    start_cap = ggraph::circle(4, "mm"),
+    end_cap = ggraph::circle(4, "mm"),
+    edge_linetype = "dashed",
+    edge_width = 0.35,
+    arrow = grid::arrow(ends = "both", length = grid::unit(5, "pt"))
+  ) +
+  geom_dag_point(aes(shape = name == "humor"), size = 5) +
+  scale_shape_manual(values = c("FALSE" = 19, "TRUE" = 1), guide = "none") +
+  geom_dag_text(
+    aes(label = toupper(substr(name, 1, 1))),
+    data = \(d) filter(d, name != "mood"),
+    color = "black",
+    fontface = "plain",
+    nudge_x = 0.09,
+    nudge_y = 0.24
+  ) +
+  geom_dag_text(
+    aes(label = toupper(substr(name, 1, 1))),
+    data = \(d) filter(d, name == "mood"),
+    color = "black",
+    fontface = "plain",
+    nudge_y = -0.24
+  ) +
+  expand_plot(expansion(0.25), expansion(0.22)) +
+  theme(plot.background = element_rect(fill = "white", color = NA))
+```
+
+## Show one association opened by selection
+
+Imagine we only have data on students who reply to a survey. Listening (L),
+exam stress (S) and a gift offer (G) all affect whether a student replies
+(R). We set the coordinates by hand to leave room for a curve between
+listening and stress. For more on this structure, see
+[Common structures of bias](bias-structures.html).
+
+```{r}
+#| label: survey-diagram
+survey <- dagify(
+  listen ~ prep,
+  exam ~ prep + stress,
+  reply ~ listen + gift + stress,
+  exposure = "listen",
+  outcome = "exam",
+  labels = c(
+    prep = "Preparation",
+    listen = "Podcast",
+    stress = "Exam stress",
+    gift = "Gift offer",
+    reply = "Survey reply",
+    exam = "Exam score"
+  ),
+  coords = list(
+    x = c(prep = 0, listen = 1, stress = 1, gift = 2, exam = 2, reply = 3),
+    y = c(prep = 4, listen = 0, stress = 2.5, gift = -1, exam = 4, reply = 1)
+  )
+)
+
+selected <- control_for(survey, "reply")
+opened <- selected |>
+  pull_dag_data() |>
+  filter(collider_line)
+
+select(opened, name, to)
+```
+
+`control_for()` adds a row with `collider_line == TRUE` for each opened
+pair. Preparation also appears because it affects listening. We'll leave
+out the association between preparation and stress and the three linking
+the gift offer to stress, listening and preparation.
+
+Give only the listening and stress row to `geom_dag_collider_edges()`.
+Filter out all five extra rows in the arrow layer so we draw only the
+arrows from the original DAG.
+
+```{r}
+#| label: fig-survey-pair
+#| fig-height: 4.5
+#| fig-width: 6
+#| fig-alt: "A dashed curve links listening to stress given survey reply."
+pair <- filter(opened, name == "listen", to == "stress")
+
+ggplot(selected, aes_dag()) +
+  geom_dag_edges_link(data = \(d) filter(d, !collider_line)) +
+  geom_dag_collider_edges(data = pair, curvature = 0.45) +
+  geom_dag_point(aes(shape = adjusted, color = adjusted), size = 13) +
+  initials +
+  scale_adjusted() +
+  expand_plot(expansion(0.2), expansion(0.16))
+```
+
+## Reserve squares for selection
+
+If a square already means selection, use a diamond for preparation, the
+covariate we adjust for in the analysis. Make one column for the two
+scales to share. This figure records how we used the variables and
+retains all the original arrows.
+
+```{r}
+#| label: fig-survey-shapes
+#| fig-height: 4.5
+#| fig-width: 6
+#| fig-alt: "Preparation is a diamond and survey reply a square."
+survey |>
+  tidy_dagitty() |>
+  mutate(
+    role = case_when(
+      name == "reply" ~ "selection",
+      name == "prep" ~ "adjusted",
+      TRUE ~ "other"
+    )
+  ) |>
+  ggplot(aes_dag()) +
+  geom_dag_edges() +
+  geom_dag_point(aes(color = role, shape = role), size = 12) +
+  initials +
+  scale_shape_manual(values = c(selection = 15, adjusted = 18, other = 19)) +
+  scale_color_manual(
+    values = c(selection = "#B94700", adjusted = "#0072B2", other = "#444444")
+  ) +
+  expand_plot(expansion(0.16), expansion(0.16))
+```
+
+Here we supplied both scales. For a two-category plot of `adjusted`,
+you can also keep the color scale from
+`scale_adjusted(include_shape = FALSE)` and supply just a new shape scale.
+Match its title, breaks and labels and set `guide = guide_legend(order = 1)`
+on your scale so the two guides merge.
+
+## Let the names stand alone
+
+`ggdag_classic()` draws text in place of points. It supports directed
+links and bidirected arcs. Use `text_label` to choose a column (the
+default is `"name"`), `text_col` and `size` to style it, or
+`use_edges = FALSE` to omit the arrows. The gaps at the ends of the
+arrows use the variable names, so check them if you switch to longer
+labels. You can tune the gaps with `label_rect_size`.
+
+```{r}
+#| label: fig-podcast-classic
+#| fig-alt: "Arrows connect mood, humor, prep, listen and exam."
+ggdag_classic(podcast, size = 4.5) +
+  expand_plot(expansion(0.2), expansion(0.16))
+```
+
+# Where to next
+
+See the [ggplot2 geoms, themes, and scales][layers]
+section of the reference index for the arguments you can change in each
+layer and the scales you can combine with it.
+
+[layers]: https://r-causal.github.io/ggdag/reference/index.html#ggplot2-geoms-themes-and-scales

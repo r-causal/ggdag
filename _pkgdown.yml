@@ -90,5 +90,7 @@ navbar:
       href: articles/intro-to-dags.html
     - text: Common Structures of Bias
       href: articles/bias-structures.html
+    - text: Customizing DAGs
+      href: articles/custom-dags.html
   - text: News
     href: news/index.html
