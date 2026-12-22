@@ -1,7 +1,6 @@
 ---
 title: "An Introduction to ggdag"
 author: "Malcolm Barrett"
-date: "`r Sys.Date()`"
 output: rmarkdown::html_vignette
 vignette: >
   %\VignetteIndexEntry{An Introduction to ggdag}
@@ -9,177 +8,492 @@ vignette: >
   %\VignetteEncoding{UTF-8}
 ---
 
-```{r setup, include = FALSE}
+```{r}
+#| label: setup
+#| include: false
 if (identical(Sys.getenv("IN_PKGDOWN"), "true")) {
   dpi <- 320
 } else {
   dpi <- 72
 }
 knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
   fig.align = "center",
   fig.dpi = dpi,
-  fig.height = 5,
-  fig.width = 5,
-  message = FALSE,
+  fig.width = 6,
+  fig.height = 4,
   warning = FALSE,
-  collapse = TRUE,
-  comment = "#>"
+  message = FALSE
 )
 set.seed(2939)
 ```
 
-# Overview
+Suppose students who listen to a comedy podcast on the morning of an exam
+score higher than their classmates. Maybe the podcast helps. Or maybe
+students who feel ready for the exam have time to listen while everyone
+else squeezes in a few more minutes of studying.
 
-`ggdag` extends the powerful `dagitty` package to work in the context of the tidyverse. It uses `dagitty`'s algorithms for analyzing structural causal graphs to produce tidy results, which can then be used in `ggplot2` and `ggraph` and manipulated with other tools from the tidyverse, like `dplyr`.  
+We can draw a directed acyclic graph (DAG) to see how this association
+could arise even if listening had no effect. We'll use
+ggdag to draw our assumptions, trace the paths between listening and exam
+scores, and decide what to measure before the exam.
 
-# Creating Directed Acyclic Graphs
+ggdag brings the graph analysis tools in dagitty to dplyr and ggplot2.
+Choose a function based on what you want to do with the result.
 
-If you already use `dagitty`, `ggdag` can tidy your DAG directly.
+| Task | Functions | Result |
+|:-----|:----------|:-------|
+| Build or tidy | `dagify()`, `dag()`, `tidy_dagitty()` | DAG or tidy DAG |
+| Annotate a graph | `node_*()`, `dag_*()` | Tidy DAG |
+| Ask a question | `query_*()`, `is_*()` | Tibble or logical value |
+| Draw a graph | `ggdag()`, `ggdag_*()` | ggplot |
 
-```{r dagitty}
-library(dagitty)
+For more on reading the diagrams, see
+[An introduction to directed acyclic graphs](intro-to-dags.html).
+
+# Create a DAG
+
+We set the theme once to remove axes and grid lines throughout. The quick
+plot functions use the current ggplot2 theme.
+
+```{r}
+#| label: load-packages
 library(ggdag)
 library(ggplot2)
-
-dag <- dagitty("dag{y <- z -> x}")
-tidy_dagitty(dag)
-```
-
-Note that, while `dagitty` supports a number of graph types, `ggdag` currently only supports DAGs. 
-
-`dagitty` uses a syntax similar to the [dot language of graphviz](https://graphviz.gitlab.io/doc/info/lang.html). This syntax has the advantage of being compact, but `ggdag` also provides the ability to create a `dagitty` object using a more R-like formula syntax through the `dagify()` function. `dagify()` accepts any number of formulas to create a DAG. It also has options for declaring which variables are exposures, outcomes, or latent, as well as coordinates and labels for each node.
-
-```{r dagify}
-dagified <- dagify(
-  x ~ z,
-  y ~ z,
-  exposure = "x",
-  outcome = "y"
-)
-tidy_dagitty(dagified)
-```
-
-Currently, `ggdag` supports directed (`x ~ y`) and bi-directed (`a ~~ b`) relationships
-
-`tidy_dagitty()` uses layout functions from `ggraph` and `igraph` for coordinates if none are provided, which can be specified with the `layout` argument. Objects of class `tidy_dagitty` or `dagitty` can be plotted quickly with `ggdag()`. If the DAG is not yet tidied, `ggdag()` and most other quick plotting functions in `ggdag` do so internally.
-
-```{r ggdag_layout}
-ggdag(dag, layout = "circle")
-```
-
-
-A `tidy_dagitty` object is just a list with a `tbl_df`, called `data`, and the `dagitty` object, called `dag`:
-
-```{r dag_str}
-tidy_dag <- tidy_dagitty(dagified)
-str(tidy_dag)
-```
-
-
-#  Working with DAGs
-
-Most of the analytic functions in `dagitty` have extensions in `ggdag` and are named `dag_*()` or `node_*()`, depending on if they are working with specific nodes or the entire DAG. A simple example is `node_parents()`, which adds a column to the to the `tidy_dagitty` object about the parents of a given variable:
-
-```{r parents}
-node_parents(tidy_dag, "x")
-```
-
-Or working with the entire DAG to produce a `tidy_dagitty` that has all pathways between two variables:
-
-```{r pathways}
-bigger_dag <- dagify(
-  y ~ x + a + b,
-  x ~ a + b,
-  exposure = "x",
-  outcome = "y"
-)
-#  automatically searches the paths between the variables labelled exposure and
-#  outcome
-dag_paths(bigger_dag)
-```
-
-`ggdag` also supports [piping](https://r4ds.had.co.nz/pipes.html) of functions and includes the pipe internally (so you don't need to load `dplyr` or `magrittr`). Basic `dplyr` verbs are also supported (and anything more complex can be done directly on the `data` object).
-
-```{r}
 library(dplyr)
-#  find how many variables are in between x and y in each path
-bigger_dag |>
+
+theme_set(theme_dag())
+```
+
+Give `dagify()` one formula per effect. Put the effect on the left of
+`~` and its immediate causes on the right. Each term on the right adds
+an arrow pointing into the variable on the left.
+
+In our first formula, a student's mood on waking, sense of humor and
+preparation for the exam all influence whether they listen. In the second,
+mood and preparation also affect the score. We assume we have no measure
+of sense of humor, so we mark `humor` as `latent`. This keeps it in the
+diagram and excludes it from the adjustment sets we can use.
+
+```{r}
+#| label: fig-podcast
+#| fig-height: 5.5
+#| fig-alt: "Mood and prep affect both listening and exam scores."
+podcast_dag <- dagify(
+  pod ~ mood + humor + prep,
+  exam ~ mood + prep,
+  exposure = "pod",
+  outcome = "exam",
+  latent = "humor",
+  labels = c(
+    pod = "Comedy\npodcast",
+    exam = "Exam score",
+    mood = "Morning\nmood",
+    humor = "Sense of\nhumor",
+    prep = "Exam\nprep"
+  ),
+  coords = time_ordered_coords(list(c("prep", "humor", "mood"), "pod", "exam"))
+)
+
+podcast_labels <- \(...) geom_dag_label_repel2(..., seed = 10)
+
+ggdag(
+  podcast_dag,
+  use_labels = TRUE,
+  use_text = FALSE,
+  label_geom = podcast_labels
+) +
+  expand_plot(
+    expand_x = expansion(c(0.35, 0.35)),
+    expand_y = expansion(c(0.3, 0.3))
+  )
+```
+
+No arrows leave the podcast node. In this DAG, listening has no effect
+on the score.
+To allow a direct effect, we'd change the second formula to
+`exam ~ mood + prep + pod`. Setting `exposure` and `outcome` tells ggdag
+which relationship to investigate without adding an arrow.
+
+The names in `labels` match the variables in the formulas. We draw the
+labels beside the nodes and turn off the names inside them.
+`geom_dag_label_repel2()` draws borderless labels, and a fixed seed keeps
+their positions consistent. We'll use the short names in later plots
+so you can match them to the code.
+
+If two variables share an unmeasured cause, you can also represent it
+with a bidirected edge. For example, if sleep affects both mood and
+preparation, `mood ~~ prep` stands for `mood <- sleep -> prep` without
+naming sleep. Adding that formula would change our assumptions.
+
+## Start from dagitty code
+
+`dagify()` returns a dagitty object. If you've already drawn a graph at
+[dagitty.net](https://dagitty.net/), pass its model code to
+`dagitty::dagitty()`. For just the statements inside the braces, use
+`dag()`. Here are two ways to enter the part of our graph involving mood.
+
+```{r}
+#| label: import-mood
+imported <- dagitty::dagitty("dag { pod <- mood -> exam }")
+mood_dag <- dag("pod <- mood -> exam")
+```
+
+# Arrange nodes in time
+
+Reading from left to right lets us check the timing of each arrow. For
+example, we need mood *before* the podcast. If we ask students how they
+feel as they walk into the exam, their answers could already reflect
+what they heard.
+
+When a graph has no coordinates, `tidy_dagitty()` uses the `"nicely"`
+layout by default. Ask for `layout = "time_ordered"` to place causes
+before their effects. Here both effects appear at the same time point.
+The arrows alone tell us that mood comes first, but they leave the order
+of listening and taking the exam unspecified.
+
+```{r}
+#| label: fig-mood-time
+#| fig-alt: "Mood on the left points to listening and exam score on the right."
+mood_dag |>
+  tidy_dagitty(layout = "time_ordered") |>
+  ggdag()
+```
+
+When building a DAG, `coords = time_ordered_coords()` requests automatic
+ordering. With the exposure and outcome set, the algorithm also tries to
+place the outcome after the exposure. In `podcast_dag` we supplied our own
+timeline. Each list element gives one time point, with the three baseline
+variables grouped in a vector.
+
+You can also try another layout on a graph without coordinates, for
+example `ggdag(mood_dag, layout = "sugiyama", seed = 2939)`. Set a seed
+to reproduce layouts that use randomness.
+
+To position each node yourself, give `coords` a list of named vectors
+or a data frame with columns `name`, `x` and `y`. Use `coords2df()` and
+`coords2list()` to convert between them. Here we stagger the two effects
+so that listening comes before the exam.
+
+```{r}
+#| label: fig-mood-manual
+#| fig-alt: "Mood points up to listening and down to a later exam score."
+positions <- list(
+  x = c(mood = 1, pod = 2, exam = 3),
+  y = c(mood = 0, pod = 1, exam = -1)
+)
+
+dagify(pod ~ mood, exam ~ mood, coords = positions) |>
+  ggdag()
+```
+
+# Work with a tidy DAG
+
+Most ggdag functions accept the graph directly. To see the data behind
+a plot, call `tidy_dagitty()` yourself. It keeps the dagitty object
+alongside a tibble and reuses the coordinates we supplied.
+
+```{r}
+#| label: tidy-podcast
+podcast <- tidy_dagitty(podcast_dag)
+podcast
+```
+
+The summary lists five nodes and five edges, yet the tibble has seven
+rows. Each arrow gets a row. Look at `mood`, which appears twice. Both
+rows start at the same `name`, `x` and `y`. The `direction` column gives
+the arrow type, and `to`, `xend` and `yend` identify the destination and
+its position. The `label` column holds the display name for the starting
+node. The two extra rows keep `pod` and `exam` in the plot even though
+neither has an outgoing edge. Their destinations are missing.
+
+Use `pull_dag()` to get the graph back for a dagitty function. For
+example, we can retrieve the exposure we declared earlier.
+
+```{r}
+#| label: retrieve-exposure
+podcast |>
+  pull_dag() |>
+  dagitty::exposures()
+```
+
+You can use dplyr verbs directly on a tidy DAG. Here we add a description
+of each arrow and keep the ones ending at the exam. We finish with
+`pull_dag_data()` to get an ordinary tibble for a report.
+
+```{r}
+#| label: exam-arrows
+podcast |>
+  mutate(arrow = paste(name, direction, to)) |>
+  filter(to == "exam") |>
+  pull_dag_data() |>
+  select(arrow)
+```
+
+# Ask questions of a DAG
+
+## Trace the paths
+
+A path connects nodes along a sequence of edges. We can travel along
+an arrow in either direction when tracing a path. An open path can
+carry an association. Use `query_paths()` to see which paths are open
+between our exposure and outcome.
+
+```{r}
+#| label: list-paths
+query_paths(podcast)
+```
+
+Both paths start with an arrow pointing into `pod`. These are backdoor
+paths. In one, students who feel prepared might listen more often and
+also score higher. In the other, students in a good mood might be more
+inclined to listen and find it easier to concentrate during the exam.
+
+```{r}
+#| label: fig-podcast-paths
+#| fig-width: 8
+#| fig-alt: "One panel traces the path through mood, the other through prep."
+ggdag_paths(podcast, shadow = TRUE)
+```
+
+`ggdag_paths()` highlights one open path per panel. Color indicates the
+path type. Both paths here are backdoor paths, but the legend also lists
+the unused types, `direct` and `other`. The gray arrows show the rest
+of the DAG.
+
+Use `dag_paths()` to get the data behind the plot. Each `set` identifies
+a panel. We keep just the arrows on its open path.
+
+```{r}
+#| label: open-path-edges
+podcast |>
   dag_paths() |>
-  group_by(set) |>
-  filter(!is.na(path) & !is.na(name)) |>
-  summarize(n_vars_between = n() - 1L)
+  pull_dag_data() |>
+  filter(path == "open path", !is.na(to)) |>
+  select(set, name, direction, to, path_type)
 ```
 
+## Choose an adjustment set
 
-#  Plotting DAGs
-
-Most `dag_*()` and `node_*()` functions have corresponding `ggdag_*()` for quickly plotting the results. They call the corresponding `dag_*()` or `node_*()` function internally and plot the results in `ggplot2`.
-
-```{r ggdag_path, fig.width=6.5}
-ggdag_paths(bigger_dag)
-```
-
-
-
-```{r ggdag_parents}
-ggdag_parents(bigger_dag, "x")
-```
-
-```{r ggdag_adjustment_}
-#  quickly get the miniminally sufficient adjustment sets to adjust for when
-#  analyzing the effect of x on y
-ggdag_adjustment_set(bigger_dag)
-```
-
-
-#  Plotting directly in `ggplot2`
-
-`ggdag()` and friends are, by and large, fairly thin wrappers around included `ggplot2` geoms for plotting nodes, text, and edges to and from variables. For example, `ggdag_parents()` can be made directly in `ggplot2` like this:
+To estimate the total effect of listening, we want to block both
+backdoor paths. By default, `query_adjustment_sets()` gives the minimal
+adjustment sets for the total effect. A set is minimal if removing any
+member makes it insufficient.
 
 ```{r}
-bigger_dag |>
-  node_parents("x") |>
-  ggplot(aes(x = x, y = y, xend = xend, yend = yend, color = parent)) +
-  geom_dag_point() +
+#| label: check-adjustment
+query_adjustment_sets(podcast)
+is_adjustment_set(podcast, "mood")
+is_adjustment_set(podcast, c("mood", "prep"))
+```
+
+Mood alone leaves the path through preparation open. We need both
+variables, so we'd plan to measure both before students start listening.
+The squares in the plot mark the variables we adjust for.
+
+```{r}
+#| label: fig-podcast-adjustment
+#| fig-alt: "Squares mark mood and preparation in the adjustment set."
+ggdag_adjustment_set(podcast, shadow = TRUE)
+```
+
+## Check what the graph implies
+
+Two variables are d-separated when all paths between them are blocked.
+We can check the same two choices of variables with `is_d_separated()`.
+
+```{r}
+#| label: check-separation
+is_d_separated(podcast, controlling_for = "mood")
+is_d_separated(podcast, controlling_for = c("mood", "prep"))
+```
+
+```{r}
+#| label: fig-podcast-separation
+#| fig-alt: "Listening and score are d-separated given mood and prep."
+ggdag_dseparated(podcast, controlling_for = c("mood", "prep"))
+```
+
+Here the second check returns `TRUE` because the two backdoor paths
+were the only paths. If we added `pod -> exam`, adjusting for mood and
+preparation would still block both backdoor paths. Listening and score
+would remain d-connected through the direct arrow.
+
+We can also ask for the independence statements the graph implies
+among the measured variables.
+
+```{r}
+#| label: implied-independencies
+query_conditional_independence(podcast)
+```
+
+The row for `exam` and `pod` says that among students with the same mood
+and preparation, knowing who listened should tell us nothing more about
+scores. The empty braces for `mood` and `prep` mean we expect independence
+even without conditioning. That assumption deserves a second look if
+students who studied more tend to wake up in a better mood.
+
+With data, use `test_conditional_independence()` and pass the result to
+`ggdag_conditional_independence()` to plot the estimates and intervals.
+Disagreement can point us toward assumptions to revisit. Agreement
+alone can't establish that we drew the right graph.
+
+Before collecting data, you can use `simulate_data()` to generate data
+consistent with your DAG and try out your analysis plan. Here we could
+check whether adjusting for mood and preparation gives an estimate close
+to zero. By running `test_conditional_independence()` on repeated
+simulated samples, we can see how much the estimates vary by chance.
+
+## Find a node's parents
+
+A parent has an arrow pointing directly into a node. Use the short
+variable name to ask for the parents of listening.
+
+```{r}
+#| label: list-parents
+query_parents(podcast, "pod")
+```
+
+```{r}
+#| label: fig-podcast-parents
+#| fig-alt: "Mood, humor and preparation are parents of listening."
+ggdag_parents(podcast, "pod")
+```
+
+All three baseline variables are parents of `pod`. Only two also
+cause `exam`. This distinction helps explain why the list of parents
+differs from the adjustment set.
+
+# Study two exposures together
+
+Suppose we now want the joint effect of listening and taking a walk
+before the exam. In this simplified model, we allow both activities to
+affect the score. Preparation affects both choices and the score.
+Pass a vector to `exposure` and use `ggdag_status()` to check that
+both activities have the same role.
+
+```{r}
+#| label: fig-joint-status
+#| fig-alt: "Listening and walking share an outcome, exam score."
+joint <- dagify(
+  pod ~ prep,
+  walk ~ prep,
+  exam ~ pod + walk + prep,
+  exposure = c("pod", "walk"),
+  outcome = "exam",
+  coords = time_ordered_coords()
+)
+
+ggdag_status(joint)
+```
+
+The adjustment question now concerns an intervention on both activities
+together. The table and plot identify preparation as the only variable
+we need to adjust for in this graph.
+
+```{r}
+#| label: fig-joint-adjustment
+#| fig-alt: "Preparation is marked for adjustment for the joint effect."
+query_adjustment_sets(joint)
+ggdag_adjustment_set(joint, shadow = TRUE)
+```
+
+Paths still have two endpoints. `query_paths()` enumerates paths for
+each exposure-outcome pair and combines the results. Here we get three
+paths from listening to the score and three from walking to the score.
+
+```{r}
+#| label: joint-paths
+query_paths(joint) |>
+  select(from, to, path, open)
+```
+
+`dag_paths()` and `ggdag_paths()` require a single exposure and a single
+outcome. With both exposures as defaults, they raise a
+`ggdag_type_error`. Choose a pair explicitly, for example with
+`dag_paths(joint, from = "walk", to = "exam")`.
+
+# Draw a DAG with ggplot2
+
+The quick plots combine graph operations with ggplot2 layers. To see
+how the layers fit together, start with the full podcast DAG.
+`aes_dag()` maps the start and end coordinates. The layers draw arrows,
+then nodes, then the variable names.
+
+```{r}
+#| label: fig-podcast-layers
+#| fig-alt: "Mood and prep point to pod and exam. Humor points only to pod."
+ggplot(podcast, aes_dag()) +
   geom_dag_edges() +
-  geom_dag_text(col = "white") +
-  theme_dag() +
-  scale_color_hue(breaks = c("parent", "child")) #  ignores NA in legend
+  geom_dag_point() +
+  geom_dag_text() +
+  theme_dag()
 ```
 
-The heavy lifters in `ggdag` are `geom_dag_node()`/`geom_dag_point()`, `geom_dag_edges()`, `geom_dag_text()`, `theme_dag()`, and `scale_adjusted()`. `geom_dag_node()` and `geom_dag_text()` plot the nodes and text, respectively, and are only modifications of `geom_point()` and `geom_text()`. `geom_dag_node()` is slightly stylized (it has an internal white circle), while `geom_dag_point()` looks more like `geom_point()` with a larger size. `theme_dag()` removes all axes and ticks, since those have little meaning in a causal model, and also makes a few other changes. `expand_plot()` is a convenience function that makes modifications to the scale of the plot to make them more amenable to nodes with large points and text `scale_adjusted()` provides defaults that are common in analyses of DAGs, e.g. setting the shape of adjusted variables to a square.
+`geom_dag()` combines these layers, so we can draw the same plot with
+`ggplot(podcast, aes_dag()) + geom_dag()`.
 
-`geom_dag_edges()` is also a convenience function that plots directed and bi-directed edges with different geoms and arrows. Directed edges are straight lines with a single arrow head, while bi-directed lines, which are a shorthand for a latent parent variable between the two bi-directed variables (e.g. a <- L -> b), are plotted as an arc with arrow heads on either side. 
-
-You can also call edge functions directly, particularly if you only have directed edges. Much of `ggdag`'s edge functionality comes from `ggraph`, with defaults (e.g. arrow heads, truncated lines) set with DAGs in mind. Currently, `ggdag` has four type of edge geoms: `geom_dag_edges_link()`, which plots straight lines, `geom_dag_edges_arc()`, `geom_dag_edges_diagonal()`, and `geom_dag_edges_fan()`.
+If you often draw labeled DAGs, set the defaults once with
+`ggdag_options_set()`. Now `ggdag_status()` uses our borderless labels
+and colors the nodes by role, including sense of humor as a latent
+variable. Use `ggdag_options_reset()` to restore the package defaults.
 
 ```{r}
-dagify(
-  y ~ x,
-  m ~ x + y
-) |>
-  ggplot(aes(x = x, y = y, xend = xend, yend = yend)) +
-  geom_dag_point() +
-  geom_dag_edges_arc() +
-  geom_dag_text() +
-  theme_dag()
+#| label: fig-podcast-options
+#| fig-height: 6
+#| fig-alt: "Listening is the exposure, score the outcome and humor latent."
+ggdag_options_set(
+  label_geom = podcast_labels,
+  use_labels = TRUE,
+  use_text = FALSE
+)
+
+ggdag_status(podcast) +
+  theme(legend.position = "bottom") +
+  expand_plot(
+    expand_x = expansion(c(0.35, 0.35)),
+    expand_y = expansion(c(0.3, 0.3))
+  )
+
+ggdag_options_reset()
 ```
 
+To adapt a quick plot, start with its analysis function. For example,
+`node_parents()` adds a `parent` column. We can use it to give the three
+parents a common color, pick out their child and leave the exam in gray.
 
-If you have bi-directed edges but would like to plot them as directed, `node_canonical()` will automatically insert the latent variable for you.
-
-```{r canonical}
-dagify(
-  y ~ x + z,
-  x ~ ~z
-) |>
-  node_canonical() |>
-  ggplot(aes(x = x, y = y, xend = xend, yend = yend)) +
-  geom_dag_point() +
-  geom_dag_edges_diagonal() +
+```{r}
+#| label: fig-custom-parents
+#| fig-alt: "Three blue parents point to the orange podcast node."
+podcast |>
+  node_parents("pod") |>
+  ggplot(aes_dag()) +
+  geom_dag_edges() +
+  geom_dag_point(aes(color = parent)) +
   geom_dag_text() +
-  theme_dag()
+  scale_color_manual(
+    values = c(parent = "#006496", child = "#B44900"),
+    breaks = c("parent", "child"),
+    na.value = "gray40",
+    name = NULL
+  )
 ```
 
-There are also geoms based on those in `ggrepel` for inserting text and labels, and a special geom called `geom_dag_collider_edges()` that highlights any biasing pathways opened by adjusting for collider nodes. See the [vignette introducing DAGs](intro-to-dags.html) for more info.
+See [Customizing DAGs](custom-dags.html) for edge engines,
+curved arrows, label geoms and more ways to style a diagram.
 
+# Start with a familiar structure
+
+For a teaching example, try `confounder_triangle()`, `collider_triangle()`,
+`m_bias()`, `butterfly_bias()` or the `quartet_*()` graphs. In the M below,
+two arrows meet at `m`. Adjusting for that common effect opens a path
+between `x` and `y`. See [Common structures of bias](bias-structures.html)
+for a closer look.
+
+```{r}
+#| label: fig-m-bias
+#| fig-alt: "Two common causes form an M with a collider at m."
+m_bias() |>
+  ggdag()
+```
