@@ -1,7 +1,6 @@
 ---
 title: "Common Structures of Bias"
 author: "Malcolm Barrett"
-date: "`r Sys.Date()`"
 output: rmarkdown::html_vignette
 vignette: >
   %\VignetteIndexEntry{Common Structures of Bias}
@@ -9,7 +8,9 @@ vignette: >
   %\VignetteEncoding{UTF-8}
 ---
 
-```{r setup, include = FALSE}
+```{r}
+#| label: setup
+#| include: false
 if (identical(Sys.getenv("IN_PKGDOWN"), "true")) {
   dpi <- 320
 } else {
@@ -18,340 +19,657 @@ if (identical(Sys.getenv("IN_PKGDOWN"), "true")) {
 knitr::opts_chunk$set(
   collapse = TRUE,
   comment = "#>",
-  fig.width = 7,
-  fig.height = 5,
   fig.align = "center",
   fig.dpi = dpi,
+  fig.width = 6,
+  fig.height = 4,
   warning = FALSE,
   message = FALSE
 )
 set.seed(2939)
 ```
 
-*A quick note on terminology: I use the terms confounding and selection bias below, the terms of choice in epidemiology. The terms, however, depend on the field. In some fields, confounding is referred to as omitted variable bias or selection bias. Selection bias also sometimes refers to* variable *selection bias, a related issue that refers to misspecified models.*
+Suppose you add a variable to a regression model and the estimate for your
+exposure changes substantially. You might have removed some confounding. You
+might also have introduced bias or blocked part of the effect you set out to
+estimate. How can you tell which happened?
 
-```{r set_theme}
-#  set theme of all DAGs to `theme_dag()`
+Start with the effect you want to estimate. Here we'll usually want the
+**total effect** of an exposure on an outcome, including any effect that
+passes through other variables. We'll draw a directed acyclic graph (DAG)
+and trace the paths between the two. For a refresher on open and closed paths,
+see [An introduction to directed acyclic graphs](intro-to-dags.html).
+
+We set the ggplot2 theme once so that all our DAGs omit axes and grid lines.
+We use `geom_dag_label_repel2()` for borderless labels and fix the seed
+so the labels appear in the same places each time we draw a DAG.
+
+```{r}
+#| label: bias-theme
 library(ggdag)
 library(ggplot2)
+library(dplyr)
+
 theme_set(theme_dag())
+
+ggdag_options_set(
+  label_geom = \(...) geom_dag_label_repel2(..., seed = 10, box.padding = 1)
+)
 ```
 
-# Introduction
+# Confounding
 
-In addition to helping identify causal effects, the consistency of directed acyclic graphs (DAGs) is very useful in thinking about different forms of bias. Often, many seemingly unrelated types of bias take the same form in a DAG. Methodological issues in a study often reduce to a problem of 1) not adequately blocking a back-door path or 2) selecting on some variable that turns out to be a collider. 
-
-# Confounders and confounding
-
-Classical confounding is simple. A confounder is associated with both the exposure and the outcome. Let's consider a classic example: coffee, smoking, and cancer. Smoking is a risk factor for a number of cancers, and people who drink coffee are more likely to smoke. Coffee doesn't actually cause lung cancer, but they are d-connected through smoking, so they will appear to be associated:
+Suppose people who drink coffee develop lung cancer more often than people
+who don't. For this example, assume coffee has no effect on lung cancer.
+One explanation for the association is that people who smoke are more likely
+both to take up drinking coffee and to develop lung cancer.
 
 ```{r}
-confounder_triangle(x = "Coffee", y = "Lung Cancer", z = "Smoking") |>
-  ggdag_dconnected(text = FALSE, use_labels = "label")
+#| label: fig-smoking-fork
+#| fig-alt: Smoking points to both coffee drinking and lung cancer.
+coffee <- confounder_triangle(x = "Coffee", y = "Lung cancer", z = "Smoking")
+ggdag(coffee, use_labels = TRUE, use_text = FALSE) +
+  expand_plot(expand_y = expansion(0.22))
 ```
 
-But if you think about it, this DAG is incorrect. Smoking doesn't cause coffee drinking; something else, say a predilection towards addictive substances, causes a person to both smoke and drink coffee. Let's say that we had a psychometric tool that accurately measures addictive behavior, so we can control for it. Now our DAG looks like this:
+Follow the path from coffee back to smoking and then forward to lung cancer.
+This **backdoor path** starts with an arrow pointing into coffee. It's open,
+so the two endpoints are d-connected. Comparing coffee drinkers and
+nondrinkers with the same smoking history blocks the path.
+
+The names we pass to `confounder_triangle()` are display labels. When we
+ask ggdag about the graph, we use the underlying variable names, `x` for
+coffee, `y` for lung cancer and `z` for smoking.
 
 ```{r}
+#| label: smoking-confounding
+is_confounder(coffee, "z", "x", "y")
+is_d_connected(coffee)
+is_d_connected(coffee, controlling_for = "z")
+```
+
+## Two ways to block one path
+
+Perhaps smoking and coffee drinking tend to go together because some people
+are more prone to addictive behavior. Let's replace the arrow from smoking
+to coffee with two arrows from this common cause. Suppose we can measure
+that tendency with a questionnaire.
+
+```{r}
+#| label: fig-coffee-path
+#| fig-alt: Coffee and smoking share a cause. Smoking causes cancer.
 coffee_dag <- dagify(
-  cancer ~ smoking,
-  smoking ~ addictive,
   coffee ~ addictive,
+  smoking ~ addictive,
+  cancer ~ smoking,
   exposure = "coffee",
   outcome = "cancer",
   labels = c(
-    "coffee" = "Coffee",
-    "cancer" = "Lung Cancer",
-    "smoking" = "Smoking",
-    "addictive" = "Addictive \nBehavior"
+    addictive = "Addictive\nbehavior",
+    coffee = "Coffee",
+    smoking = "Smoking",
+    cancer = "Lung cancer"
+  ),
+  coords = time_ordered_coords(
+    list("addictive", c("coffee", "smoking"), "cancer")
   )
-) |>
-  tidy_dagitty(layout = "tree")
+)
 
-ggdag(coffee_dag, text = FALSE, use_labels = "label")
+ggdag(coffee_dag, use_labels = TRUE, use_text = FALSE)
 ```
 
-Which one is the confounder, addictive behavior or smoking? Only one or the other needs to be controlled for to block the path:
-
-```{r, fig.width = 7.5}
-ggdag_adjustment_set(coffee_dag, text = FALSE, use_labels = "label", shadow = TRUE)
-```
-
-Focusing on individual confounders, rather than confounding pathways, is a common error in thinking about adjusting our estimates. We should be more concerned blocking all confounding pathways than with including any particular variable *along* those pathways. (It's worth noting, though, that when I say you only need one variable to block a path, that assumes you are measuring and modeling the variable correctly. If, for example, there is measurement error, controlling for that variable may still leave residual confounding, necessitating a more subtle level of control with other variables on the pathway; see the section on measurement error below. Moreover, it's important to know that you expect to block the path *on average*; normal sampling issues, e.g. sample size, still come into play.)
-
-# Colliders, M-bias, and butterfly bias
-
-Stratifying on a collider is a major culprit in systematic bias. Controlling for a collider--a node where two or more arrow heads meet--induces an association between its parents, through which confounding can flow:
+Now addictive behavior is a common cause of coffee drinking and lung cancer.
+Its effect on lung cancer passes through smoking. Smoking no longer causes
+coffee drinking, but we can still use it to block the path. Compare the
+answers we get when we ask about common causes and when we ask about
+adjustment sets.
 
 ```{r}
-collider_triangle() |>
-  ggdag_dseparated(controlling_for = "m")
+#| label: coffee-adjustment
+is_confounder(coffee_dag, "addictive", "coffee", "cancer")
+is_confounder(coffee_dag, "smoking", "coffee", "cancer")
+query_paths(coffee_dag) |>
+  select(path, open)
+query_adjustment_sets(coffee_dag)
 ```
 
-Here, the example is fairly simple and easy to deal with: *m* is a child of *x* and *y* and just shouldn't be adjusted for. It can get more complicated, though, when *m* is something that seems like it is a confounder or when it represents a variable that contributes to whether or not a person enters the study. Often this takes the form of M-shaped bias, or M-bias. Let's consider an example from [Modern Epidemiology](https://books.google.com/books/about/Modern_Epidemiology.html?id=Z3vjT9ALxHUC): the association between education and diabetes. Let's assume that lack of education isn't a direct cause of diabetes. When we are putting together our analysis, we ask: should we adjust for the participant's mother's history of diabetes? It's linked to education via income and to participant's diabetes status via genetic risk, so it looks like this:
+Each row in the last table gives a minimal adjustment set. Either variable
+alone closes the only backdoor path. If we remove a variable from a minimal
+set, the remaining set no longer suffices.
+
+This gives us a practical choice when we design the study. We might have
+detailed smoking histories going back decades and only a few questions
+about addictive behavior. In that case we'd probably choose smoking. Even
+then, grouping everyone who ever smoked together could leave substantial
+differences in smoking history between coffee drinkers and nondrinkers.
+The DAG tells us where we can block the path. How well we do it depends on
+what we measure and how we use it.
+
+# Mediators and colliders
+
+Consider a program that helps people quit smoking. Suppose the program
+affects lung cancer risk entirely by changing smoking behavior. Smoking
+now sits on a chain of arrows running from the program to lung cancer.
 
 ```{r}
-m_bias(
+#| label: fig-smoking-mediator
+#| fig-alt: The program affects smoking, which affects lung cancer risk.
+ggdag_mediation_triangle(
+  x = "Program",
+  m = "Smoking",
+  y = "Lung cancer",
+  use_labels = TRUE,
+  use_text = FALSE
+) +
+  expand_plot(expand_y = expansion(0.22))
+```
+
+Here smoking is a **mediator**. If we hold smoking fixed, we block the
+very path we want to study. In this DAG the total effect can be large
+even though the direct effect is zero. We can use `mediation_triangle()`
+to build the same chain and check what happens to the path.
+
+```{r}
+#| label: smoking-mediation
+mediation_triangle(x = "Program", m = "Smoking", y = "Lung cancer") |>
+  query_paths(conditioned_on = "m") |>
+  select(path, open)
+```
+
+Now suppose a clinic offers counseling to everyone who smokes or has a
+family history of lung cancer and to no one else.
+Assume the two eligibility criteria are
+independent in the population. The arrows meet head to head at the offer
+of counseling, a **collider**. This path starts out closed.
+
+```{r}
+#| label: fig-counseling-collider
+#| fig-alt: Conditioning on an offer links smoking and family history.
+offer <- collider_triangle(
+  x = "Smoking",
+  y = "Family history",
+  m = "Counseling\noffer"
+)
+
+is_d_connected(offer)
+is_d_connected(offer, controlling_for = "m")
+
+ggdag_dconnected(
+  offer,
+  controlling_for = "m",
+  use_labels = TRUE,
+  use_text = FALSE
+)
+```
+
+The square marks the variable we condition on. The dashed line between
+the parents shows the connection that conditioning opens. It adds no
+causal arrow. The clinic only makes an offer if at least one of the two
+criteria holds. Among people who receive an offer, learning that someone
+doesn't smoke tells us they must have a family history. For someone who
+smokes, we still don't know their family history.
+
+# M-bias and butterfly bias
+
+## A collider measured before exposure
+
+It's tempting to adjust for anything measured before the exposure that
+predicts both exposure and outcome. Consider an example from *Modern
+Epidemiology*. We want to estimate the effect of education on diabetes.
+We know whether each participant's mother developed diabetes during
+the participant's childhood.
+
+Suppose childhood income affects both educational attainment and the
+mother's risk of diabetes. Mother and child also share genetic risk for
+diabetes. For simplicity, assume education has no effect on diabetes.
+
+```{r}
+#| label: fig-diabetes-m
+#| fig-height: 5
+#| fig-alt: Income and genetic risk meet at the mother's diabetes.
+education <- m_bias(
   x = "Education",
   y = "Diabetes",
-  a = "Income during Childhood",
-  b = "Genetic Risk \nfor Diabetes",
-  m = "Mother's Diabetes"
-) |>
-  ggdag(use_labels = "label")
+  a = "Childhood\nincome",
+  b = "Genetic\nrisk",
+  m = "Mother's\ndiabetes"
+)
+
+ggdag(education, use_labels = TRUE, use_text = FALSE) +
+  expand_plot(
+    expand_x = expansion(0.24),
+    expand_y = expansion(0.35)
+  )
 ```
 
-From a classical confounding perspective, it seems like the mother's diabetes status might be a confounder: it's associated with both the exposure and outcome, and it's not a descendant of either. However, the association with the outcome and exposure is not direct for either; it's due to confounding by genetic risk and childhood income, respectively. Drawing it as a DAG makes it clear that the mother's diabetes status is a collider, and adjusting for it will induce an association between genetic risk and childhood income, thus opening a back-door path from education to diabetes status:
-
-```{r, fig.width = 7.5}
-m_bias(
-  x = "Education",
-  y = "Diabetes",
-  a = "Income during \nChildhood",
-  b = "Genetic Risk \nfor Diabetes",
-  m = "Mother's Diabetes"
-) |>
-  ggdag_dseparated(controlling_for = "m", use_labels = "label")
-```
-
-Again, this is relatively easy--just don't control for the collider. But what about when your study design already stratifies on *m*? Let's consider an example where *m* represents having surgery. Let's say we are conducting a study involving participants who had surgery due to back pain. We suspect that people who are ready to commit to physical therapy and changes in their daily life will have a greater decrease in pain after a year than those who aren't. We've developed a psychometric tool that measures readiness for surgery, and we are going to look at the association between readiness and change in pain. The readiness scale depends on an underlying latent variable that is true readiness, which we are measuring with some error. Change in pain depends on baseline pain. Both underlying readiness and baseline pain are also predictive of whether or not someone has surgery. By definition, we are selecting on surgical status: we feel it's unethical to withhold it and irresponsible to force all participants to have surgery. So, we can't know how people who didn't have surgery would react. Surgical status is inherently stratified for, because we're only looking at people who have had it (note that from here on out, I'm not going to show the paths opened by adjusting for a collider, the default in `ggdag`, for clarity): 
+Read the M from the bottom left to the bottom right. The mother's
+diabetes predicts education through income and the child's diabetes
+through genetic risk. Yet the path between the two endpoints is closed
+at the mother's diabetes. We can check where the arrows meet and compare
+the path before and after adjustment.
 
 ```{r}
-coords <- dagitty::coordinates(m_bias()) |>
-  coords2df()
-coords$name <- c("readiness", "pain", "surgery", "ready_tool", "pain_change")
+#| label: education-paths
+query_colliders(education)
+query_paths(education)
+query_paths(education, conditioned_on = "m")
+```
 
-surgical_dag <- dagify(
-  ready_tool ~ readiness,
-  surgery ~ readiness + pain,
-  pain_change ~ ready_tool + pain,
-  exposure = "ready_tool",
-  outcome = "pain_change",
+```{r}
+#| label: fig-diabetes-adjusted
+#| fig-height: 5
+#| fig-alt: Adjusting for maternal diabetes links income and genetic risk.
+ggdag_adjust(education, "m", use_labels = TRUE, use_text = FALSE) +
+  expand_plot(
+    expand_x = expansion(0.24),
+    expand_y = expansion(0.35)
+  )
+```
+
+In `ggdag_adjust()`, the red square marks the variable we adjust for, the
+mother's diabetes. The blue-green circles mark unadjusted variables.
+The dashed line joins childhood income and genetic risk. Within groups
+defined by the mother's diabetes, knowing the family income can help us
+predict genetic risk. That link completes the path from
+education to diabetes. We call the resulting bias **M-bias**. Here we can
+avoid it by leaving the mother's diabetes out of the adjustment set.
+
+## When the study already conditions on the collider
+
+Imagine we enroll people who have surgery for back pain. Before surgery
+they complete a questionnaire about their readiness to commit to physical
+therapy and changes in daily activities. We track how much their pain
+changes over the next year.
+
+Underlying readiness affects the questionnaire score and the decision to
+have surgery. Baseline pain also affects that decision and how much pain
+can improve. Suppose the rehabilitation team uses the score to tailor
+support after surgery. That's why we draw an arrow from the score to
+change in pain. In this simplified example, readiness affects recovery
+only through the support prompted by the score.
+
+```{r}
+#| label: fig-surgery-selection
+#| fig-height: 5
+#| fig-alt: Selecting surgery patients links readiness and baseline pain.
+surgery_dag <- dagify(
+  score ~ readiness,
+  surgery ~ readiness + severity,
+  change ~ score + severity,
+  exposure = "score",
+  outcome = "change",
   latent = "readiness",
   labels = c(
-    ready_tool = "Measured \nReadiness",
-    pain_change = "Change \nin Pain",
-    readiness = "Underlying \nReadiness",
-    pain = "Baseline \nPain",
-    surgery = "Surgical \nStatus"
+    score = "Readiness\nscore",
+    readiness = "Underlying\nreadiness",
+    surgery = "Surgery",
+    severity = "Baseline\npain",
+    change = "Change\nin pain"
   ),
-  coords = coords2list(coords)
+  coords = tibble::tribble(
+    ~name, ~x, ~y,
+    "readiness", 0, 1,
+    "severity", 2, 1,
+    "score", 0, 0,
+    "surgery", 1, 0.5,
+    "change", 2, 0
+  )
 ) |>
   control_for("surgery")
 
-ggdag_adjust(surgical_dag, text = FALSE, use_labels = "label", collider_lines = FALSE)
+ggdag_adjust(surgery_dag, use_labels = TRUE, use_text = FALSE) +
+  expand_plot(
+    expand_x = expansion(0.24),
+    expand_y = expansion(0.35)
+  )
 ```
 
-We can't unstratify by surgical status, so our best bet is to block the back-door path opened by stratifying on it. We can't adjust for the latent variable (and, if we're measuring it really well, the latent variable and the tool are one in the same), so all we can do is control for baseline pain. Note that, technically, surgical status is part of the adjustment set:
+Surgery sits in the middle of the M, where the arrows from readiness
+and baseline pain meet. Everyone in our study has surgery. Leaving surgery
+out of a regression can't undo that restriction. We record it with
+`control_for()` so ggdag takes it into account when we ask for adjustment
+sets.
 
 ```{r}
-ggdag_adjustment_set(surgical_dag, text = FALSE, use_labels = "label", shadow = TRUE)
+#| label: surgery-adjustment
+query_adjustment_sets(surgery_dag)
 ```
 
-What about if a variable is both a collider and a cause of the exposure and outcome (a classical confounder)? This is an extension of M-bias sometimes called butterfly bias or bow-tie bias. The variable is a part of two paths: one that it's blocking as a collider *and* a back-door path that is confounding the relationship between *x* and *y*. What to do?
+The set includes surgery and baseline pain (`severity`). We condition on
+surgery by design. Comparing patients with the same baseline pain closes
+the path we opened. We mark underlying readiness as latent because we only
+observe the score. If readiness also affects recovery independently of
+the score, we need to revisit the graph and the adjustment set.
+
+## One variable with two roles
+
+Return to the education example. Suppose a mother's diabetes also affects
+her child's schooling through time spent caring for her, and the child's
+diabetes risk through changes in family meals. Adding those two arrows
+turns the M into a butterfly.
 
 ```{r}
-ggdag_butterfly_bias(edge_type = "diagonal")
+#| label: fig-diabetes-butterfly
+#| fig-height: 5
+#| fig-alt: The mother's diabetes now also points to education and diabetes.
+ggdag_butterfly_bias(
+  x = "Education",
+  y = "Diabetes",
+  a = "Childhood\nincome",
+  b = "Genetic\nrisk",
+  m = "Mother's\ndiabetes",
+  use_labels = TRUE,
+  use_text = FALSE
+) +
+  expand_plot(
+    expand_x = expansion(0.24),
+    expand_y = expansion(0.35)
+  )
 ```
 
-The strategy is basically the same as above; we need to control for *m* to block the back-door path, but that opens up a relationship between *a* and *b*, so we need to block that path, too. 
+The short path `x <- m -> y` is open, so we need to adjust for the mother's
+diabetes. On the longer M-shaped path, the same variable is a collider.
+Adjusting for it opens that path. We can use the underlying
+`butterfly_bias()` graph to find out what else we need.
 
 ```{r}
-ggdag_adjustment_set(butterfly_bias(), shadow = TRUE)
+#| label: butterfly-adjustment
+query_adjustment_sets(butterfly_bias())
 ```
 
-Adjusting for either set, {*a*, *m*} or {*b*, *m*}, will give allow us to estimate the causal effect of *x* on *y*.
+Both sets include `m`. We can block the newly opened path at either
+childhood income (`a`) or genetic risk (`b`). If we measure only the
+mother's diabetes, neither set is available to us.
+
+# The causal quartet
+
+The [causal quartet](https://doi.org/10.1080/26939169.2023.2276446)
+brings these examples together. D'Agostino McGowan, Gerke and Barrett
+(2023) generate four data sets with the same unadjusted regression slope
+for exposure and the same correlation between exposure and the covariate.
+The scatterplots of exposure and outcome look almost identical, yet the
+adjusted slopes differ.
+
+In each diagram, `x` is the exposure, `y` is the outcome and `z` is the
+covariate. Follow the arrows at `z`. It's a collider in the first diagram,
+a confounder in the second and a mediator in the third. In the fourth,
+two unmeasured variables (`u1` and `u2`) each cause `z` and one of the
+endpoints, placing `z` at the center of an M-shaped path.
+
+```{r}
+#| label: fig-quartet-collider
+#| fig-height: 2.8
+#| fig-alt: Exposure and outcome both cause the covariate.
+ggdag_quartet_collider() +
+  expand_plot(expand_y = expansion(0.16))
+```
+
+```{r}
+#| label: fig-quartet-confounder
+#| fig-height: 2.8
+#| fig-alt: The covariate causes both exposure and outcome.
+ggdag_quartet_confounder() +
+  expand_plot(expand_y = expansion(0.16))
+```
+
+```{r}
+#| label: fig-quartet-mediator
+#| fig-height: 2.8
+#| fig-alt: Exposure affects outcome through the covariate.
+ggdag_quartet_mediator() +
+  expand_plot(expand_y = expansion(0.16))
+```
+
+```{r}
+#| label: fig-quartet-m-bias
+#| fig-height: 3.6
+#| fig-alt: Two causes meet at the covariate on an M-shaped path.
+ggdag_quartet_m_bias() +
+  expand_plot(expand_y = expansion(0.16))
+```
+
+Adjustment changes the estimate in every data set. For the total effect,
+we should adjust for the covariate only in the second. The change in the
+estimate alone can't tell us which diagram applies. We need information
+about when the covariate arises and what causes it.
 
 # Measurement error
 
-Measurement error is the degree to which we mismeasure a variable, which can lead to bias in a number of ways. If the error is dependent on the exposure or the outcome, (e.g. we measure the exposure with less accuracy for a group without a disease than with it), it is called differential measurement error. If the error has nothing to do with the exposure or outcome, it's called non-differential measurement error. Under most conditions, non-differential error will bias the estimate of effect towards the null. In this way, it's at least predictable, but for small effects or inadequately powered studies, it can make a true effect disappear. If there is error in both the exposure and outcome, the errors themselves can also be associated, opening a back-door path between the exposure and outcome. 
+## Recalling an exposure
 
-Let's consider an example with non-differential error for the outcome and differential error for the exposure. One common situation where this can occur is recall bias. Let's say we want to know if taking multivitamins in childhood helps protect against bladder cancer later in life.
+Suppose we ask adults with and without bladder cancer whether they took
+multivitamins as children. People with cancer may have spent more time
+thinking about past exposures. Even if childhood vitamin use has no effect
+on cancer, it could be easier for them to recall taking vitamins.
 
 ```{r}
-# set coordinates
-coords <- tibble::tribble(
-  ~name,
-  ~x,
-  ~y,
-  "bladder_cancer",
-  1,
-  0,
-  "vitamins",
-  0,
-  0,
-  "diagnosed_bc",
-  1,
-  1,
-  "recalled_vits",
-  0,
-  1,
-  "bc_error",
-  1,
-  2,
-  "vits_error",
-  0,
-  2,
+#| label: fig-vitamin-recall
+#| fig-height: 5
+#| fig-alt: Bladder cancer affects recall of vitamins as well as diagnosis.
+vitamins <- dagify(
+  diagnosis ~ cancer + diagnostic_error,
+  recall ~ intake + recall_error,
+  recall_error ~ cancer,
+  exposure = "intake",
+  outcome = "cancer",
+  labels = c(
+    intake = "Childhood\nvitamin use",
+    cancer = "Bladder\ncancer",
+    diagnosis = "Diagnosis",
+    recall = "Recalled\nvitamin use",
+    diagnostic_error = "Diagnostic\nerror",
+    recall_error = "Recall\nerror"
+  ),
+  coords = tibble::tribble(
+    ~name, ~x, ~y,
+    "intake", 0, 2,
+    "cancer", 1, 0.75,
+    "diagnostic_error", 2, 0,
+    "recall_error", 2, 1.1,
+    "recall", 3, 2,
+    "diagnosis", 3, 0.5
+  )
 )
 
-bladder_dag <- dagify(
-  diagnosed_bc ~ bc_error + bladder_cancer,
-  recalled_vits ~ vitamins + vits_error,
-  vits_error ~ bladder_cancer,
-  labels = c(
-    bladder_cancer = "Bladder Cancer",
-    vitamins = "Childhood Vitamin \nIntake",
-    diagnosed_bc = "Diagnosed \nBladder Cancer",
-    recalled_vits = "Memory of \nTaking Vitamins",
-    bc_error = "Measurement Error, \nDiagnosis",
-    vits_error = "Measurement Error, \nVitamins"
-  ),
-  coords = coords
-)
-ggdag(bladder_dag, text = FALSE, use_labels = "label")
+ggdag(vitamins, use_labels = TRUE, use_text = FALSE) +
+  expand_plot(
+    expand_x = expansion(0.18),
+    expand_y = expansion(0.31)
+  )
 ```
 
-For the outcome, the bias only depends on how well diagnosis of bladder cancer represents actually having bladder cancer. For the exposure, however, it also depends on if you have cancer or not: people who are sick tend to spend more time reflecting on what could have caused the illness. Thus, they will remember the vitamins they took as children, on average, a little better than controls. If there is no effect of vitamins on bladder cancer, this dependency will make it seem as if vitamins are a *risk* for bladder cancer. If it is, in fact, protective, recall bias can reduce or even reverse the association.
+We draw separate nodes for what happened and what we record. Here the
+diagnostic error is nondifferential with respect to vitamin use. Among
+people with the same true cancer status, the chance of a mistaken
+diagnosis doesn't depend on childhood vitamin use. Recall error is
+differential because it depends on cancer status. If cases remember
+taking vitamins more often than controls with the same intake, vitamin
+use can look harmful.
 
-Measurement error can also cause bias in longitudinal settings. Let's consider another example from Modern Epidemiology, which uses the Centers for Epidemiologic Studies--Depression (CES-D) scale, a common tool to assess depression that is known to have measurement error. In this example, the question is if graduating from college with an honors degree affects how depression changes after graduation. Assuming it doesn't, adjusting for baseline CES-D score--a common practice--can induce bias via measurement error:
+## Adjusting for a baseline score
+
+In another example from *Modern Epidemiology*, we study whether graduating
+with honors affects how depression changes after graduation. We use the
+Center for Epidemiologic Studies Depression Scale (CES-D) at graduation
+and again a year later. Suppose honors affect depression at graduation
+but have no effect on the subsequent change.
+
+We calculate change by subtracting the baseline score from the follow-up
+score. An extra point due to measurement error at baseline adds a point
+to the baseline score and subtracts a point from the change. That's why
+two arrows leave baseline error.
 
 ```{r}
-# set coordinates
-coords <- tibble::tribble(
-  ~name,
-  ~x,
-  ~y,
-  "honors",
-  1,
-  3,
-  "depression",
-  2,
-  3,
-  "cesd",
-  2,
-  2,
-  "baseline_error",
-  2,
-  1,
-  "depression_change",
-  3,
-  3,
-  "cesd_change",
-  3,
-  2,
-  "followup_error",
-  3,
-  1
-)
-
+#| label: fig-cesd-change
+#| fig-height: 5.5
+#| fig-alt: Adjusting for baseline CES-D links depression to baseline error.
 cesd_dag <- dagify(
   depression ~ honors,
-  cesd ~ depression + baseline_error,
-  cesd_change ~ depression_change + followup_error + baseline_error,
+  baseline ~ depression + baseline_error,
+  change ~ true_change + baseline_error + follow_up_error,
+  exposure = "honors",
+  outcome = "change",
   labels = c(
-    honors = "Honors Degree",
-    depression = "Depression",
-    cesd = "CES-D",
-    cesd_change = "Change \nin CES-D",
-    depression_change = "Change in \nDepression",
-    baseline_error = "Measurement Error, \nBaseline",
-    followup_error = "Measurement Error, \nFollow-up"
+    honors = "Honors\ndegree",
+    depression = "Baseline\ndepression",
+    baseline = "Baseline\nCES-D",
+    baseline_error = "Baseline\nerror",
+    true_change = "Change in\ndepression",
+    follow_up_error = "Follow-up\nerror",
+    change = "Change in\nCES-D"
   ),
-  coords = coords
+  coords = tibble::tribble(
+    ~name, ~x, ~y,
+    "honors", 0, 1.5,
+    "depression", 1, 3,
+    "baseline_error", 1, 0,
+    "baseline", 2, 1.5,
+    "true_change", 3, 3,
+    "follow_up_error", 3, -1,
+    "change", 4, 0
+  )
 )
 
-cesd_dag |>
-  ggdag_dconnected(
-    from = "honors",
-    to = "cesd_change",
-    controlling_for = "cesd",
-    text = FALSE,
-    use_labels = "label",
-    collider_lines = FALSE
-  )
+is_d_connected(cesd_dag)
+is_d_connected(cesd_dag, controlling_for = "baseline")
+ggdag_dconnected(
+  cesd_dag,
+  controlling_for = "baseline",
+  collider_lines = FALSE,
+  use_labels = TRUE,
+  use_text = FALSE
+) +
+  expand_plot(
+    expand_x = expansion(0.22),
+    expand_y = expansion(0.24)
+  ) +
+  theme(legend.position = "bottom")
 ```
 
-Because both the baseline score and the change are due, in part, to measurement error at baseline, controlling for baseline CES-D score (a collider) causes change in CES-D and receiving an honors degree to be d-connected. 
+We hide the dashed lines here so we can see both arrows into the baseline
+score. Among graduates with the same score, a higher true level of depression
+implies a lower measurement error at baseline. Conditioning
+on that score opens a path from honors through depression and baseline
+error to the measured change. We can see an association even though
+honors have no effect on the true change.
 
 # Selection bias
-We have already seen a few examples of selection bias, but let's consider a couple more that are potential pitfalls in common design types. Let's say we're doing a case-control study and want to assess the effect of smoking on glioma, a type of brain cancer. We have a group of glioma patients at a hospital and want to compare them to a group of controls, so we pick people in the hospital with a broken bone, since that seems to have nothing to do with brain cancer. However, perhaps there is some unknown confounding between smoking and being in the hospital with a broken bone, like being prone to reckless behavior. In the normal population, there is no causal effect of smoking on glioma, but in our case, we're selecting on people who have been hospitalized, which opens up a back-door path:
+
+## Choosing hospital controls
+
+Suppose we recruit people with glioma, a type of brain tumor, for a
+case-control study of smoking. For controls we recruit patients admitted
+to the same hospital with a broken bone. A fracture seems unrelated to
+glioma, but we also need to consider how it relates to smoking.
 
 ```{r}
-coords <- tibble::tribble(
-  ~name,
-  ~x,
-  ~y,
-  "glioma",
-  1,
-  2,
-  "hospitalized",
-  2,
-  3,
-  "broken_bone",
-  3,
-  2,
-  "reckless",
-  4,
-  1,
-  "smoking",
-  5,
-  2
+#| label: fig-glioma-selection
+#| fig-height: 5
+#| fig-alt: Hospital admission connects fractures and glioma.
+glioma_dag <- dagify(
+  smoking ~ behavior,
+  fracture ~ behavior,
+  admission ~ fracture + glioma,
+  exposure = "smoking",
+  outcome = "glioma",
+  latent = "behavior",
+  labels = c(
+    behavior = "Risk taking",
+    smoking = "Smoking",
+    fracture = "Broken bone",
+    glioma = "Glioma",
+    admission = "Hospital\nadmission"
+  ),
+  coords = tibble::tribble(
+    ~name, ~x, ~y,
+    "behavior", 0, 2.8,
+    "smoking", 1, 4,
+    "fracture", 2, 2.5,
+    "glioma", 2, 0.5,
+    "admission", 4, 1.5
+  )
 )
 
-dagify(
-  hospitalized ~ broken_bone + glioma,
-  broken_bone ~ reckless,
-  smoking ~ reckless,
-  labels = c(
-    hospitalized = "Hospitalization",
-    broken_bone = "Broken Bone",
-    glioma = "Glioma",
-    reckless = "Reckless \nBehavior",
-    smoking = "Smoking"
-  ),
-  coords = coords
-) |>
-  ggdag_dconnected(
-    "glioma",
-    "smoking",
-    controlling_for = "hospitalized",
-    text = FALSE,
-    use_labels = "label",
-    collider_lines = FALSE
+ggdag_adjust(glioma_dag, "admission", use_labels = TRUE, use_text = FALSE) +
+  expand_plot(
+    expand_x = expansion(c(0.38, 0.22)),
+    expand_y = expansion(0.31)
   )
 ```
 
-Even though smoking doesn't actually cause glioma, it will appear as if there is an association. Actually, in this case, it may make smoking appear to be *protective* against glioma, since controls are more likely to be smokers.
+Assume a tendency to take risks increases both smoking and the chance
+of a fracture. Restricting the study to hospital patients opens a path
+at admission. One dashed line links glioma to fractures. The other
+extends that connection to risk taking, a cause of fractures.
 
-Let's also consider how bias arises in loss-to-follow-up. In a randomized clinical trial or cohort study, the main threat of selection bias is not through who enters the study (although that may affect generalizability) but who leaves it. If loss-to-follow-up is associated with the exposure or outcome, the relationship between the two may be biased. Let's consider a trial where we are testing a new HIV drug and its effect on CD4 white blood cell count. If the treatment causes symptoms, participants may leave the trial. Similarly, there may be those whose HIV is getting worse and thus more symptomatic, which also may cause people to leave the trial. If we only have information on people who stay in the study, we are stratifying by follow-up status:
+Our controls may smoke more often than the population that gave rise
+to the cases. Smoking could then look protective even though we assume
+no effect on glioma. Drawing the recruitment process before enrolling
+anyone gives us a chance to reconsider how we sample controls.
+
+## Loss to follow-up
+
+Selection can also occur after randomization. Imagine a trial of a new
+HIV drug in which we measure CD4 count at a follow-up visit. Both the
+drug and underlying HIV severity can cause symptoms. Participants with
+more symptoms may be less likely to return. Severity also affects CD4
+count. To isolate the selection problem, assume the drug has no effect
+on CD4 count.
 
 ```{r}
-dagify(
+#| label: fig-hiv-follow-up
+#| fig-height: 4.5
+#| fig-alt: Drug and HIV severity cause symptoms, which affect follow-up.
+hiv <- dagify(
+  symptoms ~ drug + severity,
   follow_up ~ symptoms,
-  symptoms ~ new_rx + dx_severity,
-  cd4 ~ dx_severity,
+  cd4 ~ severity,
+  exposure = "drug",
+  outcome = "cd4",
   labels = c(
-    follow_up = "Follow-Up",
+    drug = "New HIV drug",
+    severity = "Underlying\nHIV severity",
     symptoms = "Symptoms",
-    new_rx = "New HIV Drug",
-    dx_severity = "Underyling \nHIV Severity",
-    cd4 = "CD4 Count"
+    follow_up = "Follow-up",
+    cd4 = "CD4 count"
+  ),
+  coords = time_ordered_coords(
+    list(c("drug", "severity"), "symptoms", c("follow_up", "cd4"))
   )
-) |>
-  ggdag_adjust(
-    "follow_up",
-    layout = "mds",
-    text = FALSE,
-    use_labels = "label",
-    collider_lines = FALSE
+)
+
+is_downstream_collider(hiv, "follow_up")
+is_d_connected(hiv)
+is_d_connected(hiv, controlling_for = "follow_up")
+ggdag_adjust(hiv, "follow_up", use_labels = TRUE, use_text = FALSE) +
+  expand_plot(
+    expand_x = expansion(0.24),
+    expand_y = expansion(0.3)
   )
 ```
 
-But follow-up is downstream from a collider, symptoms. Controlling for a downstream collider induces bias and, because we only have information on people who remain in the study, we are inadvertently stratifying on follow-up status (see the [vignette introducing DAGs](intro-to-dags.html) for more on downstream colliders). Thus, the effect estimate between the HIV drug and CD4 count will be biased.
+Symptoms are the collider. Follow-up is a descendant of that collider,
+so restricting the analysis to people who return opens the path through
+symptoms. Randomization makes treatment independent of baseline severity
+in the full trial, but the treatment groups can differ in severity among
+those who return. That difference can carry through to CD4 count.
+
+When drawing your own study, include the steps that determine whose
+records you analyze. As in the surgery example, you can condition on a
+variable without ever putting it in a model.
 
 # Resources
 
-Many, if not all, forms of systematic bias can be drawn as DAGs. Here are a few sources with interesting examples:
-
-* Miguel Hern&aacute;n's course on DAGs includes a number of examples on common structures of bias: [Causal Diagrams: Draw Your Assumptions Before Your Conclusions](https://www.edx.org/learn/data-analysis/harvard-university-causal-diagrams-draw-your-assumptions-before-your-conclusions). Also see his article [A structural approach to selection bias](https://doi.org/10.1097/01.ede.0000135174.63482.43).
-* The chapter on DAGs in [Modern Epidemiology](https://books.google.com/books/about/Modern_Epidemiology.html?id=Z3vjT9ALxHUC) includes a couple of the examples here and many more directly related to conducting observational research, including measurement error, selection bias, residual confounding, and missing data.
+* [An introduction to ggdag](intro-to-ggdag.html) and
+  [Customizing DAGs](custom-dags.html) cover building and plotting graphs.
+* [Causal Inference in R](https://www.r-causal.org) and Hernán and Robins'
+  [Causal Inference: What If](https://miguelhernan.org/whatifbook) discuss
+  how to use causal assumptions in study design and analysis.
+* See the chapter on causal diagrams in *Modern Epidemiology* and Hernán's
+  edX course [Causal Diagrams: Draw Your Assumptions Before Your Conclusions](https://www.edx.org/learn/data-analysis/harvard-university-causal-diagrams-draw-your-assumptions-before-your-conclusions).
+* Hernán, Hernández-Díaz and Robins (2004),
+  [A structural approach to selection bias](https://doi.org/10.1097/01.ede.0000135174.63482.43).
+* Rohrer (2018), [Thinking clearly about correlations and causation](https://doi.org/10.1177/2515245917745629).
+* D'Agostino McGowan, Gerke and Barrett (2023),
+  [Causal inference is not just a statistics problem](https://doi.org/10.1080/26939169.2023.2276446),
+  *Journal of Statistics and Data Science Education*.
