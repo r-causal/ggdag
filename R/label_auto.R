@@ -511,6 +511,7 @@ place_dag_labels <- function(
   unpriced_static <- vector("list", n)
   occluding_static <- vector("list", n)
   occlusion_static <- vector("list", n)
+  on_node_static <- vector("list", n)
   unpriced_counts <- integer(n)
   clean_counts <- integer(n)
   best_bands <- numeric(n)
@@ -755,6 +756,7 @@ place_dag_labels <- function(
       unpriced_static[[i]] <<- scored$unpriced
       occluding_static[[i]] <<- scored$occluding
       occlusion_static[[i]] <<- scored$occlusion
+      on_node_static[[i]] <<- scored$on_node
     } else {
       candidates[[i]] <<- Map(c, candidates[[i]], cand)
       hard_static[[i]] <<- c(hard_static[[i]], scored$hard)
@@ -773,6 +775,7 @@ place_dag_labels <- function(
       unpriced_static[[i]] <<- c(unpriced_static[[i]], scored$unpriced)
       occluding_static[[i]] <<- c(occluding_static[[i]], scored$occluding)
       occlusion_static[[i]] <<- c(occlusion_static[[i]], scored$occlusion)
+      on_node_static[[i]] <<- c(on_node_static[[i]], scored$on_node)
     }
     unpriced_counts[i] <<- sum(unpriced_static[[i]])
     # An occluding candidate is admissible but not clear: it counts for
@@ -1455,6 +1458,82 @@ place_dag_labels <- function(
       break
     }
     sweep()
+  }
+
+  # A label still violating a hard constraint after repair sits on its
+  # least-bad spot, and the weights can put that over a node: a box there
+  # hides the node, where one over an edge or another label leaves it to be
+  # read. Such a label, or one spilling the panel, moves to its best spot
+  # that keeps the node clearance and stays inside the panel, among those
+  # that leave every resolved label as it is: whose box overlaps no resolved
+  # box and comes within the edge margin of no resolved label's leader, and
+  # whose own leader crosses no resolved box. Only labels left violating
+  # move, so every resolved label keeps its spot and stays resolved, and a
+  # label with no such spot stays where it is.
+  violates <- vapply(seq_len(n), chosen_violates, logical(1))
+  resolved <- !violates
+  resolved_leader <- which(vapply(
+    seq_len(n),
+    function(j) resolved[j] && !is.na(leader_static[[j]]$x0[chosen[j]]),
+    logical(1)
+  ))
+  leader_end <- function(field) {
+    vapply(
+      resolved_leader,
+      function(j) leader_static[[j]][[field]][chosen[j]],
+      numeric(1)
+    )
+  }
+  lx0 <- leader_end("x0")
+  ly0 <- leader_end("y0")
+  lx1 <- leader_end("x1")
+  ly1 <- leader_end("y1")
+  # the candidates of label `i` within the edge margin of a resolved leader
+  on_resolved_leader <- function(i) {
+    if (length(resolved_leader) == 0) {
+      return(integer())
+    }
+    cand <- candidates[[i]]
+    grow_w <- labels$width[i] / 2 + label_edge_clearance + label_index_slack
+    grow_h <- labels$height[i] / 2 + label_edge_clearance + label_index_slack
+    pairs <- label_cell_pairs(
+      candidate_lookup(i),
+      pmin(lx0, lx1) - grow_w,
+      pmin(ly0, ly1) - grow_h,
+      pmax(lx0, lx1) + grow_w,
+      pmax(ly0, ly1) + grow_h
+    )
+    k <- pairs$point
+    q <- pairs$box
+    dist <- rect_segment_dist(
+      cand$xmin[k],
+      cand$ymin[k],
+      cand$xmax[k],
+      cand$ymax[k],
+      lx0[q],
+      ly0[q],
+      lx1[q],
+      ly1[q]
+    )
+    k[dist < label_edge_clearance]
+  }
+  for (i in placement_order) {
+    if (!violates[i] || !on_node_static[[i]][chosen[i]]) {
+      next
+    }
+    # the spots are ordered by their totals, exact only under full pricing
+    ensure_priced(i)
+    scored <- evaluate(i)
+    refresh_columns(i)
+    open <- !on_node_static[[i]]
+    open[overlap_k[[i]][resolved[overlap_j[[i]]]]] <- FALSE
+    open[crossing_k[[i]][resolved[crossing_j[[i]]]]] <- FALSE
+    open[on_resolved_leader(i)] <- FALSE
+    spots <- which(open)
+    if (length(spots) > 0) {
+      chosen[i] <- spots[which.min(scored$total[spots])]
+      record_box(i)
+    }
   }
 
   pick <- function(column) {
@@ -2762,7 +2841,9 @@ ink_box_edge_hits <- function(xmin, ymin, xmax, ymax, ink) {
 #'   candidate is admissible only as a box on the mid-run of edges), and
 #'   `occlusion` (the length such a box is priced at for the ink under it,
 #'   already part of `within`, and to be added to the leader's price when
-#'   that is priced later).
+#'   that is priced later), and `on_node` (whether each candidate comes
+#'   within the clearance of a node or spills the panel, the two faults a
+#'   label left violating is moved off when it can be).
 #' @noRd
 score_label_candidates <- function(
   cand,
@@ -3002,7 +3083,8 @@ score_label_candidates <- function(
     own_penalty = own_penalty,
     unpriced = unpriced,
     occluding = occluding,
-    occlusion = occlusion_extra
+    occlusion = occlusion_extra,
+    on_node = node_penalty > 0 | outside_area > 0
   )
 }
 
