@@ -33,6 +33,15 @@ skip_unless_label_property_perf <- function() {
   )
 }
 
+# Whether the dense graphs with no work budget yet, of 200 and 1000 nodes,
+# run. They can take far longer than the other slow cases.
+skip_unless_heavy_label_tests <- function() {
+  skip_if_not(
+    identical(Sys.getenv("GGDAG_RUN_HEAVY_LABEL_TESTS"), "1"),
+    "set GGDAG_RUN_HEAVY_LABEL_TESTS=1 to run the 200- and 1000-node label cases"
+  )
+}
+
 # Generators -----------------------------------------------------------------
 
 label_property_words <- c(
@@ -219,6 +228,7 @@ with_label_property_trace <- function(code) {
           padding = c(frame$pad_w, frame$pad_h),
           labels = frame$label_input,
           nodes = frame$node_input,
+          edges = frame$edge_input,
           bounds = frame$bounds,
           placed = frame$placed,
           leader = frame$par$min.segment.length,
@@ -262,6 +272,7 @@ force_label_property <- function(gtable) {
     panel_grob <- label_property_panel_grob(forced, panel$name)
     panel$drawn <- label_property_drawn(tree, panel)
     panel$ink <- label_property_edge_ink(panel_grob, panel)
+    panel$shapes <- label_property_node_shapes(panel_grob, panel)
     panel
   })
   list(panels = panels, warnings = warnings, forced = forced)
@@ -432,6 +443,62 @@ label_property_edge_ink <- function(panel_grob, panel) {
   lapply(paths, label_property_densify)
 }
 
+# The node shapes one forced panel drew, in millimetres, read from the point
+# grobs of its node layers: one row per drawn node position with its centre,
+# whether it is drawn as a square, and its radius (a disc) or half side (a
+# square). R draws a solid circle (`pch` 19, 16, 21) of radius 0.375 times
+# the font size in big points, stroked by half its line width, and a solid
+# square (`pch` 15, 22) of half side that radius times sqrt(pi) / 2; a node
+# drawn by several layers, as a shadowed path plot draws it, takes the
+# largest. A panel whose nodes are not drawn as points falls back to the
+# shapes the engine was given, marked by the `source` attribute.
+label_property_node_shapes <- function(panel_grob, panel) {
+  rows <- list()
+  visit <- function(grob) {
+    if (inherits(grob, "points") && length(grob$x) > 0) {
+      n <- length(grob$x)
+      pch <- rep_len(grob$pch, n)
+      fontsize <- rep_len(grob$gp$fontsize %||% 12, n)
+      lwd <- rep_len(grob$gp$lwd %||% 1, n)
+      radius <- 0.375 * fontsize * 25.4 / 72
+      square <- pch %in% c(0, 15, 22)
+      stroke <- ifelse(pch %in% c(0, 15), 0, lwd * 25.4 / 96 / 2)
+      size <- ifelse(square, radius * sqrt(pi) / 2, radius) + stroke
+      # jarl-ignore undesirable_operator: the visitor collects into the enclosing list
+      rows[[length(rows) + 1]] <<- data.frame(
+        x = label_property_mm(grob$x, panel$width),
+        y = label_property_mm(grob$y, panel$height),
+        radius = size,
+        outline = ifelse(square, size, NA_real_),
+        square = square
+      )
+      return(invisible())
+    }
+    if (inherits(grob, "dag_labels_auto")) {
+      return(invisible())
+    }
+    for (child in grob$children) {
+      visit(child)
+    }
+  }
+  if (!is.null(panel_grob)) {
+    visit(panel_grob)
+  }
+  if (length(rows) == 0) {
+    shapes <- panel$nodes[, c("x", "y", "radius", "outline", "square")]
+    attr(shapes, "source") <- "engine"
+    return(shapes)
+  }
+  shapes <- do.call(rbind, rows)
+  key <- paste(signif(shapes$x, 9), signif(shapes$y, 9))
+  largest_first <- order(key, -shapes$radius)
+  shapes <- shapes[largest_first, ]
+  shapes <- shapes[!duplicated(key[largest_first]), ]
+  rownames(shapes) <- NULL
+  attr(shapes, "source") <- "drawn"
+  shapes
+}
+
 # A polyline resampled every `spacing` millimetres.
 label_property_densify <- function(path, spacing = 0.25) {
   if (nrow(path) < 2) {
@@ -593,7 +660,8 @@ label_property_leaders <- function(panel) {
 }
 
 # One row per label of one panel, with a column per kind of fault, each
-# measured against the drawing:
+# measured against the drawing, with the nodes as the drawn point grobs show
+# them (see `label_property_node_shapes()`):
 # - `box_box`: its box overlaps another label's box;
 # - `box_node`: its box overlaps a node, the label's own included;
 # - `outside`: its box spills the panel;
@@ -604,8 +672,21 @@ label_property_leaders <- function(panel) {
 # against the others, but its own faults are still measured.
 label_property_faults <- function(panel) {
   boxes <- label_property_boxes(panel)
-  nodes <- panel$nodes
+  nodes <- panel$shapes %||% panel$nodes
   leaders <- label_property_leaders(panel)
+  # the node a leader starts from, among the drawn shapes
+  own <- vapply(
+    seq_len(nrow(boxes)),
+    function(i) {
+      if (nrow(nodes) == 0) {
+        return(NA_integer_)
+      }
+      which.min(
+        (nodes$x - panel$labels$x[[i]])^2 + (nodes$y - panel$labels$y[[i]])^2
+      )
+    },
+    integer(1)
+  )
   n <- nrow(boxes)
   drawn <- !label_property_dropped(panel)
   out <- data.frame(
@@ -640,7 +721,7 @@ label_property_faults <- function(panel) {
       b$ymax > panel$height + tol
     l <- leaders[i, ]
     if (!is.na(l$x0)) {
-      for (j in setdiff(seq_len(nrow(nodes)), l$node)) {
+      for (j in setdiff(seq_len(nrow(nodes)), own[[i]])) {
         if (prop_segment_hits_node(l$x0, l$y0, l$x1, l$y1, nodes, j)) {
           out$leader_node[[i]] <- TRUE
         }
@@ -699,7 +780,9 @@ label_property_unreported <- function(
 # Every property one drawn plot breaks, as a character vector naming each
 # problem (empty when the plot keeps them all). `expected` is the label text
 # the plot should draw, one element per labelled node over every panel, with
-# `NA` for a node whose label is blank (`NULL` skips that comparison).
+# `NA` for a node whose label is blank; or a list of such vectors, one per
+# panel in the order the panels are drawn; or `NULL`, which skips the
+# comparison. `warned_before` says the grobs have warned on an earlier draw.
 label_property_issues <- function(
   drawn,
   expected = NULL,
@@ -766,8 +849,45 @@ label_property_issues <- function(
       note(where, "the drawn leaders are not the ones the rule gives")
     }
 
+    # the engine's model of every node covers the node as drawn, to within
+    # the clearance it keeps from every node
+    shapes <- panel$shapes
+    if (identical(attr(shapes, "source"), "drawn") && nrow(panel$nodes) > 0) {
+      for (j in seq_len(nrow(panel$nodes))) {
+        d <- sqrt(
+          (shapes$x - panel$nodes$x[[j]])^2 + (shapes$y - panel$nodes$y[[j]])^2
+        )
+        nearest <- which.min(d)
+        model <- if (isTRUE(panel$nodes$square[[j]] %in% TRUE)) {
+          prop_square_half(panel$nodes, j)
+        } else {
+          panel$nodes$radius[[j]]
+        }
+        if (length(nearest) == 0 || d[[nearest]] > 1e-6) {
+          note(where, "node ", j, " the engine was given is not drawn")
+        } else if (shapes$radius[[nearest]] > model + label_node_clearance) {
+          note(where, "node ", j, " is drawn larger than the engine models it")
+        }
+      }
+    }
+
+    if (
+      is.list(expected) &&
+        !identical(sort(panel$text), sort(stats::na.omit(expected[[k]])))
+    ) {
+      note(where, "the grob was not given every non-blank label of its panel")
+    }
+
     reported <- c(reported, panel$text[panel$counts > 0])
     dropped <- c(dropped, panel$text[drop])
+  }
+  if (is.list(expected) && length(expected) != length(panels)) {
+    note(
+      length(panels),
+      " label panels drawn where ",
+      length(expected),
+      " were expected"
+    )
   }
 
   # a draw that leaves anything unresolved warns once and names it; a draw
@@ -798,7 +918,7 @@ label_property_issues <- function(
     }
   }
 
-  if (!is.null(expected)) {
+  if (is.character(expected)) {
     seen <- unlist(lapply(panels, `[[`, "text"))
     if (!identical(sort(seen), sort(expected[!is.na(expected)]))) {
       note("the grobs were not given every non-blank label")

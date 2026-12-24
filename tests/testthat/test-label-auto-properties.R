@@ -18,8 +18,9 @@
 #
 # The blocks that always run keep to small DAGs and a few devices. The wide
 # grids, the dense graphs of 50, 200, and 1000 nodes, and the fresh-session
-# check run only when GGDAG_RUN_PERF_TESTS is "1"; a single block can be run
-# on its own with
+# check run only when GGDAG_RUN_PERF_TESTS is "1", except the 200- and
+# 1000-node graphs, which wait for GGDAG_RUN_HEAVY_LABEL_TESTS. A single
+# block can be run on its own with
 #   testthat::test_file("tests/testthat/test-label-auto-properties.R",
 #     desc = "<the block's description>")
 # after `pkgload::load_all()`.
@@ -36,6 +37,19 @@ expected_labels <- function(dag) {
   unname(label_property_expected(label(dag)))
 }
 
+# The number of labels a drawn plot reports as unresolved, over its panels.
+n_reported <- function(drawn) {
+  sum(vapply(drawn$panels, function(panel) sum(panel$counts > 0), numeric(1)))
+}
+
+# The labels of each panel of a faceted plot: every panel of `plot` draws
+# every labelled node of `dag`. The panels are counted from the plot's
+# layout, not from the label layer.
+expected_panel_labels <- function(plot, dag) {
+  n_panels <- nrow(ggplot2::ggplot_build(plot)$layout$layout)
+  rep(list(expected_labels(dag)), n_panels)
+}
+
 # Random DAGs -------------------------------------------------------------------
 
 test_that("random DAGs keep every label property", {
@@ -43,7 +57,7 @@ test_that("random DAGs keep every label property", {
   skip_if_not_installed("ragg")
 
   cases <- list(
-    list(seed = 1, n = 8, style = "short", size = c(5, 4)),
+    list(seed = 1, n = 8, style = "short", size = c(5, 4), roomy = TRUE),
     list(seed = 2, n = 8, style = "long", size = c(5, 4)),
     list(seed = 3, n = 8, style = "multiline", size = c(5, 4)),
     list(seed = 4, n = 10, style = "mixed", size = c(3, 3))
@@ -63,7 +77,82 @@ test_that("random DAGs keep every label property", {
       case$size
     )
     expect_label_properties(drawn, name, expected_labels(dag))
+    if (isTRUE(case$roomy)) {
+      expect_identical(n_reported(drawn), 0, label = paste(name, "reported"))
+    }
   }
+})
+
+test_that("a box over a node is reported when nothing else is wrong with it", {
+  skip_on_cran()
+  skip_if_not_installed("ragg")
+
+  # at 3 x 3 the tenth label of this DAG is left over two nodes, with its box
+  # clear of the edges, the other boxes, and the panel border, and its
+  # leader crossing nothing, so only the node hits can report it
+  dag <- random_label_dag(1, 12, style = "short")
+  drawn <- label_property_draw(
+    ggdag(dag, use_labels = TRUE) + theme_dag(),
+    c(3, 3)
+  )
+  expect_label_properties(drawn, "node hits at 3 x 3", expected_labels(dag))
+  panel <- drawn$panels[[1]]
+  faults <- label_property_faults(panel)
+  without_nodes <- label_box_overlap_counts(
+    label_property_boxes(panel),
+    panel$nodes[0, ],
+    panel$edges,
+    panel$bounds
+  )
+  node_only <- which(
+    faults$box_node &
+      !faults$leader_node &
+      !faults$leader_box &
+      without_nodes == 0
+  )
+  expect_gt(length(node_only), 0)
+  expect_true(all(panel$counts[node_only] > 0))
+})
+
+test_that("a leader keeps the node clearance from the nodes it passes", {
+  # a node's disc is drawn with its outline stroke a little past the radius
+  # the engine models it with, so a leader that only clears the modelled
+  # radius can still touch the drawn node
+  for (square in c(FALSE, TRUE)) {
+    nodes <- data.frame(
+      x = c(0, 10),
+      y = c(0, 0),
+      radius = 6,
+      outline = 6,
+      square = square
+    )
+    crossings <- function(offset) {
+      leader_node_crossings(0, offset, 20, offset, nodes, own = 1)
+    }
+    expect_identical(crossings(6 + label_node_clearance / 2), 1L)
+    expect_identical(crossings(6 + 2 * label_node_clearance), 0L)
+  }
+})
+
+test_that("a box spilling the panel is reported when nothing else is wrong with it", {
+  skip_on_cran()
+  skip_if_not_installed("ragg")
+
+  # one node and a label far wider than the panel: the box clears the node
+  # and there is nothing else to hit, so only the spill can report it
+  one <- dagitty::dagitty("dag { a }")
+  text <- paste(rep("Wide label", 12), collapse = " ")
+  label(one) <- c(a = text)
+  drawn <- label_property_draw(ggdag(one, use_labels = TRUE), c(3, 3))
+  expect_label_properties(drawn, "panel spill at 3 x 3", text)
+  panel <- drawn$panels[[1]]
+  faults <- label_property_faults(panel)
+  expect_true(faults$outside)
+  expect_false(faults$box_node || faults$box_box || faults$box_ink)
+  expect_false(faults$leader_node || faults$leader_box)
+  expect_identical(n_reported(drawn), 1)
+  expect_length(drawn$warnings, 1)
+  expect_identical(panel$drawn$texts$label, text)
 })
 
 test_that("random DAGs keep every label property across sizes and styles", {
@@ -318,8 +407,38 @@ test_that("a label left out under one name is not taken for every label of it", 
     classes = "ggdag_label_unresolved_warning"
   )
   message <- gsub("\\s+", " ", conditionMessage(cnd))
+  # the numbers count labels, the list names their texts once
+  expect_match(
+    message,
+    "2 labels could not be placed clear of the drawing: \"Alcohol\".",
+    fixed = TRUE
+  )
   expect_match(message, "1 of them was left out", fixed = TRUE)
   expect_match(message, "max.overlaps = 0", fixed = TRUE)
+
+  # fourteen labels over two texts, thirteen unresolved and twelve of those
+  # left out
+  tree <- list(
+    name = "only",
+    unresolved = rep(c("Alcohol", "Diet"), c(7, 6)),
+    dropped = rep(c("Alcohol", "Diet"), c(6, 6)),
+    draw = new_label_draw(1)
+  )
+  message <- gsub(
+    "\\s+",
+    " ",
+    conditionMessage(rlang::catch_cnd(
+      report_unresolved_labels(tree),
+      classes = "ggdag_label_unresolved_warning"
+    ))
+  )
+  expect_match(
+    message,
+    "13 labels could not be placed clear of the drawing: \"Alcohol\" and \"Diet\".",
+    fixed = TRUE
+  )
+  expect_match(message, "12 of them were left out", fixed = TRUE)
+  expect_match(message, ": \"Alcohol\" and \"Diet\".", fixed = TRUE)
 
   # the same holds across the panels of one draw
   draw <- new_label_draw(2)
@@ -340,7 +459,7 @@ test_that("a label left out under one name is not taken for every label of it", 
   )
   expect_match(
     gsub("\\s+", " ", conditionMessage(cnd)),
-    "1 of them was left out",
+    "2 labels could not be placed clear of the drawing: \"Alcohol\". x 1 of them was left out",
     fixed = TRUE
   )
 })
@@ -412,6 +531,64 @@ test_that("plotmath labels are parsed, measured, and placed as expressions", {
   }
 })
 
+test_that("a plotmath label of several expressions warns that only the first is drawn", {
+  skip_on_cran()
+  skip_if_not_installed("ragg")
+
+  dag <- dagify(y ~ x, labels = c(x = "alpha\nbeta", y = "gamma"))
+  plot <- property_plot(dag, parse = TRUE)
+  expect_warning(
+    drawn <- label_property_draw(plot, c(4, 3)),
+    "alpha\\nbeta",
+    class = "ggdag_label_parse_warning"
+  )
+  expect_identical(
+    drawn$panels[[1]]$drawn$texts$label[[1]],
+    "alpha"
+  )
+  # a label that is one expression says nothing
+  expect_no_warning(label_property_draw(
+    property_plot(
+      dagify(y ~ x, labels = c(x = "alpha", y = "beta[2]")),
+      parse = TRUE
+    ),
+    c(4, 3)
+  ))
+})
+
+test_that("the unresolved warning does not suggest wrapping a parsed label", {
+  for (dropped in list(character(), "Exposure")) {
+    for (unresolved in list("Exposure", c("Exposure", "Outcome"))) {
+      parsed <- conditionMessage(rlang::catch_cnd(
+        warn_unresolved_labels(unresolved, dropped, parse = TRUE),
+        classes = "ggdag_label_unresolved_warning"
+      ))
+      expect_no_match(parsed, "wrap")
+      plain <- conditionMessage(rlang::catch_cnd(
+        warn_unresolved_labels(unresolved, dropped),
+        classes = "ggdag_label_unresolved_warning"
+      ))
+      expect_match(plain, "wrap")
+    }
+  }
+
+  # a draw of parsed labels hands that on
+  tree <- list(
+    name = "only",
+    unresolved = "beta[1]",
+    dropped = character(),
+    parse = TRUE,
+    draw = new_label_draw(1)
+  )
+  expect_no_match(
+    conditionMessage(rlang::catch_cnd(
+      report_unresolved_labels(tree),
+      classes = "ggdag_label_unresolved_warning"
+    )),
+    "wrap"
+  )
+})
+
 # Facets, coordinates, and small graphs ------------------------------------------
 
 property_six_dag <- function() {
@@ -444,8 +621,11 @@ test_that("faceted quick plots keep the label properties in every panel", {
     equivalent_dags = function() ggdag_equivalent_dags(dag, use_labels = TRUE)
   )
   for (name in names(scenes)) {
-    drawn <- label_property_draw(scenes[[name]](), c(7, 5))
-    expect_label_properties(drawn, name)
+    plot <- scenes[[name]]()
+    expected <- expected_panel_labels(plot, dag)
+    drawn <- label_property_draw(plot, c(7, 5))
+    expect_length(drawn$panels, length(expected))
+    expect_label_properties(drawn, name, expected)
   }
 })
 
@@ -464,10 +644,14 @@ test_that("faceted quick plots keep the label properties at every size", {
   )
   for (name in names(scenes)) {
     for (size in list(c(4, 3), c(10, 7))) {
-      drawn <- label_property_draw(scenes[[name]](), size)
+      plot <- scenes[[name]]()
+      expected <- expected_panel_labels(plot, dag)
+      drawn <- label_property_draw(plot, size)
+      expect_length(drawn$panels, length(expected))
       expect_label_properties(
         drawn,
-        sprintf("%s at %g x %g", name, size[[1]], size[[2]])
+        sprintf("%s at %g x %g", name, size[[1]], size[[2]]),
+        expected
       )
     }
   }
@@ -483,9 +667,15 @@ test_that("flipped and fixed coordinates keep the label properties", {
     fixed = ggplot2::coord_fixed(),
     fixed_tall = ggplot2::coord_fixed(ratio = 3)
   )
+  # every label of this DAG finds a clear spot at 5 x 4 except under the
+  # tall fixed ratio, which squeezes the panel to a strip
+  roomy <- c(flip = TRUE, fixed = TRUE, fixed_tall = FALSE)
   for (name in names(coords)) {
     drawn <- label_property_draw(property_plot(dag) + coords[[name]], c(5, 4))
     expect_label_properties(drawn, name, expected_labels(dag))
+    if (roomy[[name]]) {
+      expect_identical(n_reported(drawn), 0, label = paste(name, "reported"))
+    }
   }
 })
 
@@ -498,6 +688,7 @@ test_that("a single node and isolated nodes keep the label properties", {
   drawn <- label_property_draw(ggdag(one, use_labels = TRUE), c(3, 3))
   expect_label_properties(drawn, "single node", "The only node")
   expect_identical(drawn$panels[[1]]$drawn$texts$label, "The only node")
+  expect_identical(n_reported(drawn), 0)
 
   isolated <- dagitty::dagitty("dag { a b c d a -> b }")
   label(isolated) <- c(
@@ -512,10 +703,13 @@ test_that("a single node and isolated nodes keep the label properties", {
     "isolated nodes",
     c("Alpha", "Beta", "Isolated gamma", "Isolated delta")
   )
+  expect_identical(n_reported(drawn), 0)
 })
 
 # Dense graphs. The 200- and 1000-node cases have no work budget yet, so they
-# may take a long time; they are checked for the properties only.
+# may take a long time: they run only when GGDAG_RUN_HEAVY_LABEL_TESTS is
+# "1", so that a run of the slow cases finishes. All three are checked for
+# the properties only.
 dense_label_case <- function(n, size) {
   dag <- random_label_dag(n, n, p = 3 / n, style = "short")
   drawn <- label_property_draw(
@@ -539,14 +733,14 @@ test_that("a dense graph of 50 nodes keeps the label properties", {
 test_that("a dense graph of 200 nodes keeps the label properties", {
   skip_on_cran()
   skip_if_not_installed("ragg")
-  skip_unless_label_property_perf()
+  skip_unless_heavy_label_tests()
   dense_label_case(200, c(12, 9))
 })
 
 test_that("a dense graph of 1000 nodes keeps the label properties", {
   skip_on_cran()
   skip_if_not_installed("ragg")
-  skip_unless_label_property_perf()
+  skip_unless_heavy_label_tests()
   dense_label_case(1000, c(12, 9))
 })
 
@@ -686,6 +880,14 @@ test_that("a built plot drawn again at another size places its labels anew", {
   expect_identical(
     label_property_placement(third),
     label_property_placement(second)
+  )
+
+  # and the placement is the one a plot built and drawn afresh on this
+  # device and size gets, not the one the first draw made
+  fresh <- label_property_draw(plot, c(4, 3), device = "pdf")
+  expect_identical(
+    label_property_placement(second),
+    label_property_placement(fresh)
   )
 })
 
