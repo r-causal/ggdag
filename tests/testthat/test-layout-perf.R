@@ -9,12 +9,43 @@
 # processors can disagree in the last binary digit of the same arithmetic.
 # Repeated runs on one machine must still agree exactly.
 #
+# The size guard tests always run. A DAG with too many long edges passing over
+# too many nodes skips the force simulation and the greedy correction, so it is
+# laid out in well under a second rather than in minutes; the guard test caps
+# its own run time so that losing the guard fails the test instead of stalling
+# the suite.
+#
 # The performance tests are opt-in: they run only when the environment
 # variable GGDAG_RUN_PERF_TESTS is set to a non-empty value, for example
 #   GGDAG_RUN_PERF_TESTS=1 Rscript -e 'devtools::test(filter = "layout-perf")'
 # They pin interactive speed on large_epi, the largest canonical DAG:
 # order_layers() under 40 ms and compute_time_ordered_layout() under 100 ms
-# (median over bench::mark() iterations).
+# (median over bench::mark() iterations). They also pin the refined layout of
+# seeded random DAGs of 80 and 150 nodes under 1 and 3 seconds, and the
+# ordering of two layers of 250 nodes each under a second.
+
+# A seeded random DAG over x1, ..., xn, shaped like the engine's real input:
+# each pair i < j is joined by x_i -> x_j with probability p, and every node
+# with no outgoing edge gets a to = NA row.
+random_layout_edges <- function(n, p, seed) {
+  nodes <- paste0("x", seq_len(n))
+  joined <- withr::with_seed(
+    seed,
+    upper.tri(diag(n)) & matrix(stats::runif(n * n) < p, n, n)
+  )
+  pairs <- which(joined, arr.ind = TRUE)
+  pairs <- pairs[order(pairs[, 1], pairs[, 2]), , drop = FALSE]
+  edges <- data.frame(
+    name = nodes[pairs[, 1]],
+    to = nodes[pairs[, 2]],
+    stringsAsFactors = FALSE
+  )
+  sinks <- setdiff(nodes, edges$name)
+  rbind(
+    edges,
+    data.frame(name = sinks, to = NA_character_, stringsAsFactors = FALSE)
+  )
+}
 
 # Invariance -------------------------------------------------------------------
 
@@ -107,6 +138,51 @@ test_that("geometry variants are deterministic and match the fixture", {
   )
 })
 
+# Size guard -------------------------------------------------------------------
+
+test_that("a DAG too large to refine is spaced evenly, quickly, with a message", {
+  # 300 nodes and about 700 edges: refining this layout took over three
+  # minutes before the guard
+  edges <- random_layout_edges(300, 0.015, seed = 1)
+
+  setTimeLimit(elapsed = 30, transient = TRUE)
+  on.exit(setTimeLimit(elapsed = Inf), add = TRUE)
+  expect_message(
+    guarded <- compute_time_ordered_layout(edges),
+    "too large",
+    class = "ggdag_layout_size_guard"
+  )
+  setTimeLimit(elapsed = Inf)
+
+  expect_identical(
+    guarded,
+    compute_time_ordered_layout(edges, force_y = FALSE)
+  )
+})
+
+test_that("the size guard leaves the canonical DAGs refined", {
+  for (nm in names(canonical_dag_specs)) {
+    edges <- canonical_dag_edges(canonical_dag_specs[[nm]])
+    expect_no_message(
+      compute_time_ordered_layout(edges),
+      class = "ggdag_layout_size_guard"
+    )
+  }
+})
+
+test_that("the size guard counts the pairs the geometry stages visit", {
+  edges <- random_layout_edges(40, 0.15, seed = 2)
+  layer_assign <- longest_path_layers(edges)
+  directed <- split_edge_types(edges)$directed
+  candidates <- overlap_candidates(directed, layer_assign, names(layer_assign))
+
+  expect_gt(length(candidates$w), 0L)
+  expect_equal(
+    count_span_pairs(directed, layer_assign),
+    length(candidates$w)
+  )
+})
+
 # Performance ------------------------------------------------------------------
 
 test_that("order_layers reaches interactive speed on large_epi", {
@@ -148,4 +224,79 @@ test_that("compute_time_ordered_layout reaches interactive speed on large_epi", 
     filter_gc = FALSE
   )
   expect_lt(as.numeric(timing$median), 0.100)
+})
+
+test_that("compute_time_ordered_layout refines an 80-node DAG within a second", {
+  skip_on_cran()
+  skip_on_ci()
+  # Opt-in pin; see the header comment for the GGDAG_RUN_PERF_TESTS contract.
+  skip_if(
+    Sys.getenv("GGDAG_RUN_PERF_TESTS") == "",
+    "GGDAG_RUN_PERF_TESTS is not set"
+  )
+  skip_if_not_installed("bench")
+
+  edges <- random_layout_edges(80, 0.05, seed = 1)
+  expect_no_message(
+    compute_time_ordered_layout(edges),
+    class = "ggdag_layout_size_guard"
+  )
+
+  timing <- bench::mark(
+    compute_time_ordered_layout(edges),
+    iterations = 3,
+    filter_gc = FALSE
+  )
+  expect_lt(as.numeric(timing$median), 1)
+})
+
+test_that("compute_time_ordered_layout refines a 150-node DAG within 3 seconds", {
+  skip_on_cran()
+  skip_on_ci()
+  # Opt-in pin; see the header comment for the GGDAG_RUN_PERF_TESTS contract.
+  skip_if(
+    Sys.getenv("GGDAG_RUN_PERF_TESTS") == "",
+    "GGDAG_RUN_PERF_TESTS is not set"
+  )
+  skip_if_not_installed("bench")
+
+  edges <- random_layout_edges(150, 0.03, seed = 1)
+  expect_no_message(
+    compute_time_ordered_layout(edges),
+    class = "ggdag_layout_size_guard"
+  )
+
+  timing <- bench::mark(
+    compute_time_ordered_layout(edges),
+    iterations = 3,
+    filter_gc = FALSE
+  )
+  expect_lt(as.numeric(timing$median), 3)
+})
+
+test_that("order_layers orders two layers of 250 nodes within a second", {
+  skip_on_cran()
+  skip_on_ci()
+  # Opt-in pin; see the header comment for the GGDAG_RUN_PERF_TESTS contract.
+  skip_if(
+    Sys.getenv("GGDAG_RUN_PERF_TESTS") == "",
+    "GGDAG_RUN_PERF_TESTS is not set"
+  )
+  skip_if_not_installed("bench")
+
+  left <- paste0("s", seq_len(250))
+  right <- paste0("t", seq_len(250))
+  edges <- unique(data.frame(
+    name = rep(left, each = 2),
+    to = withr::with_seed(1, sample(right, 500, replace = TRUE)),
+    stringsAsFactors = FALSE
+  ))
+  layer_assign <- stats::setNames(rep(0:1, each = 250), c(left, right))
+
+  timing <- bench::mark(
+    order_layers(list(left, right), edges, layer_assign),
+    iterations = 3,
+    filter_gc = FALSE
+  )
+  expect_lt(as.numeric(timing$median), 1)
 })

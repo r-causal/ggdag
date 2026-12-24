@@ -692,6 +692,44 @@ test_that("order_layers: wide layers fall back deterministically", {
   expect_setequal(out1$layer_nodes[[2]], right)
 })
 
+test_that("order_layers: wide-layer refinement keeps its pinned result", {
+  # Two layers of 20 nodes, well past exact_max, with a same-layer bidirected
+  # pair in each, so the transposition fallback and its adjacency penalty both
+  # run. The pinned orders are the ones the fallback produced when it
+  # recounted every candidate's crossings from scratch; it now updates the
+  # count by the one pair each swap reverses, which must not change a result.
+  left <- paste0("s", seq_len(20))
+  right <- paste0("t", seq_len(20))
+  edges <- unique(data.frame(
+    name = rep(left, each = 2),
+    to = withr::with_seed(7, sample(right, 40, replace = TRUE)),
+    stringsAsFactors = FALSE
+  ))
+  layer_assign <- stats::setNames(rep(0:1, each = 20), c(left, right))
+  bidirected <- data.frame(name = c("s3", "t5"), to = c("s17", "t12"))
+
+  out <- order_layers(
+    list(left, right),
+    edges,
+    layer_assign,
+    bidirected_pairs = bidirected
+  )
+
+  expect_identical(
+    out$layer_nodes,
+    list(
+      paste0(
+        "s",
+        c(1, 6, 8, 20, 19, 2, 7, 3, 5, 4, 11, 18, 13, 9, 17, 15, 12, 10, 16, 14)
+      ),
+      paste0(
+        "t",
+        c(1, 19, 10, 18, 12, 7, 20, 2, 15, 8, 5, 3, 16, 6, 11, 9, 4, 13, 14, 17)
+      )
+    )
+  )
+})
+
 # order_layers: canonical DAGs -------------------------------------------------
 
 test_that("order_layers: never worse than barycenter_sort on canonical DAGs", {
