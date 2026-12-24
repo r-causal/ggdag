@@ -152,6 +152,43 @@ test_that("time_ordered_coords(): a factor time column errors", {
   )
 })
 
+test_that("time_ordered_coords(): a Date or difftime time column is placed at its numeric values", {
+  dates <- as.Date("2020-01-01") + c(0, 30, 400)
+  days <- as.difftime(c(1, 2, 5), units = "days")
+
+  for (times in list(dates, days)) {
+    for (optimize in c(TRUE, FALSE)) {
+      time_df <- data.frame(name = c("z", "x", "y"))
+      time_df$time <- times
+      tidy_dag <- dagify(
+        y ~ x + z,
+        x ~ z,
+        coords = time_ordered_coords(time_df, optimize = optimize)
+      ) |>
+        tidy_dagitty()
+      coords <- unique(pull_dag_data(tidy_dag)[, c("name", "x")])
+
+      expect_true(is.numeric(coords$x))
+      expect_equal(
+        coords$x[match(c("z", "x", "y"), coords$name)],
+        as.numeric(times)
+      )
+    }
+  }
+})
+
+test_that("time_ordered_coords(): an infinite time column names the column", {
+  time_df <- data.frame(name = c("a", "b", "c"), time = c(1, Inf, 2))
+  expect_error(
+    time_ordered_coords(time_df),
+    "time column",
+    class = "ggdag_type_error"
+  )
+  expect_ggdag_error(
+    time_ordered_coords(data.frame(name = c("a", "b"), time = c(-Inf, 1)))
+  )
+})
+
 test_that("time_ordered_coords(): default time points are one per period", {
   vars <- list("a", c("b1", "b2"), c("c1", "c2", "c3"), "d")
   coords <- time_ordered_coords(vars, optimize = FALSE)

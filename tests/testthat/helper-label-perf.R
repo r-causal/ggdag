@@ -12,12 +12,15 @@
 # snapshot.
 #
 # The scenes that the time-ordered layout places (the ten-node, saturated, and
-# 30-node DAGs) carry the coordinates an earlier version of that layout gave
-# them, read from fixtures/label-scene-layouts.rds, so that the placement
-# tests measure the label engine on the scenes it was tuned on and do not move
-# with the layout engine. The file holds the node positions in the data that
-# `tidy_dagitty()` under the time-ordered layout returned for the two dagified
-# scenes and that `dag_saturate()` returned for the saturated one.
+# 30-node DAGs) carry fixed coordinates, read from
+# fixtures/label-scene-layouts.rds, so that the placement tests measure the
+# label engine alone and do not move when the layout engine changes. The
+# coordinates are those the time-ordered layout gave the scenes at the commit
+# fixtures/make-label-scene-layouts.R names; the label engine places the live
+# layout of the 30-node scene as well as these, and test-label-auto-perf.R
+# checks that it still does. The file holds the node positions in the data
+# that `tidy_dagitty()` under the time-ordered layout returned for the two
+# dagified scenes and that `dag_saturate()` returned for the saturated one.
 
 perf_scene_layout <- function(name) {
   readRDS(test_path("fixtures", "label-scene-layouts.rds"))[[name]]
@@ -92,8 +95,8 @@ perf_saturated_dag <- function() {
 # A life-course DAG of 30 nodes and 56 edges across early life, childhood,
 # adulthood, and late-life outcomes, at the coordinates the time-ordered
 # layout gave it. Most edges join neighbouring tiers and a handful span two or
-# three.
-perf_very_big_dag <- function() {
+# three. `coords = NULL` leaves it to be laid out live.
+perf_very_big_dag <- function(coords = perf_scene_layout("very_big")) {
   dagify(
     birth_weight ~ genetics + parental_ses,
     nutrition ~ parental_ses + birth_weight,
@@ -154,7 +157,7 @@ perf_very_big_dag <- function() {
       cancer = "Cancer",
       mortality = "Mortality"
     ),
-    coords = perf_scene_layout("very_big")
+    coords = coords
   )
 }
 

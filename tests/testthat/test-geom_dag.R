@@ -565,23 +565,35 @@ test_that("different edge types work", {
   # w1 -> y and w1 <-> y run between the same pair of nodes. Only the fan
   # spreads a parallel pair apart; every other edge type draws one edge on top
   # of the other.
-  p <- dagify(
+  dag <- dagify(
     y ~ x + z2 + w2 + w1,
     x ~ z1 + w1,
     z1 ~ w1 + v,
     z2 ~ w2 + v,
     L ~ w1 + w2,
     y ~ ~w1
-  ) |>
-    ggplot(aes(x = x, y = y, xend = xend, yend = yend)) +
-    geom_dag_point() +
-    geom_dag_text()
+  )
+  nodes <- function(.data) {
+    ggplot(.data, aes(x = x, y = y, xend = xend, yend = yend)) +
+      geom_dag_point() +
+      geom_dag_text()
+  }
+  p <- nodes(dag)
 
   expect_doppelganger(
     "geom_dag_edges_link() is straight",
     p + geom_dag_edges_link()
   )
-  expect_doppelganger("geom_dag_edges_arc() is arcy", p + geom_dag_edges_arc())
+  # The time-ordered layout clears its nodes of the edges it is told will be
+  # drawn, so the arcs are laid out as the ggraph arcs they are drawn with
+  arc_layout <- withr::with_options(
+    list(ggdag.edge_type = "arc", ggdag.edge_engine = "ggraph"),
+    tidy_dagitty(dag)
+  )
+  expect_doppelganger(
+    "geom_dag_edges_arc() is arcy",
+    nodes(arc_layout) + geom_dag_edges_arc()
+  )
   expect_doppelganger(
     "geom_dag_edges_diagonal() is arcy",
     p + geom_dag_edges_diagonal()

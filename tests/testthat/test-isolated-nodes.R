@@ -514,3 +514,135 @@ test_that("a band that only a bidirected edge crosses is closed to the node gap"
   gap <- max(min(pair) - max(rest), min(rest) - max(pair))
   expect_lte(gap, 85 / 180 + 1e-9)
 })
+
+# A seeded DAG of `sizes` nodes in which each pair of nodes is joined by a
+# directed edge with a probability drawn for the DAG, or else by a
+# bidirected one with probability `p_bidirected`
+seeded_mixed_dag <- function(seed, sizes = 4:12, p_bidirected = 0.08) {
+  withr::with_seed(seed, {
+    n <- sample(sizes, 1)
+    nodes <- paste0("v", seq_len(n))
+    p <- stats::runif(1, 0.08, 0.4)
+    edges <- character(0)
+    for (i in seq_len(n - 1)) {
+      for (j in (i + 1):n) {
+        u <- stats::runif(1)
+        if (u < p) {
+          edges <- c(edges, paste(nodes[i], "->", nodes[j]))
+        } else if (u < p + p_bidirected) {
+          edges <- c(edges, paste(nodes[i], "<->", nodes[j]))
+        }
+      }
+    }
+    roles <- sample(nodes, min(n, 2))
+    roles <- c(paste(roles[1], "[exposure]"), paste(roles[2], "[outcome]"))
+    dagitty::dagitty(paste0(
+      "dag { ",
+      paste(c(nodes, roles, sample(edges)), collapse = " "),
+      " }"
+    ))
+  })
+}
+
+# The nodes the drawn edges of a laid out DAG pass through, with each
+# bidirected arc traced as the default engine draws it, counted as the layout
+# scores its candidates
+nodes_on_drawn_edges <- function(coords, dag) {
+  dag_edges <- as.data.frame(dagitty::edges(dag))
+  if (nrow(dag_edges) == 0) {
+    return(0L)
+  }
+  count_node_edge_overlaps(
+    coords,
+    data.frame(name = dag_edges$v, to = dag_edges$w),
+    node_radius_data(16),
+    curvature = ifelse(
+      dag_edges$e == "<->",
+      engine_trace_curvature(0.3, "ggraph"),
+      0
+    )
+  )
+}
+
+test_that("closing a band leaves the bidirected arcs clear of the nodes", {
+  withr::local_seed(1234)
+  # v11 sits beside the v6 <-> v7 arc. Closing the band under the arc
+  # without checking it moved v11 onto the arc as drawn
+  dag <- dagitty::dagitty(
+    "dag { v1 v2 v3 v4 v5 v6 v7 v8 v9 v10 v11 v12 v9 [exposure] v5 [outcome]
+      v3 -> v11 v6 <-> v7 v2 -> v8 v9 <-> v12 v2 <-> v7 v2 <-> v5 v5 <-> v8
+      v2 -> v10 v4 -> v7 v1 <-> v3 v5 -> v7 }"
+  )
+  coords <- within_layer_coords(dag)
+
+  expect_identical(nodes_on_drawn_edges(coords, dag), 0L)
+})
+
+# The DAG's within-layer coordinates, with the message the layout gives for
+# an exposure and outcome it leaves on one layer muffled
+quiet_within_layer_coords <- function(dag) {
+  withCallingHandlers(
+    within_layer_coords(dag),
+    ggdag_message = function(cnd) {
+      if (grepl("was not shifted", conditionMessage(cnd), fixed = TRUE)) {
+        rlang::cnd_muffle(cnd)
+      }
+    }
+  )
+}
+
+test_that("closing the bands puts no more nodes on the drawn edges", {
+  withr::local_seed(1234)
+  total <- 0L
+  for (seed in 1:60) {
+    dag <- seeded_mixed_dag(seed)
+    if (!any(dagitty::edges(dag)$e == "<->")) {
+      next
+    }
+    total <- total + nodes_on_drawn_edges(quiet_within_layer_coords(dag), dag)
+  }
+
+  # The layout drew 5 nodes on the edges of these 50 DAGs before it closed
+  # the bands between their parts at all
+  expect_lte(total, 5)
+})
+
+test_that("close_separating_bands() never crosses more nodes than it was given", {
+  withr::local_seed(1234)
+  real_close <- close_separating_bands
+  closes <- new.env(parent = emptyenv())
+  closes$checked <- 0L
+  closes$raised <- 0L
+  on_edges <- function(positions, edges_df, curvature, node_radius) {
+    coords <- data.frame(
+      name = names(positions$x),
+      x = unname(positions$x),
+      y = unname(positions$y[names(positions$x)])
+    )
+    count_node_edge_overlaps(coords, edges_df, node_radius, curvature)
+  }
+  local_mocked_bindings(
+    close_separating_bands = function(positions, edges_df, curvature, ...) {
+      closed <- real_close(positions, edges_df, curvature, ...)
+      radius <- list(...)$node_radius
+      closes$checked <- closes$checked + 1L
+      if (
+        on_edges(closed, edges_df, curvature, radius) >
+          on_edges(positions, edges_df, curvature, radius)
+      ) {
+        closes$raised <- closes$raised + 1L
+      }
+      closed
+    }
+  )
+
+  # Mostly bidirected DAGs, where most bands only bidirected arcs cross
+  for (seed in 1:20) {
+    quiet_within_layer_coords(
+      seeded_mixed_dag(1000 + seed, sizes = 5:10, p_bidirected = 0.25)
+    )
+  }
+
+  expect_gt(closes$checked, 0L)
+  expect_identical(closes$raised, 0L)
+})

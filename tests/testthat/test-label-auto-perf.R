@@ -84,6 +84,31 @@ test_that("automatic label placement matches the pinned 7 x 5 fixture", {
   }
 })
 
+# Live layout ------------------------------------------------------------------
+
+test_that("the 30-node labelled scene places its labels on the live layout", {
+  skip_on_cran()
+  skip_if_not_installed("ragg")
+
+  # The pinned scenes above use fixed coordinates, so a layout change cannot
+  # reach them. This checks the same scene as the time-ordered layout lays it
+  # out now: at most one label is left on the ink under either edge route.
+  for (route in c("straight", "spline")) {
+    placed <- withCallingHandlers(
+      with_perf_options(route, {
+        plot <- perf_label_plot(perf_very_big_dag(coords = NULL))
+        perf_measure_render(plot, c(7, 5), perf_placement)
+      }),
+      ggdag_label_unresolved_warning = function(cnd) rlang::cnd_muffle(cnd)
+    )
+    expect_lte(
+      length(placed$unresolved),
+      1,
+      label = paste(route, "unresolved labels on the live layout")
+    )
+  }
+})
+
 # Performance ------------------------------------------------------------------
 
 # The gate every pin below shares.
