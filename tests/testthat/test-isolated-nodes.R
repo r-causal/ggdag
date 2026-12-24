@@ -251,3 +251,120 @@ test_that("the time-ordered layout is unchanged for a fully connected DAG", {
   expect_true(all(is.finite(pull_dag_data(first_run)$y)))
   expect_identical(pull_dag_data(first_run), pull_dag_data(second_run))
 })
+
+# Separate components ---------------------------------------------------------
+
+# A reproducible DAG on `n` nodes whose edges a seeded draw picks among the
+# forward pairs. dagitty::randomDAG() draws from JavaScript's generator and
+# ignores the R seed, so it cannot pin a case down.
+seeded_dag <- function(n, p, seed) {
+  withr::local_seed(seed)
+  nodes <- paste0("x", seq_len(n))
+  draw <- matrix(stats::runif(n * n) < p, n, n)
+  keep <- which(upper.tri(draw) & draw, arr.ind = TRUE)
+  edges <- if (nrow(keep) > 0) {
+    paste(nodes[keep[, 1]], "->", nodes[keep[, 2]])
+  }
+  dagitty::dagitty(paste0(
+    "dag { ",
+    paste(c(nodes, edges), collapse = " "),
+    " }"
+  ))
+}
+
+# The widest stretch of the within-layer axis that holds no node, in the
+# layout's units, where one unit is the distance between two time layers
+largest_empty_band <- function(y) {
+  y <- sort(unique(y))
+  if (length(y) < 2) {
+    return(0)
+  }
+  max(diff(y))
+}
+
+# The augmented ordering compute_time_ordered_layout() seeds the median
+# sweeps with, built from the same engine input tidy_dagitty() builds
+median_init_inputs <- function(dag) {
+  edges <- get_dagitty_edges(dag) |>
+    dplyr::filter(!is.na(to)) |>
+    edges2df() |>
+    add_isolated_nodes(names(dag))
+  canonical_order_layers(canonical_ordering_inputs(edges))$augmented
+}
+
+within_layer_coords <- function(dag) {
+  dag_data <- pull_dag_data(tidy_dagitty(dag, layout = "time_ordered"))
+  unique(dag_data[, c("name", "x", "y")])
+}
+
+isolated_runaway_dag <- function() {
+  dagitty::dagitty(
+    "dag { x1 x2 -> x3 x2 -> x5 x4 -> x5 x4 -> x6 x3 -> x8 x4 -> x8 x7 -> x8 }"
+  )
+}
+
+test_that("median_y_init() keeps an isolated node beside the rest", {
+  node_gap <- 85
+  init <- median_y_init(
+    median_init_inputs(isolated_runaway_dag()),
+    node_gap = node_gap
+  )
+  rest <- init[names(init) != "x1"]
+
+  # x1 has no edges, so the sweeps never move it; the rest of the DAG must
+  # not drift away from it either
+  expect_gte(init[["x1"]], min(rest) - node_gap)
+  expect_lte(init[["x1"]], max(rest) + node_gap)
+})
+
+test_that("median_y_init() does not drift with more sweeps", {
+  node_gap <- 85
+  augmented <- median_init_inputs(seeded_dag(15, 0.15, 4))
+  extent <- function(sweeps) {
+    diff(range(median_y_init(augmented, node_gap = node_gap, sweeps = sweeps)))
+  }
+
+  # Each sweep used to restore the within-layer gaps by pushing nodes one
+  # way only, so every sweep carried the connected nodes further from the
+  # isolated ones and the extent grew without bound
+  expect_lte(extent(32L) - extent(16L), node_gap)
+  expect_lte(extent(64L) - extent(32L), node_gap)
+})
+
+test_that("an isolated node is laid out beside the rest of the DAG", {
+  withr::local_seed(1234)
+  coords <- within_layer_coords(isolated_runaway_dag())
+
+  expect_lte(largest_empty_band(coords$y), 1)
+})
+
+test_that("separate components are laid out without an empty band between", {
+  withr::local_seed(1234)
+  cases <- expand.grid(n = c(8, 10, 12), seed = 1:40)
+
+  for (i in seq_len(nrow(cases))) {
+    dag <- seeded_dag(cases$n[[i]], 0.2, cases$seed[[i]])
+    dag_edges <- dagitty::edges(dag)
+    if (nrow(dag_edges) == 0) {
+      next
+    }
+    graph <- igraph::graph_from_data_frame(
+      as.data.frame(dag_edges)[, c("v", "w")],
+      vertices = names(dag)
+    )
+    if (igraph::components(graph)$no < 2) {
+      next
+    }
+
+    band <- largest_empty_band(within_layer_coords(dag)$y)
+    expect(
+      band <= 1,
+      sprintf(
+        "n = %d, seed = %d leaves an empty band of %.2f layer gaps.",
+        cases$n[[i]],
+        cases$seed[[i]],
+        band
+      )
+    )
+  }
+})

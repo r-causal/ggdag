@@ -184,6 +184,80 @@ test_that("an argument no layout takes is still an error", {
   )
 })
 
+test_that("an invalid value for a layout argument is an error, not a fallback", {
+  # Falling back would lay the DAG out with ggraph's "nicely", which draws
+  # from the RNG, so the same call would give a different picture each time
+  # and report the mistake only as a message
+  expect_error(
+    tidy_dagitty(collider_dag(), layout = "time_ordered", direction = "z"),
+    "should be one of"
+  )
+  expect_error(
+    tidy_dagitty(
+      collider_dag(),
+      layout = "time_ordered",
+      auto_sort_direction = "up"
+    ),
+    "should be one of"
+  )
+  expect_error(
+    tidy_dagitty(
+      collider_dag(),
+      layout = "time_ordered",
+      .vars = data.frame(name = c("x", "y", "q"))
+    ),
+    "ncol"
+  )
+  expect_error(
+    tidy_dagitty(
+      collider_dag(),
+      layout = "time_ordered",
+      .vars = list(c("x", "y"), "q"),
+      time_points = c(1, NA)
+    ),
+    class = "ggdag_type_error"
+  )
+})
+
+test_that("time_points must be numbers with no missing values", {
+  tiers <- list(c("x", "y"), "q")
+
+  for (optimize in c(TRUE, FALSE)) {
+    expect_error(
+      time_ordered_coords(tiers, time_points = c(1, NA), optimize = optimize),
+      class = "ggdag_type_error"
+    )
+    expect_error(
+      time_ordered_coords(
+        tiers,
+        time_points = c("a", "b"),
+        optimize = optimize
+      ),
+      class = "ggdag_type_error"
+    )
+  }
+  expect_snapshot(
+    error = TRUE,
+    time_ordered_coords(tiers, time_points = c(1, NA))
+  )
+})
+
+test_that("a layout engine failure still falls back to the default layout", {
+  local_mocked_bindings(
+    compute_time_ordered_layout = function(...) stop("engine failure")
+  )
+
+  expect_message(
+    tidy_dag <- tidy_dagitty(
+      collider_dag(),
+      layout = "time_ordered",
+      seed = 1234
+    ),
+    "falling back to default layout"
+  )
+  expect_setequal(unique(pull_dag_data(tidy_dag)$name), c("x", "y", "q"))
+})
+
 # Visual ---------------------------------------------------------------------------
 
 test_that("a contemporaneous exposure and outcome share a layer", {
