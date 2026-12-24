@@ -90,15 +90,16 @@ test_that("ggdag_canonical() lays out only the canonical DAG", {
     " }"
   ))
 
-  guarded <- 0L
+  seen <- new.env()
+  seen$guarded <- 0L
   withCallingHandlers(
     ggdag_canonical(dag),
     ggdag_layout_size_guard = function(cnd) {
-      guarded <<- guarded + 1L
+      seen$guarded <- seen$guarded + 1L
       invokeRestart("muffleMessage")
     }
   )
-  expect_identical(guarded, 1L)
+  expect_identical(seen$guarded, 1L)
 })
 
 test_that("ggdag_canonical() returns a ggplot", {
