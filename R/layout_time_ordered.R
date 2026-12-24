@@ -1052,13 +1052,17 @@ force_directed_y <- function(
     integer(1)
   )
 
-  # Same-layer node groups, as indices into all_nodes, with the inner pair
-  # walk of the repulsion pass hoisted out of the iteration loop
+  # Same-layer node groups, as indices into all_nodes, flattened layer by
+  # layer for the repulsion pass
   layer_index <- lapply(layer_nodes, function(nodes) match(nodes, all_nodes))
-  multi_node_layers <- which(lengths(layer_index) >= 2)
-  layer_pair_walk <- lapply(layer_index, function(idx) {
-    if (length(idx) >= 2) seq(2, length(idx)) else integer(0)
-  })
+  layer_index <- layer_index[lengths(layer_index) >= 2]
+  repel_nodes <- unlist(layer_index) %||% integer(0)
+  repel_layer <- rep(seq_along(layer_index), lengths(layer_index))
+  # Positions in the layer-sorted node vector of each adjacent same-layer
+  # pair, lower member first
+  repel_second <- which(repel_layer[-1] == repel_layer[-length(repel_layer)]) +
+    1L
+  repel_first <- repel_second - 1L
 
   # Force simulation. Arithmetic on named vectors copies the names at every
   # step, so the simulation runs on bare positions and the names return at
@@ -1105,35 +1109,48 @@ force_directed_y <- function(
         len2 >= 1e-10 & t >= 0.005 & t <= 0.995 & dist < clearance
       )
 
-      for (h in hits) {
-        w <- pair_w[h]
-        u <- pair_u[h]
-        v <- pair_v[h]
-        overlap <- clearance - dist[h]
-        direction <- if (wy[h] >= proj_y[h]) 1 else -1
-        strength <- overlap * avoid_weight * (1 + overlap / clearance)
+      if (length(hits) > 0) {
+        # The per-hit scalars are computed for every hit at once, with the
+        # loop's own expressions. The pushes still accumulate one hit at a
+        # time, in order, because floating-point addition is not associative
+        # and a node can take pushes from several hits.
+        overlap <- clearance - dist[hits]
+        push <- c(-1, 1)[(wy[hits] >= proj_y[hits]) + 1L] *
+          (overlap * avoid_weight * (1 + overlap / clearance))
+        hit_t <- t[hits]
+        hit_w <- pair_w[hits]
+        hit_u <- pair_u[hits]
+        hit_v <- pair_v[hits]
 
-        forces[w] <- forces[w] + direction * strength
-        forces[u] <- forces[u] - direction * strength * 0.45 * (1 - t[h])
-        forces[v] <- forces[v] - direction * strength * 0.45 * t[h]
+        for (k in seq_along(hits)) {
+          w <- hit_w[[k]]
+          u <- hit_u[[k]]
+          v <- hit_v[[k]]
+          forces[[w]] <- forces[[w]] + push[[k]]
+          forces[[u]] <- forces[[u]] - push[[k]] * 0.45 * (1 - hit_t[[k]])
+          forces[[v]] <- forces[[v]] - push[[k]] * 0.45 * hit_t[[k]]
+        }
       }
     }
 
-    # FORCE C: Same-layer repulsion. An already-sorted layer keeps its
-    # order, exactly what the stable sort would return
-    for (i in multi_node_layers) {
-      nodes <- layer_index[[i]]
-      layer_y <- y_pos[nodes]
-      sorted <- if (is.unsorted(layer_y)) nodes[order(layer_y)] else nodes
-
-      for (j in layer_pair_walk[[i]]) {
-        gap <- y_pos[sorted[j]] - y_pos[sorted[j - 1]]
-        if (gap < min_spacing) {
-          push <- (min_spacing - gap) * 0.5
-          forces[sorted[j - 1]] <- forces[sorted[j - 1]] - push
-          forces[sorted[j]] <- forces[sorted[j]] + push
-        }
+    # FORCE C: Same-layer repulsion. Every multi-node layer is sorted by y
+    # at once; the sort is stable, so ties keep the layer's own order, as
+    # the per-layer sort did. A node is the upper member of the pair below
+    # it before it is the lower member of the pair above it, so the pushes
+    # it receives as an upper member are added first.
+    if (length(repel_nodes) > 0) {
+      lower <- repel_nodes[repel_first]
+      upper <- repel_nodes[repel_second]
+      if (any(y_pos[lower] > y_pos[upper])) {
+        sorted <- repel_nodes[order(repel_layer, y_pos[repel_nodes])]
+        lower <- sorted[repel_first]
+        upper <- sorted[repel_second]
       }
+      gap <- y_pos[upper] - y_pos[lower]
+      close <- which(gap < min_spacing)
+      repel <- (min_spacing - gap[close]) * 0.5
+      forces[upper[close]] <- forces[upper[close]] + repel
+      forces[lower[close]] <- forces[lower[close]] - repel
     }
 
     # Apply forces
@@ -1175,47 +1192,87 @@ find_arc_overlaps <- function(
   node_radius,
   trace_curvature
 ) {
-  clearance <- node_radius + 8
   all_nodes <- names(positions$x)
-
-  overlaps <- data.frame(
-    edge_from = character(0),
-    edge_to = character(0),
-    node = character(0),
-    dist = numeric(0),
-    stringsAsFactors = FALSE
-  )
-
-  for (i in seq_len(nrow(bidirected))) {
+  hits <- lapply(seq_len(nrow(bidirected)), function(i) {
     u <- bidirected$name[i]
     v <- bidirected$to[i]
-    pts <- sample_curved_edge(
-      positions$x[[u]],
-      positions$y[[u]],
-      positions$x[[v]],
-      positions$y[[v]],
+    arc_overlap_rows(
+      positions,
+      u,
+      v,
+      setdiff(all_nodes, c(u, v)),
+      node_radius + 8,
       trace_curvature
     )
-    for (w in setdiff(all_nodes, c(u, v))) {
-      dist <- min(
-        sqrt((positions$x[[w]] - pts$x)^2 + (positions$y[[w]] - pts$y)^2)
-      )
-      if (dist < clearance) {
-        overlaps <- rbind(
-          overlaps,
-          data.frame(
-            edge_from = u,
-            edge_to = v,
-            node = w,
-            dist = dist,
-            stringsAsFactors = FALSE
-          )
-        )
-      }
-    }
-  }
+  })
 
-  overlaps
+  bind_overlap_rows(hits)
+}
+
+#' Nodes closer to one traced arc than a clearance
+#'
+#' The distance from a node to the arc is the smallest of its distances to
+#' the points `sample_curved_edge()` traces. Taking the square root after
+#' the minimum rather than before gives the same value, because the square
+#' root is monotone and correctly rounded.
+#'
+#' @param positions List with `$x` and `$y` (named numeric vectors).
+#' @param u,v Names of the arc's endpoints.
+#' @param candidates Names of the nodes to check, in the order the rows are
+#'   reported.
+#' @param clearance Distance below which a node overlaps the arc.
+#' @param trace_curvature Signed curvature the arc is traced at.
+#' @return Data frame with columns: `edge_from`, `edge_to`, `node`, `dist`.
+#' @noRd
+arc_overlap_rows <- function(
+  positions,
+  u,
+  v,
+  candidates,
+  clearance,
+  trace_curvature
+) {
+  pts <- sample_curved_edge(
+    positions$x[[u]],
+    positions$y[[u]],
+    positions$x[[v]],
+    positions$y[[v]],
+    trace_curvature
+  )
+  wx <- unname(positions$x[candidates])
+  wy <- unname(positions$y[candidates])
+  squared <- outer(wx, pts$x, `-`)^2 + outer(wy, pts$y, `-`)^2
+  dist <- sqrt(do.call(
+    pmin,
+    lapply(seq_len(ncol(squared)), function(j) {
+      squared[, j]
+    })
+  ))
+  hit <- which(dist < clearance)
+
+  data.frame(
+    edge_from = rep(u, length(hit)),
+    edge_to = rep(v, length(hit)),
+    node = candidates[hit],
+    dist = dist[hit],
+    stringsAsFactors = FALSE
+  )
+}
+
+#' Stack per-edge overlap rows into one data frame
+#'
+#' @param rows List of data frames with columns `edge_from`, `edge_to`,
+#'   `node`, `dist`.
+#' @return One data frame with those columns, empty when `rows` is.
+#' @noRd
+bind_overlap_rows <- function(rows) {
+  data.frame(
+    edge_from = as.character(unlist(lapply(rows, `[[`, "edge_from"))),
+    edge_to = as.character(unlist(lapply(rows, `[[`, "edge_to"))),
+    node = as.character(unlist(lapply(rows, `[[`, "node"))),
+    dist = as.numeric(unlist(lapply(rows, `[[`, "dist"))),
+    stringsAsFactors = FALSE
+  )
 }
 
 #' Find nodes too close to the drawn arcs of spanning directed edges
@@ -1244,53 +1301,25 @@ find_spanning_arc_overlaps <- function(
   node_radius,
   trace_curvature
 ) {
-  clearance <- node_radius + 8
   all_nodes <- names(positions$x)
-
-  overlaps <- data.frame(
-    edge_from = character(0),
-    edge_to = character(0),
-    node = character(0),
-    dist = numeric(0),
-    stringsAsFactors = FALSE
-  )
-
-  for (i in seq_len(nrow(spanning))) {
+  node_layer <- unname(layer_assign[all_nodes])
+  hits <- lapply(seq_len(nrow(spanning)), function(i) {
     u <- spanning$name[i]
     v <- spanning$to[i]
     lo <- min(layer_assign[[u]], layer_assign[[v]])
     hi <- max(layer_assign[[u]], layer_assign[[v]])
-    pts <- sample_curved_edge(
-      positions$x[[u]],
-      positions$y[[u]],
-      positions$x[[v]],
-      positions$y[[v]],
+    between <- all_nodes[node_layer > lo & node_layer < hi]
+    arc_overlap_rows(
+      positions,
+      u,
+      v,
+      setdiff(between, c(u, v)),
+      node_radius + 8,
       trace_curvature
     )
-    for (w in setdiff(all_nodes, c(u, v))) {
-      w_layer <- layer_assign[[w]]
-      if (w_layer <= lo || w_layer >= hi) {
-        next
-      }
-      dist <- min(
-        sqrt((positions$x[[w]] - pts$x)^2 + (positions$y[[w]] - pts$y)^2)
-      )
-      if (dist < clearance) {
-        overlaps <- rbind(
-          overlaps,
-          data.frame(
-            edge_from = u,
-            edge_to = v,
-            node = w,
-            dist = dist,
-            stringsAsFactors = FALSE
-          )
-        )
-      }
-    }
-  }
+  })
 
-  overlaps
+  bind_overlap_rows(hits)
 }
 
 #' Find node-edge overlaps
@@ -1301,61 +1330,92 @@ find_spanning_arc_overlaps <- function(
 #' @param node_radius Radius of each node circle.
 #' @return Data frame with columns: `edge_from`, `edge_to`, `node`, `dist`.
 #' @noRd
-find_overlaps <- function(positions, edges_df, layer_assign, node_radius = 26) {
+find_overlaps <- function(
+  positions,
+  edges_df,
+  layer_assign,
+  node_radius = 26,
+  candidates = NULL
+) {
   clearance <- node_radius + 8
-  directed <- edges_df[!is.na(edges_df$to), , drop = FALSE]
   all_nodes <- names(positions$x)
+  if (is.null(candidates)) {
+    directed <- edges_df[!is.na(edges_df$to), , drop = FALSE]
+    candidates <- overlap_candidates(directed, layer_assign, all_nodes)
+  }
 
-  overlaps <- data.frame(
-    edge_from = character(0),
-    edge_to = character(0),
-    node = character(0),
-    dist = numeric(0),
+  # The arithmetic of y_dist_to_edge(), elementwise over every candidate
+  # pair at once, so each distance is bit-identical to the scalar helper's
+  x <- unname(positions$x)
+  y <- unname(positions$y[all_nodes])
+  u <- candidates$u
+  v <- candidates$v
+  w <- candidates$w
+  ax <- x[u]
+  ay <- y[u]
+  dx <- x[v] - ax
+  dy <- y[v] - ay
+  len2 <- dx * dx + dy * dy
+  wy <- y[w]
+  t <- ((x[w] - ax) * dx + (wy - ay) * dy) / len2
+  dist <- abs(wy - (ay + t * dy))
+
+  # A degenerate edge, or a node whose projection falls at the very ends of
+  # the segment, is never an overlap, as the scalar helper reports an
+  # infinite distance for both
+  hit <- which(len2 >= 1e-10 & t >= 0.005 & t <= 0.995 & dist < clearance)
+
+  data.frame(
+    edge_from = all_nodes[u[hit]],
+    edge_to = all_nodes[v[hit]],
+    node = all_nodes[w[hit]],
+    dist = dist[hit],
     stringsAsFactors = FALSE
   )
+}
 
-  for (i in seq_len(nrow(directed))) {
-    u <- directed$name[i]
-    v <- directed$to[i]
-    u_layer <- layer_assign[[u]]
-    v_layer <- layer_assign[[v]]
+#' Pair each long directed edge with the nodes on the layers it spans
+#'
+#' Lists every (edge, node) pair `find_overlaps()` checks: a directed edge
+#' that spans two or more layers, paired with each node, other than its
+#' endpoints, on a layer strictly between them. The pairs run edge by edge,
+#' and within an edge in the order of `all_nodes`. Layers never change while
+#' the positions are corrected, so the pairs are found once per layout.
+#'
+#' @param directed Data frame of directed edges with `name` and `to`.
+#' @param layer_assign Named integer vector (node -> 0-based layer).
+#' @param all_nodes Character vector of node names that the indices refer
+#'   to.
+#' @return A list of integer vectors `u`, `v`, and `w`, indices into
+#'   `all_nodes` of each pair's edge source, edge target, and node.
+#' @noRd
+overlap_candidates <- function(directed, layer_assign, all_nodes) {
+  node_layer <- unname(layer_assign[all_nodes])
+  node_index <- seq_along(all_nodes)
+  from <- match(directed$name, all_nodes)
+  to <- match(directed$to, all_nodes)
+  between <- lapply(seq_len(nrow(directed)), function(i) {
+    u_layer <- layer_assign[[directed$name[i]]]
+    v_layer <- layer_assign[[directed$to[i]]]
     lo <- min(u_layer, v_layer)
     hi <- max(u_layer, v_layer)
     if (hi - lo <= 1) {
-      next
+      return(integer(0))
     }
+    which(
+      node_index != from[i] &
+        node_index != to[i] &
+        node_layer > lo &
+        node_layer < hi
+    )
+  })
+  count <- lengths(between)
 
-    for (w in all_nodes) {
-      if (w == u || w == v) {
-        next
-      }
-      w_layer <- layer_assign[[w]]
-      if (w_layer > lo && w_layer < hi) {
-        result <- y_dist_to_edge(
-          positions$x[[w]],
-          positions$y[[w]],
-          positions$x[[u]],
-          positions$y[[u]],
-          positions$x[[v]],
-          positions$y[[v]]
-        )
-        if (result$dist < clearance) {
-          overlaps <- rbind(
-            overlaps,
-            data.frame(
-              edge_from = u,
-              edge_to = v,
-              node = w,
-              dist = result$dist,
-              stringsAsFactors = FALSE
-            )
-          )
-        }
-      }
-    }
-  }
-
-  overlaps
+  list(
+    u = rep(from, count),
+    v = rep(to, count),
+    w = unlist(between) %||% integer(0)
+  )
 }
 
 #' Fix remaining overlaps with exact displacements
@@ -1411,11 +1471,25 @@ greedy_post_correction <- function(
     directed[0, , drop = FALSE]
   }
 
+  # The layers never change, so the (edge, node) pairs the straight-line
+  # check visits are found once for every pass
+  candidates <- overlap_candidates(
+    directed,
+    layer_assign,
+    names(positions$x)
+  )
+
   # Enforce spacing first
   positions$y <- enforce_spacing(positions$y, layer_assign, min_spacing)
 
   for (pass in seq_len(max_passes)) {
-    overlaps <- find_overlaps(positions, directed, layer_assign, node_radius)
+    overlaps <- find_overlaps(
+      positions,
+      directed,
+      layer_assign,
+      node_radius,
+      candidates = candidates
+    )
     arc_overlaps <- find_arc_overlaps(
       positions,
       bidirected,
@@ -1440,34 +1514,36 @@ greedy_post_correction <- function(
     # Sort by distance ascending (hardest first)
     overlaps <- overlaps[order(overlaps$dist), ]
 
-    for (oi in seq_len(nrow(overlaps))) {
-      u <- overlaps$edge_from[oi]
-      v <- overlaps$edge_to[oi]
-      w <- overlaps$node[oi]
+    # The fixes run on bare vectors indexed by position, because a lookup
+    # by name scans the names on every access
+    y_names <- names(positions$y)
+    y <- unname(positions$y)
+    x <- unname(positions$x[y_names])
+    fix_u <- match(overlaps$edge_from, y_names)
+    fix_v <- match(overlaps$edge_to, y_names)
+    fix_w <- match(overlaps$node, y_names)
+
+    for (oi in seq_along(fix_w)) {
+      u <- fix_u[[oi]]
+      v <- fix_v[[oi]]
+      w <- fix_w[[oi]]
 
       # Recompute, because earlier fixes may have changed positions
-      result <- y_dist_to_edge(
-        positions$x[[w]],
-        positions$y[[w]],
-        positions$x[[u]],
-        positions$y[[u]],
-        positions$x[[v]],
-        positions$y[[v]]
-      )
+      result <- y_dist_to_edge(x[[w]], y[[w]], x[[u]], y[[u]], x[[v]], y[[v]])
       if (result$dist >= target_clearance) {
         next
       }
 
       needed <- target_clearance - result$dist + 2
-      direction <- if (positions$y[[w]] >= result$proj_y) 1 else -1
+      direction <- if (y[[w]] >= result$proj_y) 1 else -1
       t_safe <- max(0.1, min(0.9, result$t))
 
       # Distribute: 55% to intermediate node, 45% to endpoints
-      positions$y[[w]] <- positions$y[[w]] + direction * needed * 0.55
-      positions$y[[u]] <- positions$y[[u]] -
-        direction * needed * 0.45 * (1 - t_safe)
-      positions$y[[v]] <- positions$y[[v]] - direction * needed * 0.45 * t_safe
+      y[[w]] <- y[[w]] + direction * needed * 0.55
+      y[[u]] <- y[[u]] - direction * needed * 0.45 * (1 - t_safe)
+      y[[v]] <- y[[v]] - direction * needed * 0.45 * t_safe
     }
+    positions$y <- stats::setNames(y, y_names)
 
     for (oi in seq_len(nrow(arc_overlaps))) {
       u <- arc_overlaps$edge_from[oi]
@@ -1762,6 +1838,39 @@ prefer_spread_grid <- function(
   } else {
     grid
   }
+}
+
+# Size guard -------------------------------------------------------------------
+
+# The most (edge, intermediate node) pairs the force simulation and the greedy
+# correction take on. Both stages visit every such pair on every iteration or
+# pass, so their cost grows with this count; past it, the refinement of a DAG
+# would take more than a few seconds. A 150-node DAG with 360 edges has about
+# 11,000 pairs, and a 300-node DAG with 700 edges about 40,000.
+max_span_pairs <- 25000
+
+#' Count the (edge, node) pairs the geometry stages visit
+#'
+#' Counts, over every directed edge, the nodes on layers strictly between the
+#' edge's endpoints: the length of the pair list `overlap_candidates()`
+#' builds, without building it.
+#'
+#' @param directed Data frame of directed edges with `name` and `to`.
+#' @param layer_assign Named integer vector (node -> 0-based layer).
+#' @return A single number.
+#' @noRd
+count_span_pairs <- function(directed, layer_assign) {
+  if (nrow(directed) == 0) {
+    return(0)
+  }
+  # below[l + 1] is the number of nodes on layers before layer l
+  below <- c(0, cumsum(tabulate(layer_assign + 1L, max(layer_assign) + 1L)))
+  from <- layer_assign[directed$name]
+  to <- layer_assign[directed$to]
+  lo <- pmin(from, to)
+  hi <- pmax(from, to)
+  long <- hi - lo >= 2
+  sum(below[hi[long] + 1L] - below[lo[long] + 2L])
 }
 
 # Orchestrator -----------------------------------------------------------------
@@ -2138,6 +2247,21 @@ compute_time_ordered_layout <- function(
       bidirected_pairs = split_edge_types(edges_df)$bidirected
     )
     layer_nodes <- ordering$layer_nodes
+
+    # Size guard: stages 3 and 4 spend their time on the pairs of long edges
+    # and the nodes those edges pass over, so a DAG with too many of them
+    # takes the even spacing below instead of a refinement lasting minutes
+    if (
+      isTRUE(force_y) &&
+        count_span_pairs(directed, layer_assign) > max_span_pairs
+    ) {
+      cli::cli_inform(
+        "This DAG is too large for the time-ordered layout to refine, so
+         nodes are spaced evenly within each time point.",
+        class = c("ggdag_layout_size_guard", "ggdag_message")
+      )
+      force_y <- FALSE
+    }
 
     if (isTRUE(force_y)) {
       # Stages 3 and 4: force-directed Y optimization, then greedy

@@ -45,7 +45,10 @@
 #'   each layer using barycenter ordering only. Setting to `FALSE` is useful
 #'   when edges will be curved or auto-routed, where tight Y positioning is
 #'   less important. Used whenever a layout is computed, that is, in auto mode
-#'   (`.vars = NULL`) and when `.vars` is supplied with `optimize = TRUE`.
+#'   (`.vars = NULL`) and when `.vars` is supplied with `optimize = TRUE`. A
+#'   DAG so large that the optimization would take more than a few seconds,
+#'   one with many edges passing over many nodes, skips it and is spaced
+#'   evenly, with a message saying so.
 #' @param optimize If `TRUE` (default) and `.vars` is supplied, return a layout
 #'   function that routes your time periods through the layout engine. The
 #'   time period of every variable is honored exactly as given, including any

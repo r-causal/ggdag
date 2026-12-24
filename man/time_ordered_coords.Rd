@@ -54,7 +54,10 @@ minimize node-edge overlaps. If \code{FALSE}, nodes are evenly spaced within
 each layer using barycenter ordering only. Setting to \code{FALSE} is useful
 when edges will be curved or auto-routed, where tight Y positioning is
 less important. Used whenever a layout is computed, that is, in auto mode
-(\code{.vars = NULL}) and when \code{.vars} is supplied with \code{optimize = TRUE}.}
+(\code{.vars = NULL}) and when \code{.vars} is supplied with \code{optimize = TRUE}. A
+DAG so large that the optimization would take more than a few seconds,
+one with many edges passing over many nodes, skips it and is spaced
+evenly, with a message saying so.}
 
 \item{optimize}{If \code{TRUE} (default) and \code{.vars} is supplied, return a layout
 function that routes your time periods through the layout engine. The

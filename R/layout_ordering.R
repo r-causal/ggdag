@@ -533,31 +533,45 @@ order_layers <- function(
       bidi_u <- match(pairs$name, current)
       bidi_v <- match(pairs$to, current)
     }
+    has_bidi <- length(bidi_u) > 0L
+
+    # The crossing count of the starting order sums every ordered node pair
+    # once. Swapping two adjacent nodes reverses only their own pair, so each
+    # candidate's count follows from the incumbent's by that one pair's
+    # entries, in exact integer arithmetic, without the quadratic recount.
+    idx <- seq_len(k)
     pair_a <- rep(seq_len(k - 1L), times = seq.int(k - 1L, 1L))
     pair_b <- unlist(lapply(seq_len(k - 1L), function(a) seq.int(a + 1L, k)))
-
-    index_objective <- function(idx) {
-      obj <- sum(contrib[idx[pair_a] + (idx[pair_b] - 1L) * k])
-      if (length(bidi_u) > 0L) {
-        inv <- integer(k)
-        inv[idx] <- seq_len(k)
-        obj <- obj + 0.5 * sum(abs(inv[bidi_u] - inv[bidi_v]) - 1L)
-      }
-      obj
+    cross <- sum(contrib[idx[pair_a] + (idx[pair_b] - 1L) * k])
+    inv <- seq_len(k)
+    obj <- cross
+    if (has_bidi) {
+      obj <- obj + 0.5 * sum(abs(inv[bidi_u] - inv[bidi_v]) - 1L)
     }
 
-    idx <- seq_len(k)
-    obj <- index_objective(idx)
     repeat {
       improved <- FALSE
       for (j in seq_len(k - 1L)) {
-        cand <- idx
-        cand[c(j, j + 1L)] <- cand[c(j + 1L, j)]
-        cand_obj <- index_objective(cand)
+        a <- idx[[j]]
+        b <- idx[[j + 1L]]
+        cand_cross <- cross -
+          contrib[[a + (b - 1L) * k]] +
+          contrib[[b + (a - 1L) * k]]
+        cand_obj <- cand_cross
+        if (has_bidi) {
+          inv[[a]] <- j + 1L
+          inv[[b]] <- j
+          cand_obj <- cand_obj + 0.5 * sum(abs(inv[bidi_u] - inv[bidi_v]) - 1L)
+        }
         if (cand_obj < obj) {
-          idx <- cand
+          idx[[j]] <- b
+          idx[[j + 1L]] <- a
+          cross <- cand_cross
           obj <- cand_obj
           improved <- TRUE
+        } else if (has_bidi) {
+          inv[[a]] <- j
+          inv[[b]] <- j + 1L
         }
       }
       if (!improved) {
