@@ -1428,7 +1428,6 @@ test_that("a DAG with no curved edge draws quietly under the ggraph engine", {
 })
 
 test_that("the ggarrow engine draws per-edge curvature without complaint", {
-  skip_if_not_installed("ggarrow")
   withr::local_options(ggdag.edge_engine = "ggarrow")
 
   expect_no_warning(ggdag(curved_chain_dag()))
@@ -1475,7 +1474,6 @@ for (plotter_name in names(curved_plotters)) {
     test_that(
       paste0(plotter_name, "() draws that curvature quietly under ggarrow"),
       {
-        skip_if_not_installed("ggarrow")
         withr::local_options(ggdag.edge_engine = "ggarrow")
 
         expect_no_warning(plotter(curved_analysis_dag()))
@@ -1531,7 +1529,6 @@ test_that("the diagonal edge type keeps ggraph's own strength", {
 })
 
 test_that("both edge engines read one plot's curvature option", {
-  skip_if_not_installed("ggarrow")
   local_ggdag_option_state()
   ggdag_options_set(curvature = 0.45)
 

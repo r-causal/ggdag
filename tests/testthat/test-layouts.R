@@ -407,7 +407,6 @@ test_that("layout_coordinates(): a marked grid keeps its axis", {
 })
 
 test_that("update_dag_data(): a rebuilt layout replaces the axis", {
-  skip_if_not_installed("ggarrow")
   local_routing_options()
 
   tidy_down <- tidy_dagitty(down_panel_dag())
@@ -528,7 +527,6 @@ test_that("dag_saturate(): reused coordinates keep the axis they name", {
 })
 
 test_that("the axis survives the verbs that rebuild the dagitty object", {
-  skip_if_not_installed("ggarrow")
   local_routing_options()
 
   tidy_down <- tidy_dagitty(down_panel_dag())

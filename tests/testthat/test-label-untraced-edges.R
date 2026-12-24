@@ -49,8 +49,6 @@ untraced_warnings <- function(plot) {
 }
 
 test_that("automatic labels report edges drawn from data they never see", {
-  skip_if_not_installed("ggarrow")
-
   tidy_dag <- tidy_dagitty(untraced_chain())
   edges <- dplyr::filter(pull_dag_data(tidy_dag), !is.na(.data$direction))
 
@@ -66,8 +64,6 @@ test_that("automatic labels report edges drawn from data they never see", {
 })
 
 test_that("the report is made once for the plot, not once for each label", {
-  skip_if_not_installed("ggarrow")
-
   # four labels, one report
   tidy_dag <- tidy_dagitty(untraced_chain())
   edges <- dplyr::filter(pull_dag_data(tidy_dag), !is.na(.data$direction))
@@ -99,7 +95,6 @@ test_that("a plot whose own rows carry its edges places labels without a report"
     geom_dag_label_auto()
   expect_length(untraced_warnings(straight), 0)
 
-  skip_if_not_installed("ggarrow")
   routed <- ggplot(tidy_dag, aes_dag()) +
     geom_dag_routed_arrows(route = "spline") +
     geom_dag_point() +

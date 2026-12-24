@@ -59,7 +59,6 @@ routed_index <- function(plot) {
 }
 
 test_that("an edge the user curved does not stop the others from routing", {
-  skip_if_not_installed("ggarrow")
   skip_if_not_installed("ragg")
 
   # x -> y has the mediator dead on its chord and nobody has curved it, so it
@@ -95,7 +94,6 @@ test_that("an edge the user curved does not stop the others from routing", {
 })
 
 test_that("an explicit zero still pins an edge straight through its blocker", {
-  skip_if_not_installed("ggarrow")
   skip_if_not_installed("ragg")
 
   dag <- dagify(
@@ -118,7 +116,6 @@ test_that("an explicit zero still pins an edge straight through its blocker", {
 })
 
 test_that("the routed layer draws edge rows the caller supplies", {
-  skip_if_not_installed("ggarrow")
   skip_if_not_installed("ragg")
 
   dag <- dagify(

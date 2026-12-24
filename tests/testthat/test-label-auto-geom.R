@@ -176,8 +176,6 @@ test_that("auto stat edge rows carry the curvature a curved edge is drawn at", {
 })
 
 test_that("auto stat edge rows carry the spec a routed edge is routed with", {
-  skip_if_not_installed("ggarrow")
-
   dag <- dagify(
     y ~ x + m,
     m ~ x,
@@ -1356,7 +1354,6 @@ orthogonal_hit_labels <- function(scene) {
 }
 
 test_that("orthogonal channels: no box on a channel of the dense DAG", {
-  skip_if_not_installed("ggarrow")
   skip_if_not_installed("ragg")
 
   for (size in list(c(7, 5), c(10, 6))) {
@@ -1376,7 +1373,6 @@ test_that("orthogonal channels: no box on a channel of the dense DAG", {
 })
 
 test_that("orthogonal channels: the saturated DAG keeps off them where it can", {
-  skip_if_not_installed("ggarrow")
   skip_if_not_installed("ragg")
   skip_unless_reference_label_font()
 

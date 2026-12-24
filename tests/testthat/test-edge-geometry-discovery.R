@@ -177,7 +177,6 @@ test_that("a straight layer beside a bent one is discovered as straight", {
     unname(stat_layer_index(edges, "StatEdgeLink"))
   )
 
-  skip_if_not_installed("ggarrow")
   arrows <- ggplot(bow_dag(), aes_dag()) + geom_dag_arrows() + geom_dag_point()
   expect_setequal(
     discover_edge_geometry(arrows)$type,
@@ -192,7 +191,6 @@ test_that("a plot whose every edge is straight discovers no geometry", {
   expect_null(discover_edge_geometry(
     ggplot(base_dag(), aes_dag()) + geom_dag_edges() + geom_dag_point()
   ))
-  skip_if_not_installed("ggarrow")
   expect_null(discover_edge_geometry(
     ggplot(base_dag(), aes_dag()) + geom_dag_arrow() + geom_dag_point()
   ))
@@ -231,8 +229,6 @@ test_that("the obstacle tracers trace a straight edge beside a bent one", {
 # Discovery: type "routed" -------------------------------------------------
 
 test_that("a routed arrows layer is discovered as a routing spec", {
-  skip_if_not_installed("ggarrow")
-
   tidy_dag <- base_dag()
   p <- ggplot(tidy_dag, aes_dag()) +
     geom_dag_routed_arrows() +
@@ -266,8 +262,6 @@ test_that("a routed arrows layer is discovered as a routing spec", {
 })
 
 test_that("routed and bent edge layers are discovered together", {
-  skip_if_not_installed("ggarrow")
-
   p <- ggplot(base_dag(), aes_dag()) +
     geom_dag_edges_arc(curvature = 0.4) +
     geom_dag_routed_arrows() +
@@ -288,7 +282,6 @@ test_that("routed and bent edge layers are discovered together", {
 })
 
 test_that("the routing spec carries the parameters the edges are routed with", {
-  skip_if_not_installed("ggarrow")
   local_ggdag_option_state()
   ggdag_options_set(edge_engine = "ggarrow", edge_route = "spline")
 
@@ -562,8 +555,6 @@ test_that("StatNodesRepel receives arc obstacles from per-edge curvature", {
 })
 
 test_that("StatNodesLabelAuto receives edge obstacles from a routed layer", {
-  skip_if_not_installed("ggarrow")
-
   dag <- dagify(
     y ~ x,
     m ~ x,
@@ -649,8 +640,6 @@ test_that("a plot-level mapping under another name reaches the curve spec", {
 })
 
 test_that("a plot-level mapping under another name reaches the routed spec", {
-  skip_if_not_installed("ggarrow")
-
   dag <- base_dag() |>
     curve_edge("x", "y", 0.4) |>
     dplyr::mutate(bend = edge_curvature)
@@ -668,8 +657,6 @@ test_that("a plot-level mapping under another name reaches the routed spec", {
 })
 
 test_that("a curvature column the plot maps nowhere leaves the spec NA", {
-  skip_if_not_installed("ggarrow")
-
   dag <- base_dag() |> curve_edge("x", "y", 0.4)
   p <- ggplot(dag, aes_dag()) +
     geom_dag_routed_arrows() +

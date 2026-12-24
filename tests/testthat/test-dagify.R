@@ -515,8 +515,6 @@ test_that("non-curved edges are drawn as chords when curved() is used", {
 })
 
 test_that("curved() end-to-end with geom_dag_arrow_arc snapshot", {
-  skip_if_not_installed("ggarrow")
-
   dag <- dagify(
     y ~ curved(x, -0.5) + curved(m, 0.5),
     m ~ x,
@@ -534,8 +532,6 @@ test_that("curved() end-to-end with geom_dag_arrow_arc snapshot", {
 })
 
 test_that("curved() with ggdag() snapshot", {
-  skip_if_not_installed("ggarrow")
-
   dag <- dagify(
     y ~ curved(x, -0.5) + curved(m, 0.5),
     m ~ x,
@@ -548,8 +544,6 @@ test_that("curved() with ggdag() snapshot", {
 })
 
 test_that("curved() mixed with straight edges snapshot", {
-  skip_if_not_installed("ggarrow")
-
   dag <- dagify(
     y ~ curved(x, -0.5) + m,
     m ~ x + curved(c, 0.4),
@@ -571,8 +565,6 @@ test_that("curved() mixed with straight edges snapshot", {
 })
 
 test_that("curved() with negative curvature snapshot", {
-  skip_if_not_installed("ggarrow")
-
   dag <- dagify(
     y ~ curved(x, 0.5) + curved(m, -0.5),
     m ~ x,
@@ -761,8 +753,6 @@ test_that("set_curve_edges() validates required columns", {
 })
 
 test_that("curve_edge() snapshot with geom_dag_arrow_arc", {
-  skip_if_not_installed("ggarrow")
-
   dag <- dagify(
     y ~ x + m,
     m ~ x,
@@ -782,8 +772,6 @@ test_that("curve_edge() snapshot with geom_dag_arrow_arc", {
 })
 
 test_that("set_curve_edges() snapshot with geom_dag_arrow_arc", {
-  skip_if_not_installed("ggarrow")
-
   dag <- dagify(
     y ~ x + m,
     m ~ x,
@@ -930,8 +918,6 @@ test_that("edges without control points are drawn as chords", {
 })
 
 test_that("dagitty control points snapshot", {
-  skip_if_not_installed("ggarrow")
-
   # Mediation DAG: X -> Y arcs above M via control point
   dag <- dagitty::dagitty(
     'dag {

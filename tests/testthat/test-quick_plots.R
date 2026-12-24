@@ -206,8 +206,6 @@ test_that("unified_legend = FALSE shows the edge legend in a quick plot wrapper"
 })
 
 test_that("quick plot wrappers accept edge_engine", {
-  skip_if_not_installed("ggarrow")
-
   purrr::walk(quick_plot_wrappers(), function(wrapper) {
     p <- wrapper(edge_engine = "ggarrow")
     expect_s3_class(p, "gg")
@@ -216,8 +214,6 @@ test_that("quick plot wrappers accept edge_engine", {
 })
 
 test_that("a quick plot wrapper chooses the engine without the global option", {
-  skip_if_not_installed("ggarrow")
-
   expect_doppelganger(
     "ggdag_m_bias() with the ggarrow engine",
     ggdag_m_bias(edge_engine = "ggarrow")

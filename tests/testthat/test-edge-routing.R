@@ -427,8 +427,6 @@ routed_ids_per_panel <- function(plot, ...) {
 # The layer anatomy --------------------------------------------------------------
 
 test_that("geom_dag_routed_arrows(): the layer draws the plot rows and marks the directed ones", {
-  skip_if_not_installed("ggarrow")
-
   tidy_dag <- tidy_dagitty(latent_mediator_dag())
   p <- ggplot(tidy_dag, aes_dag()) +
     geom_dag_routed_arrows() +
@@ -471,8 +469,6 @@ test_that("geom_dag_routed_arrows(): the layer draws the plot rows and marks the
 })
 
 test_that("geom_dag_routed_arrows(): the signature routes in device units", {
-  skip_if_not_installed("ggarrow")
-
   arg_names <- names(formals(geom_dag_routed_arrows))
   expect_contains(arg_names, c("route", "clearance", "edge_sep", "layer_axis"))
 
@@ -497,8 +493,6 @@ test_that("geom_dag_routed_arrows(): the signature routes in device units", {
 })
 
 test_that("geom_dag_routed_arrows(): the routing mode reaches the layer", {
-  skip_if_not_installed("ggarrow")
-
   # only the parameter is pinned here: drawing an orthogonal route is the
   # router's own round, and until then the mode errors when it is drawn
   p <- ggplot(tidy_dagitty(mediator_dag()), aes_dag()) +
@@ -509,8 +503,6 @@ test_that("geom_dag_routed_arrows(): the routing mode reaches the layer", {
 })
 
 test_that("geom_dag_routed_arrows(): resects to the node size and routes around it", {
-  skip_if_not_installed("ggarrow")
-
   p <- ggplot(tidy_dagitty(mediator_dag()), aes_dag()) +
     geom_dag_point() +
     geom_dag_routed_arrows()
@@ -537,7 +529,6 @@ test_that("geom_dag_routed_arrows(): resects to the node size and routes around 
 # The drawn grob -----------------------------------------------------------------
 
 test_that("the routed layer draws one arrow path grob in millimetres", {
-  skip_if_not_installed("ggarrow")
   skip_if_not_installed("ragg")
 
   p <- ggplot(tidy_dagitty(mediator_dag()), aes_dag()) +
@@ -614,7 +605,6 @@ path_arc_point <- function(path, s) {
 }
 
 test_that("the routed layer resects each edge by the router's own arc length", {
-  skip_if_not_installed("ggarrow")
   skip_if_not_installed("ragg")
 
   p <- ggplot(tidy_dagitty(chain_skip_dag()), aes_dag()) +
@@ -676,7 +666,6 @@ test_that("the routed layer resects each edge by the router's own arc length", {
 })
 
 test_that("curvature the user set is drawn as an arrow curve and never rerouted", {
-  skip_if_not_installed("ggarrow")
   skip_if_not_installed("ragg")
 
   # three mediation triangles, each with its mediator dead on the x -> y
@@ -738,7 +727,6 @@ test_that("curvature the user set is drawn as an arrow curve and never rerouted"
 })
 
 test_that("clearance widens the corridor the drawn path keeps", {
-  skip_if_not_installed("ggarrow")
   skip_if_not_installed("ragg")
 
   p <- ggplot(tidy_dagitty(mediator_dag()), aes_dag()) +
@@ -767,7 +755,6 @@ test_that("clearance widens the corridor the drawn path keeps", {
 })
 
 test_that("routing is deterministic, redone at each size, and uses no randomness", {
-  skip_if_not_installed("ggarrow")
   skip_if_not_installed("ragg")
 
   withr::local_preserve_seed()
@@ -801,7 +788,6 @@ test_that("routing is deterministic, redone at each size, and uses no randomness
 })
 
 test_that("routed edges warn under a non-linear coordinate system", {
-  skip_if_not_installed("ggarrow")
   skip_if_not_installed("ragg")
 
   # the router works in the millimetres of a linear panel; a coordinate system
@@ -818,8 +804,6 @@ test_that("routed edges warn under a non-linear coordinate system", {
 # Edge geometry discovery --------------------------------------------------------
 
 test_that("a routed arrows layer is discovered as a routing spec", {
-  skip_if_not_installed("ggarrow")
-
   tidy_dag <- tidy_dagitty(mediator_dag())
   p <- ggplot(tidy_dag, aes_dag()) +
     geom_dag_routed_arrows() +
@@ -856,7 +840,6 @@ test_that("a routed arrows layer is discovered as a routing spec", {
 })
 
 test_that("automatic labels keep clear of the routed path", {
-  skip_if_not_installed("ggarrow")
   skip_if_not_installed("ragg")
 
   dag <- dagify(
@@ -951,7 +934,6 @@ test_that("edge_route option rejects anything but its three modes", {
 # edge_route in the packaged edge rendering --------------------------------------
 
 test_that("edge_route is straight by default: the packaged ggarrow edges stay chords", {
-  skip_if_not_installed("ggarrow")
   local_ggdag_option_state()
   expect_identical(ggdag_defaults$edge_route, "straight")
   ggdag_options_set(edge_engine = "ggarrow")
@@ -972,7 +954,6 @@ test_that("edge_route is straight by default: the packaged ggarrow edges stay ch
 })
 
 test_that("edge_route = 'spline': the routed geom draws the link and link_arc types", {
-  skip_if_not_installed("ggarrow")
   local_ggdag_option_state()
   ggdag_options_set(edge_engine = "ggarrow", edge_route = "spline")
 
@@ -996,7 +977,6 @@ test_that("edge_route = 'spline': the routed geom draws the link and link_arc ty
 })
 
 test_that("edge_route is a silent no-op for the arc and diagonal edge types", {
-  skip_if_not_installed("ggarrow")
   local_ggdag_option_state()
   ggdag_options_set(edge_engine = "ggarrow", edge_route = "spline")
 
@@ -1011,7 +991,6 @@ test_that("edge_route is a silent no-op for the arc and diagonal edge types", {
 })
 
 test_that("the ggraph engine says that edge routing is ignored", {
-  skip_if_not_installed("ggarrow")
   local_ggdag_option_state()
   ggdag_options_set(edge_engine = "ggraph", edge_route = "spline")
 
@@ -1030,7 +1009,6 @@ test_that("the ggraph engine says that edge routing is ignored", {
 })
 
 test_that("the routed layer trains the scales on the nodes, as the straight one does", {
-  skip_if_not_installed("ggarrow")
   local_ggdag_option_state()
   ggdag_options_set(edge_engine = "ggarrow")
 
@@ -1046,7 +1024,6 @@ test_that("the routed layer trains the scales on the nodes, as the straight one 
 })
 
 test_that("the routed layer adds no legend keys", {
-  skip_if_not_installed("ggarrow")
   local_ggdag_option_state()
   ggdag_options_set(edge_engine = "ggarrow")
 
@@ -1069,7 +1046,6 @@ test_that("the routed layer adds no legend keys", {
 # Faceting -----------------------------------------------------------------------
 
 test_that("a faceted plot routes each panel's own edges", {
-  skip_if_not_installed("ggarrow")
   skip_if_not_installed("ragg")
 
   # two panels over the same node positions: one is the mediation triangle
@@ -1100,7 +1076,6 @@ test_that("a faceted plot routes each panel's own edges", {
 })
 
 test_that("edge_route = 'spline': ggdag_equivalent_dags() routes each panel", {
-  skip_if_not_installed("ggarrow")
   skip_if_not_installed("ragg")
   local_ggdag_option_state()
   ggdag_options_set(edge_engine = "ggarrow", edge_route = "spline")
@@ -1569,8 +1544,6 @@ mm_named_edge <- function(scene, keys, from, to) {
 # The entry points ---------------------------------------------------------------
 
 test_that("edge_route_options is spelled the same at every entry point", {
-  skip_if_not_installed("ggarrow")
-
   arg_names <- names(formals(geom_dag_routed_arrows))
   expect_contains(arg_names, "edge_route_options")
   expect_null(eval(formals(geom_dag_routed_arrows)$edge_route_options))
@@ -1609,8 +1582,6 @@ erroring_call <- function(expr) {
 }
 
 test_that("a routing object that is not one names the function the user called", {
-  skip_if_not_installed("ggarrow")
-
   # The object is checked where the user writes it down, so the error names
   # the function they called rather than the layer builder it reaches or the
   # constructor the merge calls: neither of those appears in the code in
@@ -1652,8 +1623,6 @@ test_that("a routing object that is not one names the function the user called",
 })
 
 test_that("a bad millimetre override names the layer the user wrote", {
-  skip_if_not_installed("ggarrow")
-
   # The three millimetre formals are folded into the object by an internal
   # merge, which builds a new object out of them. The merge checks them
   # itself, so a value out of range and a pair that contradict each other
@@ -1676,8 +1645,6 @@ test_that("a bad millimetre override names the layer the user wrote", {
 })
 
 test_that("a routed layer's own clearance overrides the object's field", {
-  skip_if_not_installed("ggarrow")
-
   layer_options <- function(...) {
     p <- ggplot(tidy_dagitty(mediator_dag()), aes_dag()) +
       geom_dag_routed_arrows(...) +
@@ -1708,7 +1675,6 @@ test_that("a routed layer's own clearance overrides the object's field", {
 })
 
 test_that("a layer's object beats the global option, which beats the router", {
-  skip_if_not_installed("ggarrow")
   local_ggdag_option_state()
   ggdag_options_set(edge_engine = "ggarrow", edge_route = "spline")
 
@@ -1736,7 +1702,6 @@ test_that("a layer's object beats the global option, which beats the router", {
 })
 
 test_that("the object reaches the routed layer from every entry point", {
-  skip_if_not_installed("ggarrow")
   local_ggdag_option_state()
   ggdag_options_set(edge_engine = "ggarrow", edge_route = "spline")
 
@@ -1770,7 +1735,6 @@ test_that("the object reaches the routed layer from every entry point", {
 })
 
 test_that("the object reaches route_edges_mm() from every entry point", {
-  skip_if_not_installed("ggarrow")
   skip_if_not_installed("ragg")
   local_ggdag_option_state()
   ggdag_options_set(edge_engine = "ggarrow", edge_route = "spline")
@@ -2063,7 +2027,6 @@ test_that("edge_route_options(): tangent_clamp bounds the departure tangent", {
 # The layer axis ---------------------------------------------------------------
 
 test_that("a routed layer takes the layer axis from the layout", {
-  skip_if_not_installed("ggarrow")
   local_ggdag_option_state()
   ggdag_options_set(edge_engine = "ggarrow", edge_route = "spline")
 
@@ -2082,8 +2045,6 @@ test_that("a routed layer takes the layer axis from the layout", {
 })
 
 test_that("an axis named at the call beats the layout's own", {
-  skip_if_not_installed("ggarrow")
-
   named <- ggplot(tidy_dagitty(y_direction_dag()), aes_dag()) +
     geom_dag_routed_arrows(layer_axis = "x") +
     geom_dag_point()
@@ -2092,7 +2053,6 @@ test_that("an axis named at the call beats the layout's own", {
 })
 
 test_that("a layout across the panel leaves the axis to the router", {
-  skip_if_not_installed("ggarrow")
   local_ggdag_option_state()
   ggdag_options_set(edge_engine = "ggarrow", edge_route = "spline")
 
@@ -2109,7 +2069,6 @@ test_that("a layout across the panel leaves the axis to the router", {
 })
 
 test_that("the layer axis reaches route_edges_mm()", {
-  skip_if_not_installed("ggarrow")
   skip_if_not_installed("ragg")
 
   # the router is spied on rather than replaced: the picture is still drawn,
@@ -2141,7 +2100,6 @@ test_that("the layer axis reaches route_edges_mm()", {
 # The pictures -------------------------------------------------------------------
 
 test_that("edge_route_options visuals: a spline scene under a shallower bow", {
-  skip_if_not_installed("ggarrow")
   skip_if_not_installed("ragg")
 
   shallow <- edge_route_options(max_bow = 0.04)
@@ -2176,7 +2134,6 @@ test_that("edge_route_options visuals: a spline scene under a shallower bow", {
 })
 
 test_that("edge_route_options visuals: an orthogonal scene with sharp corners", {
-  skip_if_not_installed("ggarrow")
   skip_if_not_installed("ragg")
 
   sharp <- edge_route_options(corners = "sharp")
@@ -2206,7 +2163,6 @@ test_that("edge_route_options visuals: an orthogonal scene with sharp corners", 
 })
 
 test_that("orthogonal visuals: a level chord runs on its target's line", {
-  skip_if_not_installed("ggarrow")
   skip_if_not_installed("ragg")
 
   # Two departures from one source, both leaving its east face. `t` sits
@@ -2271,7 +2227,6 @@ test_that("orthogonal visuals: a level chord runs on its target's line", {
 })
 
 test_that("orthogonal visuals: rows in a narrow gap keep the heads apart", {
-  skip_if_not_installed("ggarrow")
   skip_if_not_installed("ragg")
 
   # The napkin, laid out so that the gap the three arrivals at `a` cross is
@@ -2346,7 +2301,6 @@ test_that("orthogonal visuals: rows in a narrow gap keep the heads apart", {
 })
 
 test_that("spline visuals: a layout down the panel routes along its own axis", {
-  skip_if_not_installed("ggarrow")
   skip_if_not_installed("ragg")
 
   p <- ggdag(
@@ -2456,7 +2410,6 @@ test_that("geom_dag_edges(): the ggraph engine builds the two ggraph edge layers
 })
 
 test_that("geom_dag_edges(): the ggarrow engine builds the arrow edge layers", {
-  skip_if_not_installed("ggarrow")
   local_ggdag_option_state()
   ggdag_options_set(edge_engine = "ggarrow", edge_route = "straight")
 
@@ -2485,7 +2438,6 @@ test_that("geom_dag_edges(): the ggarrow engine builds the arrow edge layers", {
 })
 
 test_that("geom_dag_edges(): edge_route routes the directed layer and leaves the arc", {
-  skip_if_not_installed("ggarrow")
   local_ggdag_option_state()
   ggdag_options_set(edge_engine = "ggarrow")
 
@@ -2506,7 +2458,6 @@ test_that("geom_dag_edges(): edge_route routes the directed layer and leaves the
 })
 
 test_that("geom_dag_edges(): the routed layer of a hand-built plot draws the edges", {
-  skip_if_not_installed("ggarrow")
   local_ggdag_option_state()
   ggdag_options_set(edge_engine = "ggarrow", edge_route = "spline")
 
@@ -2532,7 +2483,6 @@ test_that("geom_dag_edges(): the ggraph engine warns once that routing is ignore
 })
 
 test_that("geom_dag_edges(): the ggarrow engine routes rather than warning", {
-  skip_if_not_installed("ggarrow")
   local_ggdag_option_state()
   ggdag_options_set(edge_engine = "ggarrow", edge_route = "spline")
 
@@ -2612,7 +2562,6 @@ test_that("the ggraph-named edge layers are otherwise unchanged under a routing"
 })
 
 test_that("geom_dag_edges(): the ggarrow engine says the grid arrows are ignored", {
-  skip_if_not_installed("ggarrow")
   local_ggdag_option_state()
   ggdag_options_set(edge_engine = "ggarrow")
 
@@ -2634,7 +2583,6 @@ test_that("geom_dag_edges(): the ggarrow engine says the grid arrows are ignored
 })
 
 test_that("geom_dag_edges() reports the ignored grid arrows once", {
-  skip_if_not_installed("ggarrow")
   local_ggdag_option_state()
   ggdag_options_set(edge_engine = "ggarrow")
 
@@ -2651,7 +2599,6 @@ test_that("geom_dag_edges() reports the ignored grid arrows once", {
 })
 
 test_that("geom_dag_edges() visuals: a hand-built plot routes around the node", {
-  skip_if_not_installed("ggarrow")
   local_ggdag_option_state()
   ggdag_options_set(edge_engine = "ggarrow", edge_route = "orthogonal")
 
@@ -2702,8 +2649,6 @@ drawn_edge_counts <- function(plot) {
 }
 
 test_that("geom_dag_routed_arrows() takes a data argument", {
-  skip_if_not_installed("ggarrow")
-
   tidy_dag <- tidy_dagitty(routed_data_dag())
 
   # one directed edge and the bidirected one, out of three directed edges
@@ -2718,8 +2663,6 @@ test_that("geom_dag_routed_arrows() takes a data argument", {
 })
 
 test_that("geom_dag_routed_arrows(data = ) composes with the direction filters", {
-  skip_if_not_installed("ggarrow")
-
   tidy_dag <- tidy_dagitty(routed_data_dag())
 
   # the directed layer is left with nothing, and says so by drawing nothing
@@ -2737,8 +2680,6 @@ test_that("geom_dag_routed_arrows(data = ) composes with the direction filters",
 })
 
 test_that("geom_dag_routed_arrows() takes a data frame as its data", {
-  skip_if_not_installed("ggarrow")
-
   tidy_dag <- tidy_dagitty(routed_data_dag())
   rows <- dplyr::filter(pull_dag_data(tidy_dag), .data$name == "x")
 
@@ -2752,8 +2693,6 @@ test_that("geom_dag_routed_arrows() takes a data frame as its data", {
 })
 
 test_that("geom_dag_routed_arrows() keeps its per-direction data arguments", {
-  skip_if_not_installed("ggarrow")
-
   tidy_dag <- tidy_dagitty(routed_data_dag())
   plot <- ggplot(tidy_dag, aes_dag()) +
     geom_dag_point() +

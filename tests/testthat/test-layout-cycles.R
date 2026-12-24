@@ -180,7 +180,6 @@ feedback_loop_plot <- function() {
 # it placed each box around in npc of the panel, which is the same reading
 # test-label-placement-quality.R takes of a drawn scene.
 feedback_node_centres_mm <- function(size, route) {
-  skip_if_not_installed("ggarrow")
   skip_if_not_installed("ragg")
 
   withr::local_options(list(

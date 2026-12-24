@@ -771,7 +771,6 @@ test_that("the repel tracers see a routed edge as a chord", {
 # The label grob's routing input -----------------------------------------------
 
 test_that("the label grob routes the edge the arrow grob drew", {
-  skip_if_not_installed("ggarrow")
   skip_if_not_installed("ragg")
 
   p <- ggdag(
@@ -839,7 +838,6 @@ test_that("the label grob routes the edge the arrow grob drew", {
 })
 
 test_that("the router's obstacles have to name the nodes they route past", {
-  skip_if_not_installed("ggarrow")
   skip_if_not_installed("ragg")
 
   p <- ggdag(
@@ -898,7 +896,6 @@ test_that("the router's obstacles have to name the nodes they route past", {
 })
 
 test_that("the label grob routes every orthogonal channel the arrow grob drew", {
-  skip_if_not_installed("ggarrow")
   skip_if_not_installed("ragg")
 
   # Orthogonal routing assigns slots and channels by sorting, and breaks ties
@@ -971,7 +968,6 @@ test_that("the label grob routes every orthogonal channel the arrow grob drew", 
 })
 
 test_that("the label grob carries the routed layer's routing parameters", {
-  skip_if_not_installed("ggarrow")
   skip_if_not_installed("ragg")
 
   p <- ggdag(
@@ -1023,7 +1019,6 @@ test_that("the label grob carries the routed layer's routing parameters", {
 })
 
 test_that("the label grob routes with the options object the arrow grob drew with", {
-  skip_if_not_installed("ggarrow")
   skip_if_not_installed("ragg")
 
   # A default object would prove nothing: the two grobs already agree on the
@@ -1097,7 +1092,6 @@ test_that("the label grob routes with the options object the arrow grob drew wit
 })
 
 test_that("without a routed layer the label grob's edges stay chords", {
-  skip_if_not_installed("ggarrow")
   skip_if_not_installed("ragg")
 
   # A deliberately pinned invariant: the straight engine draws chords, so the
@@ -1127,7 +1121,6 @@ test_that("without a routed layer the label grob's edges stay chords", {
 })
 
 test_that("the cap the layer draws with is the cap the label grob routes with", {
-  skip_if_not_installed("ggarrow")
   skip_if_not_installed("ragg")
 
   # One cap, read from one place. This layer resects its arrowheads by 12 mm
@@ -1208,7 +1201,6 @@ routed_label_edges <- function(tree, scene) {
 }
 
 test_that("the cap is the finished plot's however the layers were ordered", {
-  skip_if_not_installed("ggarrow")
   skip_if_not_installed("ragg")
 
   # The label layer is written first and the node layer last, so when the
@@ -1251,7 +1243,6 @@ test_that("the cap is the finished plot's however the layers were ordered", {
 })
 
 test_that("two routed layers each draw with the object they were given", {
-  skip_if_not_installed("ggarrow")
   skip_if_not_installed("ragg")
 
   # One plot, two routed layers, one options object each: x -> y detours
@@ -1439,7 +1430,6 @@ test_that("the label engine hides exactly the head each routed edge draws", {
 # Panels and pinned edges ------------------------------------------------------
 
 test_that("each panel routes the edges that panel draws, once each", {
-  skip_if_not_installed("ggarrow")
   skip_if_not_installed("ragg")
   local_ggdag_option_state()
   ggdag_options_set(edge_engine = "ggarrow", edge_route = "spline")
@@ -1501,7 +1491,6 @@ test_that("each panel routes the edges that panel draws, once each", {
 })
 
 test_that("an edge the user pinned is shown to the router as it is drawn", {
-  skip_if_not_installed("ggarrow")
   skip_if_not_installed("ragg")
 
   # The router prices a detour by what it would cross and how crowded each
@@ -1555,7 +1544,6 @@ test_that("an edge the user pinned is shown to the router as it is drawn", {
 # Visual -----------------------------------------------------------------------
 
 test_that("label-auto visuals: labels keep off the routed detours", {
-  skip_if_not_installed("ggarrow")
   skip_if_not_installed("vdiffr")
 
   dag <- dagify(
@@ -1618,7 +1606,6 @@ test_that("label-auto visuals: labels keep off the routed detours", {
 })
 
 test_that("an unset node size falls back to the option in both grobs", {
-  skip_if_not_installed("ggarrow")
   skip_if_not_installed("ragg")
   local_ggdag_option_state()
   ggdag_options_set(node_size = 24)

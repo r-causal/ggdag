@@ -20,7 +20,7 @@ Imports:
     dagitty,
     dplyr (>= 1.1.1),
     forcats,
-    ggarrow (>= 0.2.0),
+    ggarrow (>= 0.2.1),
     ggplot2 (>= 3.5.0),
     ggraph (>= 2.0.0),
     ggrepel (>= 0.9.7),

@@ -10896,7 +10896,6 @@ grob_head_tilts <- function(res) {
 }
 
 test_that("routed arrows: a head at the end of a head run and margin is drawn along it", {
-  skip_if_not_installed("ggarrow")
   # The 20 mm gap's target-side slot leaves exactly cap + head + head_margin
   # of run before the disc, the shortest run the last rung leaves where the
   # gap can afford it. ggarrow cuts the path at the router's resect and aims

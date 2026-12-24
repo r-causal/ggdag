@@ -519,7 +519,6 @@ test_that("a label on a clear spot is not ejected by a later label", {
 
 test_that("the wrapped 30-node scene keeps its labels near their nodes", {
   skip_on_cran()
-  skip_if_not_installed("ggarrow")
   skip_if_not_installed("ragg")
   skip_on_os(c("windows", "linux", "solaris"))
 
@@ -552,7 +551,6 @@ test_that("the wrapped 30-node scene keeps its labels near their nodes", {
 
 test_that("the wrapped 30-node scene keeps every box off the ink at 10 x 6", {
   skip_on_cran()
-  skip_if_not_installed("ggarrow")
   skip_if_not_installed("ragg")
   skip_on_os(c("windows", "linux", "solaris"))
 
@@ -573,7 +571,6 @@ test_that("the wrapped 30-node scene keeps every box off the ink at 10 x 6", {
 
 test_that("the fixture 30-node scene places no label far from its node", {
   skip_on_cran()
-  skip_if_not_installed("ggarrow")
   skip_if_not_installed("ragg")
   skip_on_os(c("windows", "linux", "solaris"))
 
@@ -611,7 +608,6 @@ test_that("the fixture 30-node scene places no label far from its node", {
 
 test_that("a draw names the labels the engine placed on the ink", {
   skip_on_cran()
-  skip_if_not_installed("ggarrow")
   skip_if_not_installed("ragg")
   skip_on_os(c("windows", "linux", "solaris"))
 
@@ -644,7 +640,6 @@ test_that("a draw names the labels the engine placed on the ink", {
 
 test_that("the saturated scene is unchanged at 10 x 6", {
   skip_on_cran()
-  skip_if_not_installed("ggarrow")
   skip_if_not_installed("ragg")
   skip_on_os(c("windows", "linux", "solaris"))
 

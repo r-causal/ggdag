@@ -173,8 +173,7 @@ relationships), and \code{geom_dag_arrows()} is a convenience wrapper that
 draws both directed and bidirected edges.
 }
 \details{
-These geoms require the ggarrow package to be installed. Unlike the
-ggraph-based edge geoms, these use ggarrow's native parameter names
+Unlike the ggraph-based edge geoms, these use ggarrow's native parameter names
 (\code{resect_head}/\code{resect_fins} instead of \code{start_cap}/\code{end_cap},
 \code{arrow_head}/\code{arrow_fins} instead of \code{arrow}).
 \subsection{Per-edge curvature}{

@@ -67,8 +67,6 @@ test_that("a plain path layer is not discovered as routed", {
 })
 
 test_that("a routed arrows layer is discovered even though it carries xend", {
-  skip_if_not_installed("ggarrow")
-
   # the routed layer's data are the plot rows, endpoint columns and all: the
   # geom is what says the edges are routed, not the shape of the data
   dag <- dagify(

@@ -128,7 +128,6 @@ expect_edges_inside_panel <- function(plot, label) {
 }
 
 test_that("the ggarrow engine trains the panel on the arcs it draws", {
-  skip_if_not_installed("ggarrow")
   skip_if_not_installed("ragg")
 
   expect_edges_inside_panel(case_control_plot("ggarrow"), "ggarrow arc")
@@ -141,7 +140,6 @@ test_that("the ggraph engine trains the panel on the arcs it draws", {
 })
 
 test_that("straight edges leave the panel the nodes alone train", {
-  skip_if_not_installed("ggarrow")
   skip_if_not_installed("ragg")
 
   # the panel a scene of nothing but nodes trains: a straight edge ends at
@@ -172,7 +170,6 @@ test_that("straight edges leave the panel the nodes alone train", {
 })
 
 test_that("an edge bowed further than its neighbours stays inside the panel", {
-  skip_if_not_installed("ggarrow")
   skip_if_not_installed("ragg")
 
   chain_dag <- dagify(
@@ -219,8 +216,6 @@ test_that("an edge bowed further than its neighbours stays inside the panel", {
 })
 
 test_that("a curved case-control scene draws whole", {
-  skip_if_not_installed("ggarrow")
-
   expect_doppelganger(
     "curved edges fit the panel",
     case_control_plot("ggarrow") + theme_dag()

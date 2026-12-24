@@ -1,6 +1,6 @@
 # Caching environment for lazy ggproto objects.
-# ggarrow is in Suggests, so ggproto classes that inherit from it
-# can only be created after ggarrow is installed and loaded.
+# ggproto classes that inherit from ggarrow are created lazily, after
+# ggarrow is loaded.
 the <- new.env(parent = emptyenv())
 
 # Stat: filter tidy_dagitty data to edge rows --------------------------------
@@ -1444,8 +1444,7 @@ inherited_caps_as_resects <- function(layer, plot_mapping) {
 #' relationships), and `geom_dag_arrows()` is a convenience wrapper that
 #' draws both directed and bidirected edges.
 #'
-#' These geoms require the ggarrow package to be installed. Unlike the
-#' ggraph-based edge geoms, these use ggarrow's native parameter names
+#' Unlike the ggraph-based edge geoms, these use ggarrow's native parameter names
 #' (`resect_head`/`resect_fins` instead of `start_cap`/`end_cap`,
 #' `arrow_head`/`arrow_fins` instead of `arrow`).
 #'
@@ -1608,8 +1607,6 @@ geom_dag_arrow <- function(
   inherit.aes = TRUE,
   ...
 ) {
-  rlang::check_installed("ggarrow", reason = "to use `geom_dag_arrow()`.")
-
   resect_head <- resect_head %||% resect
   resect_fins <- resect_fins %||% resect
 
@@ -1690,8 +1687,6 @@ geom_dag_arrow_arc <- function(
   inherit.aes = TRUE,
   ...
 ) {
-  rlang::check_installed("ggarrow", reason = "to use `geom_dag_arrow_arc()`.")
-
   unset <- match.arg(unset)
 
   resect_head <- resect_head %||% resect
@@ -1756,8 +1751,6 @@ geom_dag_arrows <- function(
   inherit.aes = TRUE,
   ...
 ) {
-  rlang::check_installed("ggarrow", reason = "to use `geom_dag_arrows()`.")
-
   # Bidirected edges default to wings on both ends
   bidirected_fins <- arrow_fins %||% ggarrow::arrow_head_wings()
 

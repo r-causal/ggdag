@@ -577,7 +577,6 @@ test_that("the ten-node fixture scene keeps Medication out of Weight's corridor"
 
 test_that("the smaller scenes match the pinned 7 x 5 placements", {
   skip_on_cran()
-  skip_if_not_installed("ggarrow")
   skip_if_not_installed("ragg")
   # Exact millimetre geometry carries the same platform exposure as the vdiffr
   # baselines: text metrics and the last ulp of the layout arithmetic both

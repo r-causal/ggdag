@@ -24,7 +24,6 @@
 
 test_that("automatic label placement matches the pinned 7 x 5 fixture", {
   skip_on_cran()
-  skip_if_not_installed("ggarrow")
   skip_if_not_installed("ragg")
   # The pinned placements are exact millimetre geometry, so they carry the same
   # platform exposure as the vdiffr baselines: text metrics and the last ulp of
@@ -96,7 +95,6 @@ skip_unless_perf <- function() {
     "GGDAG_RUN_PERF_TESTS is not set to 1"
   )
   skip_if_not_installed("bench")
-  skip_if_not_installed("ggarrow")
   skip_if_not_installed("ragg")
 }
 

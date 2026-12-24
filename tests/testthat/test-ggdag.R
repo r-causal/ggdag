@@ -11,8 +11,6 @@ test_that("ggdag() takes the geom_dag() formals its ... would otherwise swallow"
 })
 
 test_that("ggdag() forwards edge_engine to geom_dag()", {
-  skip_if_not_installed("ggarrow")
-
   dag <- dagify(y ~ x + z, x ~ z)
   control <- ggplot(tidy_dagitty(dag), aes_dag()) +
     geom_dag(edge_engine = "ggarrow")
@@ -28,8 +26,6 @@ test_that("ggdag() forwards edge_engine to geom_dag()", {
 })
 
 test_that("ggdag() forwards edge_engine for a DAG that carries coordinates", {
-  skip_if_not_installed("ggarrow")
-
   expect_true(uses_ggarrow_edges(ggdag(m_bias(), edge_engine = "ggarrow")))
 })
 

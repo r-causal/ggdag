@@ -296,7 +296,6 @@ test_that("ggdag_paths() draws its shadow edges beneath the paths it picks out",
 })
 
 test_that("ggdag_paths() draws its shadow edges first under every edge route", {
-  skip_if_not_installed("ggarrow")
   local_ggdag_option_state()
 
   offenders <- panels_shadowing_emphasis_by_route(
@@ -321,7 +320,6 @@ test_that("ggdag_paths_fan() draws its faded edges beneath the paths it picks ou
 })
 
 test_that("ggdag_paths_fan() draws its faded edges first under the ggarrow engine", {
-  skip_if_not_installed("ggarrow")
   local_ggdag_option_state()
   ggdag_options_set(edge_engine = "ggarrow")
 
@@ -339,7 +337,6 @@ test_that("ggdag_adjustment_set() draws its blocked edges beneath the open ones"
 })
 
 test_that("ggdag_adjustment_set() draws its blocked edges first under every edge route", {
-  skip_if_not_installed("ggarrow")
   local_ggdag_option_state()
 
   offenders <- panels_shadowing_emphasis_by_route(
@@ -357,7 +354,6 @@ test_that("ggdag_adjustment_set() draws its blocked edges first under every edge
 })
 
 test_that("ggdag_adjustment_set() adds its shadow edge layers before the emphasised ones", {
-  skip_if_not_installed("ggarrow")
   local_ggdag_option_state()
   ggdag_options_set(edge_engine = "ggarrow")
 
@@ -371,7 +367,6 @@ test_that("ggdag_adjustment_set() adds its shadow edge layers before the emphasi
 })
 
 test_that("a shadow run never covers an emphasised run it shares a channel with", {
-  skip_if_not_installed("ggarrow")
   skip_if_not_installed("ragg")
   local_ggdag_option_state()
   ggdag_options_set(edge_engine = "ggarrow", edge_route = "orthogonal")

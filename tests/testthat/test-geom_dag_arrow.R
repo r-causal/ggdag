@@ -1,6 +1,4 @@
 test_that("geom_dag_arrow() returns a valid ggplot layer", {
-  skip_if_not_installed("ggarrow")
-
   p <- test_dag |>
     ggplot(aes(x = x, y = y, xend = xend, yend = yend)) +
     geom_dag_arrow()
@@ -10,8 +8,6 @@ test_that("geom_dag_arrow() returns a valid ggplot layer", {
 })
 
 test_that("geom_dag_arrow_arc() returns a valid ggplot layer", {
-  skip_if_not_installed("ggarrow")
-
   p <- test_dag |>
     ggplot(aes(x = x, y = y, xend = xend, yend = yend)) +
     geom_dag_arrow_arc()
@@ -21,16 +17,12 @@ test_that("geom_dag_arrow_arc() returns a valid ggplot layer", {
 })
 
 test_that("geom_dag_arrows() returns a list of two layers", {
-  skip_if_not_installed("ggarrow")
-
   layers <- geom_dag_arrows()
   expect_type(layers, "list")
   expect_length(layers, 2)
 })
 
 test_that("geom_dag_arrows() produces a valid plot", {
-  skip_if_not_installed("ggarrow")
-
   p <- test_dag |>
     ggplot(aes(x = x, y = y, xend = xend, yend = yend)) +
     geom_dag_arrows() +
@@ -42,8 +34,6 @@ test_that("geom_dag_arrows() produces a valid plot", {
 })
 
 test_that("filter_direction() works with ggarrow geoms", {
-  skip_if_not_installed("ggarrow")
-
   p_directed <- test_dag |>
     ggplot(aes(x = x, y = y, xend = xend, yend = yend)) +
     geom_dag_arrow(data = filter_direction("->"))
@@ -57,8 +47,6 @@ test_that("filter_direction() works with ggarrow geoms", {
 })
 
 test_that("resection defaults respect ggdag.edge_cap option", {
-  skip_if_not_installed("ggarrow")
-
   withr::local_options(ggdag.edge_cap = 12)
 
   # with no resection set anywhere, both ends fall back to the option
@@ -75,8 +63,6 @@ test_that("resection defaults respect ggdag.edge_cap option", {
 })
 
 test_that("an explicit resect = 0 turns auto-resection off", {
-  skip_if_not_installed("ggarrow")
-
   withr::local_options(ggdag.edge_cap = 12)
 
   # 0 is a resection a user can ask for, not a marker for "nothing was set"
@@ -87,8 +73,6 @@ test_that("an explicit resect = 0 turns auto-resection off", {
 })
 
 test_that("resect = 0 and resect = 0L resect the same amount", {
-  skip_if_not_installed("ggarrow")
-
   dag <- dagify(y ~ x, coords = list(x = c(x = 0, y = 1), y = c(x = 0, y = 0)))
   base <- ggplot(dag, aes(x = x, y = y, xend = xend, yend = yend))
 
@@ -104,8 +88,6 @@ test_that("resect = 0 and resect = 0L resect the same amount", {
 })
 
 test_that("auto-resection fills only the ends the user left unset", {
-  skip_if_not_installed("ggarrow")
-
   withr::local_options(ggdag.edge_cap = 12)
 
   # the documented behaviour is per end: an end the user named keeps its
@@ -128,7 +110,6 @@ test_that("auto-resection fills only the ends the user left unset", {
 })
 
 test_that("arrows resect to the node layer whichever order they arrive in", {
-  skip_if_not_installed("ggarrow")
   withr::local_options(ggdag.edge_cap = 8)
 
   tidy_dag <- tidy_dagitty(dagify(y ~ x, z ~ x))
@@ -166,8 +147,6 @@ test_that("arrows resect to the node layer whichever order they arrive in", {
 })
 
 test_that("geom_dag_arrow() explicit zero resection snapshot", {
-  skip_if_not_installed("ggarrow")
-
   p <- test_dag |>
     ggplot(aes(x = x, y = y, xend = xend, yend = yend)) +
     geom_dag_arrow(resect = 0) +
@@ -179,8 +158,6 @@ test_that("geom_dag_arrow() explicit zero resection snapshot", {
 })
 
 test_that("custom arrow ornaments work", {
-  skip_if_not_installed("ggarrow")
-
   p <- test_dag |>
     ggplot(aes(x = x, y = y, xend = xend, yend = yend)) +
     geom_dag_arrow(arrow_head = ggarrow::arrow_head_line()) +
@@ -195,8 +172,6 @@ test_that("custom arrow ornaments work", {
 # -- geom_dag_arrow(): straight directed edges --------------------------------
 
 test_that("geom_dag_arrow() default snapshot", {
-  skip_if_not_installed("ggarrow")
-
   p <- test_dag |>
     ggplot(aes(x = x, y = y, xend = xend, yend = yend)) +
     geom_dag_arrow() +
@@ -208,8 +183,6 @@ test_that("geom_dag_arrow() default snapshot", {
 })
 
 test_that("geom_dag_arrow() with arrow_head_line snapshot", {
-  skip_if_not_installed("ggarrow")
-
   p <- test_dag |>
     ggplot(aes(x = x, y = y, xend = xend, yend = yend)) +
     geom_dag_arrow(arrow_head = ggarrow::arrow_head_line()) +
@@ -221,8 +194,6 @@ test_that("geom_dag_arrow() with arrow_head_line snapshot", {
 })
 
 test_that("geom_dag_arrow() with arrow_head_minimal snapshot", {
-  skip_if_not_installed("ggarrow")
-
   p <- test_dag |>
     ggplot(aes(x = x, y = y, xend = xend, yend = yend)) +
     geom_dag_arrow(arrow_head = ggarrow::arrow_head_minimal()) +
@@ -234,8 +205,6 @@ test_that("geom_dag_arrow() with arrow_head_minimal snapshot", {
 })
 
 test_that("geom_dag_arrow() with fins snapshot", {
-  skip_if_not_installed("ggarrow")
-
   p <- test_dag |>
     ggplot(aes(x = x, y = y, xend = xend, yend = yend)) +
     geom_dag_arrow(
@@ -250,8 +219,6 @@ test_that("geom_dag_arrow() with fins snapshot", {
 })
 
 test_that("geom_dag_arrow() with fins_line snapshot", {
-  skip_if_not_installed("ggarrow")
-
   p <- test_dag |>
     ggplot(aes(x = x, y = y, xend = xend, yend = yend)) +
     geom_dag_arrow(
@@ -266,8 +233,6 @@ test_that("geom_dag_arrow() with fins_line snapshot", {
 })
 
 test_that("geom_dag_arrow() with mid arrows snapshot", {
-  skip_if_not_installed("ggarrow")
-
   p <- test_dag |>
     ggplot(aes(x = x, y = y, xend = xend, yend = yend)) +
     geom_dag_arrow(
@@ -285,8 +250,6 @@ test_that("geom_dag_arrow() with mid arrows snapshot", {
 # -- Resection variations ----------------------------------------------------
 
 test_that("geom_dag_arrow() small resection snapshot", {
-  skip_if_not_installed("ggarrow")
-
   p <- test_dag |>
     ggplot(aes(x = x, y = y, xend = xend, yend = yend)) +
     geom_dag_arrow(resect = 4) +
@@ -298,8 +261,6 @@ test_that("geom_dag_arrow() small resection snapshot", {
 })
 
 test_that("geom_dag_arrow() large resection snapshot", {
-  skip_if_not_installed("ggarrow")
-
   p <- test_dag |>
     ggplot(aes(x = x, y = y, xend = xend, yend = yend)) +
     geom_dag_arrow(resect = 12) +
@@ -311,8 +272,6 @@ test_that("geom_dag_arrow() large resection snapshot", {
 })
 
 test_that("geom_dag_arrow() asymmetric resection snapshot", {
-  skip_if_not_installed("ggarrow")
-
   p <- test_dag |>
     ggplot(aes(x = x, y = y, xend = xend, yend = yend)) +
     geom_dag_arrow(resect_head = 4, resect_fins = 12) +
@@ -324,8 +283,6 @@ test_that("geom_dag_arrow() asymmetric resection snapshot", {
 })
 
 test_that("geom_dag_arrow() with edge_cap option snapshot", {
-  skip_if_not_installed("ggarrow")
-
   withr::local_options(ggdag.edge_cap = 14)
 
   p <- test_dag |>
@@ -341,8 +298,6 @@ test_that("geom_dag_arrow() with edge_cap option snapshot", {
 # -- Linewidth variations ----------------------------------------------------
 
 test_that("geom_dag_arrow() thin linewidth snapshot", {
-  skip_if_not_installed("ggarrow")
-
   p <- test_dag |>
     ggplot(aes(x = x, y = y, xend = xend, yend = yend)) +
     geom_dag_arrow(linewidth = 0.3) +
@@ -354,8 +309,6 @@ test_that("geom_dag_arrow() thin linewidth snapshot", {
 })
 
 test_that("geom_dag_arrow() thick linewidth snapshot", {
-  skip_if_not_installed("ggarrow")
-
   p <- test_dag |>
     ggplot(aes(x = x, y = y, xend = xend, yend = yend)) +
     geom_dag_arrow(linewidth = 2) +
@@ -369,8 +322,6 @@ test_that("geom_dag_arrow() thick linewidth snapshot", {
 # -- Styling: colour, alpha, linetype ----------------------------------------
 
 test_that("geom_dag_arrow() custom colour snapshot", {
-  skip_if_not_installed("ggarrow")
-
   p <- test_dag |>
     ggplot(aes(x = x, y = y, xend = xend, yend = yend)) +
     geom_dag_arrow(colour = "steelblue") +
@@ -382,8 +333,6 @@ test_that("geom_dag_arrow() custom colour snapshot", {
 })
 
 test_that("geom_dag_arrow() with alpha snapshot", {
-  skip_if_not_installed("ggarrow")
-
   p <- test_dag |>
     ggplot(aes(x = x, y = y, xend = xend, yend = yend)) +
     geom_dag_arrow(alpha = 0.3) +
@@ -395,8 +344,6 @@ test_that("geom_dag_arrow() with alpha snapshot", {
 })
 
 test_that("geom_dag_arrow() dashed linetype snapshot", {
-  skip_if_not_installed("ggarrow")
-
   p <- test_dag |>
     ggplot(aes(x = x, y = y, xend = xend, yend = yend)) +
     geom_dag_arrow(linetype = "dashed") +
@@ -408,8 +355,6 @@ test_that("geom_dag_arrow() dashed linetype snapshot", {
 })
 
 test_that("geom_dag_arrow() stroke_colour snapshot", {
-  skip_if_not_installed("ggarrow")
-
   p <- test_dag |>
     ggplot(aes(x = x, y = y, xend = xend, yend = yend)) +
     geom_dag_arrow(
@@ -427,8 +372,6 @@ test_that("geom_dag_arrow() stroke_colour snapshot", {
 # -- geom_dag_arrow_arc(): curved edges ---------------------------------------
 
 test_that("geom_dag_arrow_arc() default snapshot", {
-  skip_if_not_installed("ggarrow")
-
   p <- test_dag |>
     ggplot(aes(x = x, y = y, xend = xend, yend = yend)) +
     geom_dag_arrow_arc(
@@ -443,8 +386,6 @@ test_that("geom_dag_arrow_arc() default snapshot", {
 })
 
 test_that("geom_dag_arrow_arc() directed edges default single-headed", {
-  skip_if_not_installed("ggarrow")
-
   p <- test_dag |>
     ggplot(aes(x = x, y = y, xend = xend, yend = yend)) +
     geom_dag_arrow_arc(data = filter_direction("->")) +
@@ -456,8 +397,6 @@ test_that("geom_dag_arrow_arc() directed edges default single-headed", {
 })
 
 test_that("geom_dag_arrow_arc() all edges default single-headed", {
-  skip_if_not_installed("ggarrow")
-
   dag <- dagify(y ~ x + z, x ~ z)
   p <- dag |>
     ggplot(aes(x = x, y = y, xend = xend, yend = yend)) +
@@ -470,8 +409,6 @@ test_that("geom_dag_arrow_arc() all edges default single-headed", {
 })
 
 test_that("geom_dag_arrow_arc() high curvature snapshot", {
-  skip_if_not_installed("ggarrow")
-
   p <- test_dag |>
     ggplot(aes(x = x, y = y, xend = xend, yend = yend)) +
     geom_dag_arrow_arc(
@@ -487,8 +424,6 @@ test_that("geom_dag_arrow_arc() high curvature snapshot", {
 })
 
 test_that("geom_dag_arrow_arc() negative curvature snapshot", {
-  skip_if_not_installed("ggarrow")
-
   p <- test_dag |>
     ggplot(aes(x = x, y = y, xend = xend, yend = yend)) +
     geom_dag_arrow_arc(
@@ -506,8 +441,6 @@ test_that("geom_dag_arrow_arc() negative curvature snapshot", {
 # -- per-edge curvature --------------------------------------------------------
 
 test_that("edge_curvature absent uses scalar curvature param", {
-  skip_if_not_installed("ggarrow")
-
   p <- test_dag |>
     ggplot(aes(x = x, y = y, xend = xend, yend = yend)) +
     geom_dag_arrow_arc(
@@ -524,8 +457,6 @@ test_that("edge_curvature absent uses scalar curvature param", {
 })
 
 test_that("edge_curvature column gives each edge its own curvature", {
-  skip_if_not_installed("ggarrow")
-
   # Time-ordered DAG where edges that skip time points need curvature
   # to route around intermediate nodes (c->m skips x, x->y skips m)
   time_dag <- dagify(
@@ -559,8 +490,6 @@ test_that("edge_curvature column gives each edge its own curvature", {
 })
 
 test_that("an unset edge_curvature is drawn as a chord beside a mapped value", {
-  skip_if_not_installed("ggarrow")
-
   add_partial_curvature <- function(x) {
     x <- dplyr::filter(x, !is.na(.data$xend))
     x$edge_curvature <- NA_real_
@@ -596,8 +525,6 @@ test_that("an unset edge_curvature is drawn as a chord beside a mapped value", {
 })
 
 test_that("all-NA edge_curvature is equivalent to no column", {
-  skip_if_not_installed("ggarrow")
-
   add_all_na <- function(x) {
     x <- dplyr::filter(x, !is.na(.data$xend))
     x$edge_curvature <- NA_real_
@@ -622,8 +549,6 @@ test_that("all-NA edge_curvature is equivalent to no column", {
 })
 
 test_that("uniform edge_curvature matches scalar curvature", {
-  skip_if_not_installed("ggarrow")
-
   add_uniform_curvature <- function(x) {
     x <- dplyr::filter(x, !is.na(.data$xend))
     x$edge_curvature <- 0.8
@@ -647,8 +572,6 @@ test_that("uniform edge_curvature matches scalar curvature", {
 # -- link_arc routes directed edges through geom_dag_arrow_arc() ---------------
 
 test_that("geom_dag_ggarrow_edges link_arc uses geom_dag_arrow_arc for directed", {
-  skip_if_not_installed("ggarrow")
-
   layers <- geom_dag_ggarrow_edges(
     edge_type = "link_arc",
     sizes = c(cap = 8, edge = 0.6, arrow = 5),
@@ -663,8 +586,6 @@ test_that("geom_dag_ggarrow_edges link_arc uses geom_dag_arrow_arc for directed"
 })
 
 test_that("geom_dag_arrow_arc() with line ornaments snapshot", {
-  skip_if_not_installed("ggarrow")
-
   p <- test_dag |>
     ggplot(aes(x = x, y = y, xend = xend, yend = yend)) +
     geom_dag_arrow_arc(
@@ -680,8 +601,6 @@ test_that("geom_dag_arrow_arc() with line ornaments snapshot", {
 })
 
 test_that("geom_dag_arrow_arc() head only (one-directional arc) snapshot", {
-  skip_if_not_installed("ggarrow")
-
   p <- test_dag |>
     ggplot(aes(x = x, y = y, xend = xend, yend = yend)) +
     geom_dag_arrow_arc(
@@ -696,8 +615,6 @@ test_that("geom_dag_arrow_arc() head only (one-directional arc) snapshot", {
 })
 
 test_that("geom_dag_arrow_arc() thick linewidth snapshot", {
-  skip_if_not_installed("ggarrow")
-
   p <- test_dag |>
     ggplot(aes(x = x, y = y, xend = xend, yend = yend)) +
     geom_dag_arrow_arc(
@@ -715,8 +632,6 @@ test_that("geom_dag_arrow_arc() thick linewidth snapshot", {
 # -- geom_dag_arrows(): combined dispatcher -----------------------------------
 
 test_that("geom_dag_arrows() default snapshot", {
-  skip_if_not_installed("ggarrow")
-
   p <- test_dag |>
     ggplot(aes(x = x, y = y, xend = xend, yend = yend)) +
     geom_dag_arrows() +
@@ -728,8 +643,6 @@ test_that("geom_dag_arrows() default snapshot", {
 })
 
 test_that("geom_dag_arrows() with custom curvature snapshot", {
-  skip_if_not_installed("ggarrow")
-
   p <- test_dag |>
     ggplot(aes(x = x, y = y, xend = xend, yend = yend)) +
     geom_dag_arrows(curvature = 0.6) +
@@ -741,8 +654,6 @@ test_that("geom_dag_arrows() with custom curvature snapshot", {
 })
 
 test_that("geom_dag_arrows() with line ornaments snapshot", {
-  skip_if_not_installed("ggarrow")
-
   p <- test_dag |>
     ggplot(aes(x = x, y = y, xend = xend, yend = yend)) +
     geom_dag_arrows(arrow_head = ggarrow::arrow_head_line()) +
@@ -756,8 +667,6 @@ test_that("geom_dag_arrows() with line ornaments snapshot", {
 # -- Arrow length variations --------------------------------------------------
 
 test_that("geom_dag_arrow() large length snapshot", {
-  skip_if_not_installed("ggarrow")
-
   p <- test_dag |>
     ggplot(aes(x = x, y = y, xend = xend, yend = yend)) +
     geom_dag_arrow(length = 8) +
@@ -769,8 +678,6 @@ test_that("geom_dag_arrow() large length snapshot", {
 })
 
 test_that("geom_dag_arrow() small length snapshot", {
-  skip_if_not_installed("ggarrow")
-
   p <- test_dag |>
     ggplot(aes(x = x, y = y, xend = xend, yend = yend)) +
     geom_dag_arrow(length = 2) +
@@ -782,8 +689,6 @@ test_that("geom_dag_arrow() small length snapshot", {
 })
 
 test_that("geom_dag_arrow() absolute length_head via unit snapshot", {
-  skip_if_not_installed("ggarrow")
-
   p <- test_dag |>
     ggplot(aes(x = x, y = y, xend = xend, yend = yend)) +
     geom_dag_arrow(length_head = grid::unit(10, "mm")) +
@@ -797,8 +702,6 @@ test_that("geom_dag_arrow() absolute length_head via unit snapshot", {
 # -- justify parameter -------------------------------------------------------
 
 test_that("geom_dag_arrow() justify=1 snapshot", {
-  skip_if_not_installed("ggarrow")
-
   p <- test_dag |>
     ggplot(aes(x = x, y = y, xend = xend, yend = yend)) +
     geom_dag_arrow(justify = 1) +
@@ -812,8 +715,6 @@ test_that("geom_dag_arrow() justify=1 snapshot", {
 # -- Combined with other ggdag layers ----------------------------------------
 
 test_that("geom_dag_arrow() with stylized nodes snapshot", {
-  skip_if_not_installed("ggarrow")
-
   p <- test_dag |>
     ggplot(aes(x = x, y = y, xend = xend, yend = yend)) +
     geom_dag_arrow() +
@@ -825,8 +726,6 @@ test_that("geom_dag_arrow() with stylized nodes snapshot", {
 })
 
 test_that("geom_dag_arrows() with geom_dag_point snapshot", {
-  skip_if_not_installed("ggarrow")
-
   p <- test_dag |>
     ggplot(aes(x = x, y = y, xend = xend, yend = yend)) +
     geom_dag_arrows() +
@@ -839,7 +738,6 @@ test_that("geom_dag_arrows() with geom_dag_point snapshot", {
 # -- Different DAG structures -------------------------------------------------
 
 test_that("geom_dag_arrow() simple chain snapshot", {
-  skip_if_not_installed("ggarrow")
   withr::local_seed(1234)
 
   p <- dagify(y ~ x, x ~ z) |>
@@ -853,7 +751,6 @@ test_that("geom_dag_arrow() simple chain snapshot", {
 })
 
 test_that("geom_dag_arrow() fork structure snapshot", {
-  skip_if_not_installed("ggarrow")
   withr::local_seed(1234)
 
   p <- dagify(y ~ x, z ~ x) |>
@@ -867,7 +764,6 @@ test_that("geom_dag_arrow() fork structure snapshot", {
 })
 
 test_that("geom_dag_arrow() collider structure snapshot", {
-  skip_if_not_installed("ggarrow")
   withr::local_seed(1234)
 
   p <- dagify(m ~ x + y) |>
@@ -881,7 +777,6 @@ test_that("geom_dag_arrow() collider structure snapshot", {
 })
 
 test_that("geom_dag_arrows() with multiple bidirected edges snapshot", {
-  skip_if_not_installed("ggarrow")
   withr::local_seed(1234)
 
   p <- dagify(
@@ -901,8 +796,6 @@ test_that("geom_dag_arrows() with multiple bidirected edges snapshot", {
 # -- Wing parameter variations -----------------------------------------------
 
 test_that("geom_dag_arrow() wide wings snapshot", {
-  skip_if_not_installed("ggarrow")
-
   p <- test_dag |>
     ggplot(aes(x = x, y = y, xend = xend, yend = yend)) +
     geom_dag_arrow(arrow_head = ggarrow::arrow_head_wings(offset = 40)) +
@@ -914,8 +807,6 @@ test_that("geom_dag_arrow() wide wings snapshot", {
 })
 
 test_that("geom_dag_arrow() narrow wings snapshot", {
-  skip_if_not_installed("ggarrow")
-
   p <- test_dag |>
     ggplot(aes(x = x, y = y, xend = xend, yend = yend)) +
     geom_dag_arrow(arrow_head = ggarrow::arrow_head_wings(offset = 10)) +
@@ -929,8 +820,6 @@ test_that("geom_dag_arrow() narrow wings snapshot", {
 # -- Node-size-aware resection ------------------------------------------------
 
 test_that("dag_arrow_layer discovers node size from geom_dag_point()", {
-  skip_if_not_installed("ggarrow")
-
   # geom_dag_point() added BEFORE the arrow layer — resection should adapt
   p <- test_dag |>
     ggplot(aes(x = x, y = y, xend = xend, yend = yend)) +
@@ -943,8 +832,6 @@ test_that("dag_arrow_layer discovers node size from geom_dag_point()", {
 })
 
 test_that("dag_arrow_layer discovers node size from geom_dag_node()", {
-  skip_if_not_installed("ggarrow")
-
   p <- test_dag |>
     ggplot(aes(x = x, y = y, xend = xend, yend = yend)) +
     geom_dag_node(size = 24) +
@@ -956,8 +843,6 @@ test_that("dag_arrow_layer discovers node size from geom_dag_node()", {
 })
 
 test_that("dag_arrow_layer falls back to edge_cap when no node layer", {
-  skip_if_not_installed("ggarrow")
-
   # No node layer added before the arrow — should use edge_cap fallback
   p <- test_dag |>
     ggplot(aes(x = x, y = y, xend = xend, yend = yend)) +
@@ -968,8 +853,6 @@ test_that("dag_arrow_layer falls back to edge_cap when no node layer", {
 })
 
 test_that("dag_arrow_layer respects user-set resect over discovery", {
-  skip_if_not_installed("ggarrow")
-
   # User explicitly sets resect — should NOT be overridden by discovery
 
   p <- test_dag |>
@@ -985,8 +868,6 @@ test_that("dag_arrow_layer respects user-set resect over discovery", {
 # -- Variable-width arrows (linewidth_head / linewidth_fins) ------------------
 
 test_that("geom_dag_arrow() tapered linewidth snapshot", {
-  skip_if_not_installed("ggarrow")
-
   p <- test_dag |>
     ggplot(aes(x = x, y = y, xend = xend, yend = yend)) +
     geom_dag_arrow(
@@ -1003,8 +884,6 @@ test_that("geom_dag_arrow() tapered linewidth snapshot", {
 # -- Stroke styling -----------------------------------------------------------
 
 test_that("geom_dag_arrow() thick stroke snapshot", {
-  skip_if_not_installed("ggarrow")
-
   p <- test_dag |>
     ggplot(aes(x = x, y = y, xend = xend, yend = yend)) +
     geom_dag_arrow(
@@ -1023,8 +902,6 @@ test_that("geom_dag_arrow() thick stroke snapshot", {
 # -- Three-part arrows (head + mid + fins) ------------------------------------
 
 test_that("geom_dag_arrow() head and fins snapshot", {
-  skip_if_not_installed("ggarrow")
-
   p <- test_dag |>
     ggplot(aes(x = x, y = y, xend = xend, yend = yend)) +
     geom_dag_arrow(
@@ -1039,8 +916,6 @@ test_that("geom_dag_arrow() head and fins snapshot", {
 })
 
 test_that("geom_dag_arrow() three-part arrows snapshot", {
-  skip_if_not_installed("ggarrow")
-
   p <- test_dag |>
     ggplot(aes(x = x, y = y, xend = xend, yend = yend)) +
     geom_dag_arrow(
@@ -1058,8 +933,6 @@ test_that("geom_dag_arrow() three-part arrows snapshot", {
 # -- mid_place variations -----------------------------------------------------
 
 test_that("geom_dag_arrow() mid_place near start snapshot", {
-  skip_if_not_installed("ggarrow")
-
   p <- test_dag |>
     ggplot(aes(x = x, y = y, xend = xend, yend = yend)) +
     geom_dag_arrow(
@@ -1075,8 +948,6 @@ test_that("geom_dag_arrow() mid_place near start snapshot", {
 })
 
 test_that("geom_dag_arrow() mid_place near end snapshot", {
-  skip_if_not_installed("ggarrow")
-
   p <- test_dag |>
     ggplot(aes(x = x, y = y, xend = xend, yend = yend)) +
     geom_dag_arrow(
@@ -1094,8 +965,6 @@ test_that("geom_dag_arrow() mid_place near end snapshot", {
 # -- force_arrow --------------------------------------------------------------
 
 test_that("geom_dag_arrow() force_arrow snapshot", {
-  skip_if_not_installed("ggarrow")
-
   p <- test_dag |>
     ggplot(aes(x = x, y = y, xend = xend, yend = yend)) +
     geom_dag_arrow(
@@ -1113,8 +982,6 @@ test_that("geom_dag_arrow() force_arrow snapshot", {
 # -- Cup ornaments ------------------------------------------------------------
 
 test_that("geom_dag_arrow() cup head ornament snapshot", {
-  skip_if_not_installed("ggarrow")
-
   p <- test_dag |>
     ggplot(aes(x = x, y = y, xend = xend, yend = yend)) +
     geom_dag_arrow(arrow_head = ggarrow::arrow_cup()) +
@@ -1126,8 +993,6 @@ test_that("geom_dag_arrow() cup head ornament snapshot", {
 })
 
 test_that("geom_dag_arrow() cup fins snapshot", {
-  skip_if_not_installed("ggarrow")
-
   p <- test_dag |>
     ggplot(aes(x = x, y = y, xend = xend, yend = yend)) +
     geom_dag_arrow(
@@ -1142,8 +1007,6 @@ test_that("geom_dag_arrow() cup fins snapshot", {
 })
 
 test_that("geom_dag_arrow() cup butt lineend snapshot", {
-  skip_if_not_installed("ggarrow")
-
   p <- test_dag |>
     ggplot(aes(x = x, y = y, xend = xend, yend = yend)) +
     geom_dag_arrow(arrow_head = ggarrow::arrow_cup(lineend = "butt")) +
@@ -1155,8 +1018,6 @@ test_that("geom_dag_arrow() cup butt lineend snapshot", {
 })
 
 test_that("geom_dag_arrow() cup with narrow angle snapshot", {
-  skip_if_not_installed("ggarrow")
-
   p <- test_dag |>
     ggplot(aes(x = x, y = y, xend = xend, yend = yend)) +
     geom_dag_arrow(arrow_head = ggarrow::arrow_cup(angle = 90)) +
@@ -1168,8 +1029,6 @@ test_that("geom_dag_arrow() cup with narrow angle snapshot", {
 })
 
 test_that("geom_dag_arrow() cup with wide angle snapshot", {
-  skip_if_not_installed("ggarrow")
-
   p <- test_dag |>
     ggplot(aes(x = x, y = y, xend = xend, yend = yend)) +
     geom_dag_arrow(arrow_head = ggarrow::arrow_cup(angle = 270)) +
@@ -1181,8 +1040,6 @@ test_that("geom_dag_arrow() cup with wide angle snapshot", {
 })
 
 test_that("geom_dag_arrow() cup head and fins snapshot", {
-  skip_if_not_installed("ggarrow")
-
   p <- test_dag |>
     ggplot(aes(x = x, y = y, xend = xend, yend = yend)) +
     geom_dag_arrow(
@@ -1197,8 +1054,6 @@ test_that("geom_dag_arrow() cup head and fins snapshot", {
 })
 
 test_that("geom_dag_arrow() cup with thick linewidth snapshot", {
-  skip_if_not_installed("ggarrow")
-
   p <- test_dag |>
     ggplot(aes(x = x, y = y, xend = xend, yend = yend)) +
     geom_dag_arrow(
@@ -1213,8 +1068,6 @@ test_that("geom_dag_arrow() cup with thick linewidth snapshot", {
 })
 
 test_that("geom_dag_arrow() cup with no head arrow snapshot", {
-  skip_if_not_installed("ggarrow")
-
   p <- test_dag |>
     ggplot(aes(x = x, y = y, xend = xend, yend = yend)) +
     geom_dag_arrow(
@@ -1229,8 +1082,6 @@ test_that("geom_dag_arrow() cup with no head arrow snapshot", {
 })
 
 test_that("geom_dag_arrow_arc() cup with angle snapshot", {
-  skip_if_not_installed("ggarrow")
-
   p <- test_dag |>
     ggplot(aes(x = x, y = y, xend = xend, yend = yend)) +
     geom_dag_arrow_arc(
@@ -1248,8 +1099,6 @@ test_that("geom_dag_arrow_arc() cup with angle snapshot", {
 # -- Feather fins variations --------------------------------------------------
 
 test_that("geom_dag_arrow() feather fins indent snapshot", {
-  skip_if_not_installed("ggarrow")
-
   p <- test_dag |>
     ggplot(aes(x = x, y = y, xend = xend, yend = yend)) +
     geom_dag_arrow(
@@ -1265,8 +1114,6 @@ test_that("geom_dag_arrow() feather fins indent snapshot", {
 # -- Halfwing and halfline heads ----------------------------------------------
 
 test_that("geom_dag_arrow() halfwing head snapshot", {
-  skip_if_not_installed("ggarrow")
-
   p <- test_dag |>
     ggplot(aes(x = x, y = y, xend = xend, yend = yend)) +
     geom_dag_arrow(arrow_head = ggarrow::arrow_head_halfwing()) +
@@ -1278,8 +1125,6 @@ test_that("geom_dag_arrow() halfwing head snapshot", {
 })
 
 test_that("geom_dag_arrow() halfline head snapshot", {
-  skip_if_not_installed("ggarrow")
-
   p <- test_dag |>
     ggplot(aes(x = x, y = y, xend = xend, yend = yend)) +
     geom_dag_arrow(arrow_head = ggarrow::arrow_head_halfline()) +
@@ -1293,8 +1138,6 @@ test_that("geom_dag_arrow() halfline head snapshot", {
 # -- Line head with lineend variations ----------------------------------------
 
 test_that("geom_dag_arrow() line head round lineend snapshot", {
-  skip_if_not_installed("ggarrow")
-
   p <- test_dag |>
     ggplot(aes(x = x, y = y, xend = xend, yend = yend)) +
     geom_dag_arrow(
@@ -1311,8 +1154,6 @@ test_that("geom_dag_arrow() line head round lineend snapshot", {
 # -- Minimal head with angle variation ----------------------------------------
 
 test_that("geom_dag_arrow() minimal head wide angle snapshot", {
-  skip_if_not_installed("ggarrow")
-
   p <- test_dag |>
     ggplot(aes(x = x, y = y, xend = xend, yend = yend)) +
     geom_dag_arrow(arrow_head = ggarrow::arrow_head_minimal(angle = 60)) +
@@ -1326,8 +1167,6 @@ test_that("geom_dag_arrow() minimal head wide angle snapshot", {
 # -- Fins minimal ornament ----------------------------------------------------
 
 test_that("geom_dag_arrow() minimal fins snapshot", {
-  skip_if_not_installed("ggarrow")
-
   p <- test_dag |>
     ggplot(aes(x = x, y = y, xend = xend, yend = yend)) +
     geom_dag_arrow(
@@ -1343,8 +1182,6 @@ test_that("geom_dag_arrow() minimal fins snapshot", {
 # -- Arc with stroke styling --------------------------------------------------
 
 test_that("geom_dag_arrow_arc() stroke styling snapshot", {
-  skip_if_not_installed("ggarrow")
-
   p <- test_dag |>
     ggplot(aes(x = x, y = y, xend = xend, yend = yend)) +
     geom_dag_arrow_arc(
@@ -1365,8 +1202,6 @@ test_that("geom_dag_arrow_arc() stroke styling snapshot", {
 # -- Arc ornament variations --------------------------------------------------
 
 test_that("geom_dag_arrow_arc() cup ornaments snapshot", {
-  skip_if_not_installed("ggarrow")
-
   p <- test_dag |>
     ggplot(aes(x = x, y = y, xend = xend, yend = yend)) +
     geom_dag_arrow_arc(
@@ -1382,8 +1217,6 @@ test_that("geom_dag_arrow_arc() cup ornaments snapshot", {
 })
 
 test_that("geom_dag_arrow_arc() minimal ornaments snapshot", {
-  skip_if_not_installed("ggarrow")
-
   p <- test_dag |>
     ggplot(aes(x = x, y = y, xend = xend, yend = yend)) +
     geom_dag_arrow_arc(
@@ -1401,8 +1234,6 @@ test_that("geom_dag_arrow_arc() minimal ornaments snapshot", {
 # -- Arc node-size discovery --------------------------------------------------
 
 test_that("dag_arrow_layer discovers node size for arc layers", {
-  skip_if_not_installed("ggarrow")
-
   p <- test_dag |>
     ggplot(aes(x = x, y = y, xend = xend, yend = yend)) +
     geom_dag_point(size = 22) +
@@ -1419,8 +1250,6 @@ test_that("dag_arrow_layer discovers node size for arc layers", {
 # -- Combined dispatcher with node-size discovery -----------------------------
 
 test_that("geom_dag_arrows() with large nodes snapshot", {
-  skip_if_not_installed("ggarrow")
-
   p <- test_dag |>
     ggplot(aes(x = x, y = y, xend = xend, yend = yend)) +
     geom_dag_node(size = 22) +
@@ -1434,8 +1263,6 @@ test_that("geom_dag_arrows() with large nodes snapshot", {
 # -- Custom ornament matrix ---------------------------------------------------
 
 test_that("geom_dag_arrow() custom matrix ornament snapshot", {
-  skip_if_not_installed("ggarrow")
-
   diamond <- cbind(
     x = c(1, 0.5, 0, 0.5),
     y = c(0, 0.25, 0, -0.25)
@@ -1455,8 +1282,6 @@ test_that("geom_dag_arrow() custom matrix ornament snapshot", {
 # -- No ornaments (plain segments) --------------------------------------------
 
 test_that("geom_dag_arrow() no ornaments snapshot", {
-  skip_if_not_installed("ggarrow")
-
   p <- test_dag |>
     ggplot(aes(x = x, y = y, xend = xend, yend = yend)) +
     geom_dag_arrow(arrow_head = NULL, arrow_fins = NULL) +
@@ -1470,8 +1295,6 @@ test_that("geom_dag_arrow() no ornaments snapshot", {
 # -- Wings inset variation ----------------------------------------------------
 
 test_that("geom_dag_arrow() wings with inset snapshot", {
-  skip_if_not_installed("ggarrow")
-
   p <- test_dag |>
     ggplot(aes(x = x, y = y, xend = xend, yend = yend)) +
     geom_dag_arrow(
@@ -1487,8 +1310,6 @@ test_that("geom_dag_arrow() wings with inset snapshot", {
 # -- Arc with different ncp ---------------------------------------------------
 
 test_that("geom_dag_arrow_arc() high ncp snapshot", {
-  skip_if_not_installed("ggarrow")
-
   p <- test_dag |>
     ggplot(aes(x = x, y = y, xend = xend, yend = yend)) +
     geom_dag_arrow_arc(
@@ -1506,8 +1327,6 @@ test_that("geom_dag_arrow_arc() high ncp snapshot", {
 # -- Arc with different angle -------------------------------------------------
 
 test_that("geom_dag_arrow_arc() skewed angle snapshot", {
-  skip_if_not_installed("ggarrow")
-
   p <- test_dag |>
     ggplot(aes(x = x, y = y, xend = xend, yend = yend)) +
     geom_dag_arrow_arc(
@@ -1533,8 +1352,6 @@ test_that("geom_dag() with edge_engine='ggraph' returns ggraph edge layers (defa
 })
 
 test_that("geom_dag() with edge_engine='ggarrow' returns ggarrow edge layers", {
-  skip_if_not_installed("ggarrow")
-
   dag <- dagify(y ~ x + z, x ~ z)
   p <- ggplot(dag, aes_dag()) + geom_dag(edge_engine = "ggarrow")
   layer_classes <- vapply(p$layers, function(l) class(l$geom)[1], character(1))
@@ -1544,8 +1361,6 @@ test_that("geom_dag() with edge_engine='ggarrow' returns ggarrow edge layers", {
 })
 
 test_that("geom_dag() with edge_engine='ggarrow' and edge_type='link' uses straight arrows", {
-  skip_if_not_installed("ggarrow")
-
   dag <- dagify(y ~ x + z, x ~ z)
   p <- ggplot(dag, aes_dag()) +
     geom_dag(edge_engine = "ggarrow", edge_type = "link")
@@ -1556,8 +1371,6 @@ test_that("geom_dag() with edge_engine='ggarrow' and edge_type='link' uses strai
 })
 
 test_that("geom_dag() with edge_engine='ggarrow' and edge_type='arc' uses curved arrows", {
-  skip_if_not_installed("ggarrow")
-
   dag <- dagify(y ~ x + z, x ~ z)
   p <- ggplot(dag, aes_dag()) +
     geom_dag(edge_engine = "ggarrow", edge_type = "arc")
@@ -1566,8 +1379,6 @@ test_that("geom_dag() with edge_engine='ggarrow' and edge_type='arc' uses curved
 })
 
 test_that("geom_dag() picks up global edge_engine option", {
-  skip_if_not_installed("ggarrow")
-
   dag <- dagify(y ~ x + z, x ~ z)
   withr::local_options(ggdag.edge_engine = "ggarrow")
   p <- ggplot(dag, aes_dag()) + geom_dag()
@@ -1576,16 +1387,12 @@ test_that("geom_dag() picks up global edge_engine option", {
 })
 
 test_that("geom_dag() with edge_engine='ggarrow' renders without error", {
-  skip_if_not_installed("ggarrow")
-
   dag <- dagify(y ~ x + z, x ~ z)
   p <- ggplot(dag, aes_dag()) + geom_dag(edge_engine = "ggarrow") + theme_dag()
   expect_doppelganger("geom_dag ggarrow engine link_arc", p)
 })
 
 test_that("geom_dag() with edge_engine='ggarrow' and edge_type='link' renders", {
-  skip_if_not_installed("ggarrow")
-
   dag <- dagify(y ~ x + z, x ~ z)
   p <- ggplot(dag, aes_dag()) +
     geom_dag(edge_engine = "ggarrow", edge_type = "link") +
@@ -1594,8 +1401,6 @@ test_that("geom_dag() with edge_engine='ggarrow' and edge_type='link' renders", 
 })
 
 test_that("geom_dag() with edge_engine='ggarrow' and edge_type='arc' renders", {
-  skip_if_not_installed("ggarrow")
-
   dag <- dagify(y ~ x + z, x ~ z)
   p <- ggplot(dag, aes_dag()) +
     geom_dag(edge_engine = "ggarrow", edge_type = "arc") +
@@ -1604,8 +1409,6 @@ test_that("geom_dag() with edge_engine='ggarrow' and edge_type='arc' renders", {
 })
 
 test_that("geom_dag() with edge_engine='ggarrow' respects arrow_head option", {
-  skip_if_not_installed("ggarrow")
-
   dag <- dagify(y ~ x + z, x ~ z)
   withr::local_options(ggdag.arrow_head = ggarrow::arrow_head_line())
   p <- ggplot(dag, aes_dag()) + geom_dag(edge_engine = "ggarrow") + theme_dag()
@@ -1613,8 +1416,6 @@ test_that("geom_dag() with edge_engine='ggarrow' respects arrow_head option", {
 })
 
 test_that("geom_dag() with edge_engine='ggarrow' respects curvature option", {
-  skip_if_not_installed("ggarrow")
-
   dag <- dagify(y ~ x + z, x ~ ~z)
   withr::local_options(ggdag.curvature = 0.8)
   p <- ggplot(dag, aes_dag()) + geom_dag(edge_engine = "ggarrow") + theme_dag()
@@ -1624,8 +1425,6 @@ test_that("geom_dag() with edge_engine='ggarrow' respects curvature option", {
 # -- Comprehensive ggarrow visual tests ------------------------------------------
 
 test_that("geom_dag() ggarrow renders complex DAG with bidirected edges", {
-  skip_if_not_installed("ggarrow")
-
   # test_dag has bidirected w1 ~~ w2 — exercises the link_arc split
 
   p <- ggplot(test_dag, aes_dag()) +
@@ -1635,8 +1434,6 @@ test_that("geom_dag() ggarrow renders complex DAG with bidirected edges", {
 })
 
 test_that("geom_dag() ggarrow link_arc with only bidirected edges", {
-  skip_if_not_installed("ggarrow")
-
   dag <- dagify(x ~ ~y, y ~ ~z)
   p <- ggplot(dag, aes_dag()) +
     geom_dag(edge_engine = "ggarrow") +
@@ -1645,8 +1442,6 @@ test_that("geom_dag() ggarrow link_arc with only bidirected edges", {
 })
 
 test_that("geom_dag() ggarrow link type with bidirected edges", {
-  skip_if_not_installed("ggarrow")
-
   # link type should still only produce straight arrows; bidirected get no
 
   # special curved treatment (same as ggraph link)
@@ -1658,8 +1453,6 @@ test_that("geom_dag() ggarrow link type with bidirected edges", {
 })
 
 test_that("geom_dag() ggarrow arc type with bidirected edges", {
-  skip_if_not_installed("ggarrow")
-
   dag <- dagify(y ~ x + z, x ~ ~z)
   p <- ggplot(dag, aes_dag()) +
     geom_dag(edge_engine = "ggarrow", edge_type = "arc") +
@@ -1668,8 +1461,6 @@ test_that("geom_dag() ggarrow arc type with bidirected edges", {
 })
 
 test_that("geom_dag() ggarrow diagonal type renders", {
-  skip_if_not_installed("ggarrow")
-
   dag <- dagify(y ~ x + z, x ~ z)
   p <- ggplot(dag, aes_dag()) +
     geom_dag(edge_engine = "ggarrow", edge_type = "diagonal") +
@@ -1678,8 +1469,6 @@ test_that("geom_dag() ggarrow diagonal type renders", {
 })
 
 test_that("geom_dag() ggarrow diagonal type with bidirected edges", {
-  skip_if_not_installed("ggarrow")
-
   dag <- dagify(y ~ x + z, x ~ ~z)
   p <- ggplot(dag, aes_dag()) +
     geom_dag(edge_engine = "ggarrow", edge_type = "diagonal") +
@@ -1688,8 +1477,6 @@ test_that("geom_dag() ggarrow diagonal type with bidirected edges", {
 })
 
 test_that("geom_dag() ggarrow with use_stylized nodes", {
-  skip_if_not_installed("ggarrow")
-
   dag <- dagify(y ~ x + z, x ~ z)
   p <- ggplot(dag, aes_dag()) +
     geom_dag(edge_engine = "ggarrow", use_stylized = TRUE) +
@@ -1698,8 +1485,6 @@ test_that("geom_dag() ggarrow with use_stylized nodes", {
 })
 
 test_that("geom_dag() ggarrow with use_text=FALSE", {
-  skip_if_not_installed("ggarrow")
-
   dag <- dagify(y ~ x + z, x ~ z)
   p <- ggplot(dag, aes_dag()) +
     geom_dag(edge_engine = "ggarrow", use_text = FALSE) +
@@ -1708,8 +1493,6 @@ test_that("geom_dag() ggarrow with use_text=FALSE", {
 })
 
 test_that("geom_dag() ggarrow with labels", {
-  skip_if_not_installed("ggarrow")
-
   dag <- dagify(
     y ~ x + z,
     x ~ z,
@@ -1727,8 +1510,6 @@ test_that("geom_dag() ggarrow with labels", {
 })
 
 test_that("geom_dag() ggarrow with size scaling", {
-  skip_if_not_installed("ggarrow")
-
   dag <- dagify(y ~ x + z, x ~ z)
   p <- ggplot(dag, aes_dag()) +
     geom_dag(edge_engine = "ggarrow", size = 2) +
@@ -1737,8 +1518,6 @@ test_that("geom_dag() ggarrow with size scaling", {
 })
 
 test_that("geom_dag() ggarrow with arrow_fins option", {
-  skip_if_not_installed("ggarrow")
-
   dag <- dagify(y ~ x + z, x ~ z)
   withr::local_options(ggdag.arrow_fins = ggarrow::arrow_head_wings())
   p <- ggplot(dag, aes_dag()) +
@@ -1748,8 +1527,6 @@ test_that("geom_dag() ggarrow with arrow_fins option", {
 })
 
 test_that("geom_dag() ggarrow with negative curvature", {
-  skip_if_not_installed("ggarrow")
-
   dag <- dagify(y ~ x + z, x ~ ~z)
   withr::local_options(ggdag.curvature = -0.5)
   p <- ggplot(dag, aes_dag()) +
@@ -1759,8 +1536,6 @@ test_that("geom_dag() ggarrow with negative curvature", {
 })
 
 test_that("geom_dag() ggarrow with zero curvature (straight bidirected)", {
-  skip_if_not_installed("ggarrow")
-
   dag <- dagify(y ~ x + z, x ~ ~z)
   withr::local_options(ggdag.curvature = 0)
   p <- ggplot(dag, aes_dag()) +
@@ -1770,8 +1545,6 @@ test_that("geom_dag() ggarrow with zero curvature (straight bidirected)", {
 })
 
 test_that("geom_dag() ggarrow with use_edges=FALSE still renders nodes", {
-  skip_if_not_installed("ggarrow")
-
   dag <- dagify(y ~ x + z, x ~ z)
   p <- ggplot(dag, aes_dag()) +
     geom_dag(edge_engine = "ggarrow", use_edges = FALSE) +
@@ -1782,8 +1555,6 @@ test_that("geom_dag() ggarrow with use_edges=FALSE still renders nodes", {
 # -- Quick-plot wrappers with ggarrow engine ------------------------------------
 
 test_that("ggdag() renders with ggarrow engine via global option", {
-  skip_if_not_installed("ggarrow")
-
   withr::local_options(ggdag.edge_engine = "ggarrow")
   dag <- dagify(y ~ x + z, x ~ z, coords = time_ordered_coords())
   p <- ggdag(dag)
@@ -1791,8 +1562,6 @@ test_that("ggdag() renders with ggarrow engine via global option", {
 })
 
 test_that("ggdag() ggarrow with bidirected edges", {
-  skip_if_not_installed("ggarrow")
-
   withr::local_options(ggdag.edge_engine = "ggarrow")
   dag <- dagify(
     y ~ x + z,
@@ -1805,8 +1574,6 @@ test_that("ggdag() ggarrow with bidirected edges", {
 })
 
 test_that("ggdag_status() renders with ggarrow engine", {
-  skip_if_not_installed("ggarrow")
-
   withr::local_options(ggdag.edge_engine = "ggarrow")
   dag <- dagify(
     y ~ x + z,
@@ -1820,8 +1587,6 @@ test_that("ggdag_status() renders with ggarrow engine", {
 })
 
 test_that("ggdag_adjustment_set() renders with ggarrow engine", {
-  skip_if_not_installed("ggarrow")
-
   withr::local_options(ggdag.edge_engine = "ggarrow")
   dag <- dagify(
     y ~ x + z,
@@ -1835,8 +1600,6 @@ test_that("ggdag_adjustment_set() renders with ggarrow engine", {
 })
 
 test_that("ggdag_collider() renders with ggarrow engine", {
-  skip_if_not_installed("ggarrow")
-
   withr::local_options(ggdag.edge_engine = "ggarrow")
   dag <- dagify(
     m ~ x + y,
@@ -1848,8 +1611,6 @@ test_that("ggdag_collider() renders with ggarrow engine", {
 })
 
 test_that("ggdag_paths() renders with ggarrow engine", {
-  skip_if_not_installed("ggarrow")
-
   withr::local_options(ggdag.edge_engine = "ggarrow")
   dag <- dagify(
     y ~ x + z,
@@ -1863,24 +1624,18 @@ test_that("ggdag_paths() renders with ggarrow engine", {
 })
 
 test_that("ggdag_m_bias() renders with ggarrow engine", {
-  skip_if_not_installed("ggarrow")
-
   withr::local_options(ggdag.edge_engine = "ggarrow")
   p <- ggdag_m_bias()
   expect_doppelganger("ggdag_m_bias ggarrow engine", p)
 })
 
 test_that("ggdag_confounder_triangle() renders with ggarrow engine", {
-  skip_if_not_installed("ggarrow")
-
   withr::local_options(ggdag.edge_engine = "ggarrow")
   p <- ggdag_confounder_triangle()
   expect_doppelganger("ggdag_confounder_triangle ggarrow engine", p)
 })
 
 test_that("ggdag_mediation_triangle() renders with ggarrow engine", {
-  skip_if_not_installed("ggarrow")
-
   withr::local_options(ggdag.edge_engine = "ggarrow")
   p <- ggdag_mediation_triangle()
   expect_doppelganger("ggdag_mediation_triangle ggarrow engine", p)
@@ -1889,8 +1644,6 @@ test_that("ggdag_mediation_triangle() renders with ggarrow engine", {
 # -- ggarrow with color aesthetics (status, adjustment) -------------------------
 
 test_that("geom_dag() ggarrow with status coloring", {
-  skip_if_not_installed("ggarrow")
-
   dag <- dagify(
     y ~ x + z,
     x ~ z,
@@ -1908,8 +1661,6 @@ test_that("geom_dag() ggarrow with status coloring", {
 })
 
 test_that("geom_dag() ggarrow with adjustment set coloring", {
-  skip_if_not_installed("ggarrow")
-
   dag <- dagify(
     y ~ x + z,
     x ~ z,
@@ -1929,8 +1680,6 @@ test_that("geom_dag() ggarrow with adjustment set coloring", {
 # -- Edge cases -----------------------------------------------------------------
 
 test_that("geom_dag() ggarrow with minimal two-node DAG", {
-  skip_if_not_installed("ggarrow")
-
   dag <- dagify(y ~ x)
   p <- ggplot(dag, aes_dag()) +
     geom_dag(edge_engine = "ggarrow") +
@@ -1939,8 +1688,6 @@ test_that("geom_dag() ggarrow with minimal two-node DAG", {
 })
 
 test_that("geom_dag() ggarrow with many nodes and dense edges", {
-  skip_if_not_installed("ggarrow")
-
   dag <- dagify(
     y ~ x + z1 + z2 + z3,
     x ~ z1 + z2,
@@ -1956,8 +1703,6 @@ test_that("geom_dag() ggarrow with many nodes and dense edges", {
 })
 
 test_that("geom_dag() ggarrow with global option + custom arrow ornaments", {
-  skip_if_not_installed("ggarrow")
-
   withr::local_options(
     ggdag.edge_engine = "ggarrow",
     ggdag.arrow_head = ggarrow::arrow_head_line(),
@@ -1973,8 +1718,6 @@ test_that("geom_dag() ggarrow with global option + custom arrow ornaments", {
 })
 
 test_that("geom_dag_arrow_arc() errors on non-numeric edge_curvature", {
-  skip_if_not_installed("ggarrow")
-
   dag <- dagify(
     y ~ x,
     coords = list(x = c(x = 1, y = 2), y = c(x = 0, y = 0))
@@ -1990,8 +1733,6 @@ test_that("geom_dag_arrow_arc() errors on non-numeric edge_curvature", {
 })
 
 test_that("geom_dag_arrow_arc() non-numeric error carries the ggdag classes", {
-  skip_if_not_installed("ggarrow")
-
   dag <- dagify(
     y ~ x,
     coords = list(x = c(x = 1, y = 2), y = c(x = 0, y = 0))
@@ -2021,8 +1762,6 @@ ggarrow_edge_layers <- function(plot) {
 }
 
 test_that("the ggarrow engine honours edge_width and the size multiplier", {
-  skip_if_not_installed("ggarrow")
-
   dag <- dagify(y ~ x + z, x ~ z)
 
   edge_linewidth <- function(...) {
@@ -2043,8 +1782,6 @@ test_that("the ggarrow engine honours edge_width and the size multiplier", {
 })
 
 test_that("the ggarrow engine honours arrow_length", {
-  skip_if_not_installed("ggarrow")
-
   dag <- dagify(y ~ x + z, x ~ z)
 
   arrow_length_of <- function(...) {
@@ -2060,8 +1797,6 @@ test_that("the ggarrow engine honours arrow_length", {
 })
 
 test_that("geom_dag() ggarrow custom edge width snapshot", {
-  skip_if_not_installed("ggarrow")
-
   dag <- dagify(y ~ x + z, x ~ z)
   p <- ggplot(dag, aes_dag()) +
     geom_dag(edge_engine = "ggarrow", edge_width = 2, arrow_length = 10) +
@@ -2091,7 +1826,6 @@ bidirected_arc_curvature <- function(plot) {
 }
 
 test_that("curving one edge leaves bidirected edges on their own arc", {
-  skip_if_not_installed("ggarrow")
   withr::local_options(ggdag.edge_engine = "ggarrow")
 
   coords <- list(
@@ -2135,7 +1869,6 @@ drawn_bidirected_curvatures <- function(plot) {
 }
 
 test_that("curving one bidirected edge leaves the others on their arc", {
-  skip_if_not_installed("ggarrow")
   withr::local_options(ggdag.edge_engine = "ggarrow")
 
   dag <- dagify(
@@ -2163,7 +1896,6 @@ test_that("curving one bidirected edge leaves the others on their arc", {
 })
 
 test_that("a control point on one bidirected edge leaves the others on their arc", {
-  skip_if_not_installed("ggarrow")
   withr::local_options(ggdag.edge_engine = "ggarrow")
 
   dag <- dagitty::dagitty(
@@ -2192,7 +1924,6 @@ test_that("a control point on one bidirected edge leaves the others on their arc
 })
 
 test_that("ggdag() ggarrow curved directed edge with bidirected arc snapshot", {
-  skip_if_not_installed("ggarrow")
   withr::local_options(ggdag.edge_engine = "ggarrow")
 
   coords <- list(
@@ -2208,8 +1939,6 @@ test_that("ggdag() ggarrow curved directed edge with bidirected arc snapshot", {
 # -- a stored arrow layer must not carry one plot's answers to the next -------
 
 test_that("one stored arrow layer reads each plot it joins", {
-  skip_if_not_installed("ggarrow")
-
   tidy_dag <- tidy_dagitty(dagify(y ~ x, z ~ x))
   arrow_layer <- geom_dag_arrow()
 
@@ -2229,8 +1958,6 @@ test_that("one stored arrow layer reads each plot it joins", {
 # -- a line width mapped through a scale has a legend to draw ------------------
 
 test_that("a legend key whose arrow has a head and fins keeps a shaft", {
-  skip_if_not_installed("ggarrow")
-
   # ggarrow sizes a key to hold its arrow's head and fins along the
   # diagonal, which leaves a shaft only when one of the two is not drawn:
   # an arrow with both is all ornament wherever its key sets the size of the
@@ -2276,7 +2003,6 @@ test_that("a legend key whose arrow has a head and fins keeps a shaft", {
 })
 
 test_that("a legend key draws the ornaments at the length the layer sets", {
-  skip_if_not_installed("ggarrow")
   skip_if_not_installed("ragg")
   withr::local_options(
     ggdag.edge_cap = NULL,
@@ -2331,7 +2057,6 @@ test_that("a legend key draws the ornaments at the length the layer sets", {
 })
 
 test_that("a legend key sizes an ornament length in points as millimetres", {
-  skip_if_not_installed("ggarrow")
   skip_if_not_installed("ragg")
   withr::local_options(
     ggdag.edge_cap = NULL,
@@ -2395,7 +2120,6 @@ test_that("a legend key sizes an ornament length in points as millimetres", {
 })
 
 test_that("a legend key draws a relative ornament length at the default length", {
-  skip_if_not_installed("ggarrow")
   skip_if_not_installed("ragg")
   withr::local_options(
     ggdag.edge_cap = NULL,
@@ -2500,7 +2224,6 @@ test_that("a legend key draws a relative ornament length at the default length",
 })
 
 test_that("a line width mapped through a scale draws on every ggarrow edge layer", {
-  skip_if_not_installed("ggarrow")
   skip_if_not_installed("ragg")
   withr::local_options(
     ggdag.edge_cap = NULL,

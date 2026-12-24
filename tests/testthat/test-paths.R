@@ -954,7 +954,6 @@ test_that("ggdag_paths_fan() accepts edge_engine and key_glyph", {
     "gg"
   )
 
-  skip_if_not_installed("ggarrow")
   p <- ggdag_paths_fan(dag, from = "x", to = "y", edge_engine = "ggarrow")
   expect_s3_class(p, "gg")
   expect_true(uses_ggarrow_edges(p))
@@ -1082,7 +1081,6 @@ fan_dag <- function() {
 }
 
 test_that("ggdag_paths_fan() reports the routing it drops on the ggarrow engine", {
-  skip_if_not_installed("ggarrow")
   local_ggdag_option_state()
 
   for (route in c("spline", "orthogonal")) {
@@ -1101,7 +1099,6 @@ test_that("ggdag_paths_fan() reports the routing it drops on the ggarrow engine"
 })
 
 test_that("ggdag_paths_fan() still spreads the fan under a routing", {
-  skip_if_not_installed("ggarrow")
   local_ggdag_option_state()
 
   ggdag_options_set(edge_engine = "ggarrow", edge_route = "straight")
@@ -1123,7 +1120,6 @@ test_that("ggdag_paths_fan() still spreads the fan under a routing", {
 })
 
 test_that("ggdag_paths_fan() says nothing about a straight routing", {
-  skip_if_not_installed("ggarrow")
   local_ggdag_option_state()
 
   ggdag_options_set(edge_engine = "ggarrow", edge_route = "straight")
@@ -1136,7 +1132,6 @@ test_that("ggdag_paths_fan() says nothing about a straight routing", {
 })
 
 test_that("ggdag_paths_fan() draws the fan under a routing", {
-  skip_if_not_installed("ggarrow")
   local_ggdag_option_state()
 
   ggdag_options_set(edge_engine = "ggarrow", edge_route = "spline")
