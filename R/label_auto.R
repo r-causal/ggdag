@@ -2938,6 +2938,7 @@ GeomDagLabelAuto <- ggplot2::ggproto(
     segment.size = 0.5,
     max.overlaps = Inf,
     wrap = NULL,
+    parse = FALSE,
     na.rm = FALSE
   ) {
     coords <- coord$transform(data, panel_params)
@@ -3050,7 +3051,8 @@ GeomDagLabelAuto <- ggplot2::ggproto(
         segment.colour = segment.colour,
         segment.size = segment.size,
         max.overlaps = max.overlaps %||% Inf,
-        wrap = wrap
+        wrap = wrap,
+        parse = isTRUE(parse)
       ),
       draw = NULL,
       cl = "dag_labels_auto"
@@ -3113,6 +3115,26 @@ wrap_label_text <- function(label, width) {
     character(1),
     USE.NAMES = FALSE
   )
+}
+
+#' Parse label text into the expressions it is drawn as
+#'
+#' Each label becomes one element of an expression vector, as
+#' `ggplot2::geom_text(parse = TRUE)` reads it: a label that parses to
+#' several expressions is drawn as the first, and one that parses to none,
+#' such as an empty string, as `NA`.
+#'
+#' @param label Character vector of label text.
+#' @return An expression vector, one element per label.
+#' @noRd
+parse_label_text <- function(label) {
+  label <- as.character(label)
+  out <- vector("expression", length(label))
+  for (i in seq_along(label)) {
+    parsed <- parse(text = label[[i]], keep.source = FALSE)
+    out[[i]] <- if (length(parsed) == 0) NA else parsed[[1]]
+  }
+  out
 }
 
 #' Check a leader threshold
@@ -3205,6 +3227,27 @@ check_label_gap <- function(value, call = rlang::caller_env()) {
     abort(
       c(
         "{.arg gap} must be a single finite number of millimetres, at least 0.",
+        "x" = "You provided {.obj_type_friendly {value}}."
+      ),
+      error_class = "ggdag_type_error",
+      call = call
+    )
+  }
+
+  invisible(value)
+}
+
+#' Check a plotmath switch
+#'
+#' @param value The switch to check.
+#' @param call The calling environment, for the error message.
+#' @return `value`, invisibly.
+#' @noRd
+check_label_parse <- function(value, call = rlang::caller_env()) {
+  if (!rlang::is_bool(value)) {
+    abort(
+      c(
+        "{.arg parse} must be {.code TRUE} or {.code FALSE}.",
         "x" = "You provided {.obj_type_friendly {value}}."
       ),
       error_class = "ggdag_type_error",
@@ -3390,11 +3433,15 @@ makeContent.dag_labels_auto <- function(x) {
     )
   }
 
-  # The text is wrapped before it is measured, so the boxes the engine places
-  # are the boxes the reader sees. The tree keeps the labels as the stat
-  # carried them, so `unresolved` and the warning name a label the way the
-  # user wrote it.
-  drawn_text <- wrap_label_text(labels$label, par$wrap)
+  # The text is wrapped, or parsed into the expressions it is drawn as,
+  # before it is measured, so the boxes the engine places are the boxes the
+  # reader sees. The tree keeps the labels as the stat carried them, so
+  # `unresolved` and the warning name a label the way the user wrote it.
+  drawn_text <- if (isTRUE(par$parse)) {
+    parse_label_text(labels$label)
+  } else {
+    wrap_label_text(labels$label, par$wrap)
+  }
 
   mm_x <- function(value) {
     if (length(value) == 0) {
@@ -4464,6 +4511,10 @@ densify_polyline <- function(px, py, spacing) {
 #'   whole, and a line break already in the label is kept, with the text on
 #'   either side of it wrapped on its own. `NULL`, the default, and `NA` wrap
 #'   nothing.
+#' @param parse If `TRUE`, each label is parsed into an expression and drawn
+#'   as described in [grDevices::plotmath], so `"beta[1]"` draws a subscripted
+#'   beta. The expression is what is measured and placed. `wrap` does not
+#'   apply to a parsed label, whose line breaks are the expression's own.
 #' @param box.padding Accepted for compatibility with the repel label geoms
 #'   and ignored.
 #'
@@ -4509,6 +4560,7 @@ geom_dag_label_auto <- function(
   segment.size = 0.5,
   max.overlaps = Inf,
   wrap = NULL,
+  parse = FALSE,
   box.padding = NULL,
   na.rm = TRUE,
   show.legend = NA,
@@ -4518,6 +4570,7 @@ geom_dag_label_auto <- function(
   check_min_segment_length(min.segment.length)
   check_label_gap(gap)
   check_max_overlaps(max.overlaps)
+  check_label_parse(parse)
   dots <- keep_last_named(rlang::list2(...))
 
   layer <- ggplot2::layer(
@@ -4543,6 +4596,7 @@ geom_dag_label_auto <- function(
       segment.size = segment.size,
       max.overlaps = max.overlaps,
       wrap = wrap,
+      parse = parse,
       !!!dots
     )
   )
@@ -4608,6 +4662,7 @@ geom_dag_text_auto <- function(
   segment.size = 0.5,
   max.overlaps = Inf,
   wrap = NULL,
+  parse = FALSE,
   box.padding = NULL,
   na.rm = TRUE,
   show.legend = NA,
@@ -4617,6 +4672,7 @@ geom_dag_text_auto <- function(
   check_min_segment_length(min.segment.length)
   check_label_gap(gap)
   check_max_overlaps(max.overlaps)
+  check_label_parse(parse)
   dots <- keep_last_named(rlang::list2(...))
 
   layer <- ggplot2::layer(
@@ -4640,6 +4696,7 @@ geom_dag_text_auto <- function(
       segment.size = segment.size,
       max.overlaps = max.overlaps,
       wrap = wrap,
+      parse = parse,
       !!!dots
     )
   )

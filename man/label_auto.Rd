@@ -24,6 +24,7 @@ geom_dag_label_auto(
   segment.size = 0.5,
   max.overlaps = Inf,
   wrap = NULL,
+  parse = FALSE,
   box.padding = NULL,
   na.rm = TRUE,
   show.legend = NA,
@@ -48,6 +49,7 @@ geom_dag_text_auto(
   segment.size = 0.5,
   max.overlaps = Inf,
   wrap = NULL,
+  parse = FALSE,
   box.padding = NULL,
   na.rm = TRUE,
   show.legend = NA,
@@ -134,6 +136,11 @@ what is measured, placed, and drawn; a word longer than the width is left
 whole, and a line break already in the label is kept, with the text on
 either side of it wrapped on its own. \code{NULL}, the default, and \code{NA} wrap
 nothing.}
+
+\item{parse}{If \code{TRUE}, each label is parsed into an expression and drawn
+as described in \link[grDevices:plotmath]{grDevices::plotmath}, so \code{"beta[1]"} draws a subscripted
+beta. The expression is what is measured and placed. \code{wrap} does not
+apply to a parsed label, whose line breaks are the expression's own.}
 
 \item{box.padding}{Accepted for compatibility with the repel label geoms
 and ignored.}
