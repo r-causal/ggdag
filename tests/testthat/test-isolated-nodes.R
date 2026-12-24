@@ -368,3 +368,77 @@ test_that("separate components are laid out without an empty band between", {
     )
   }
 })
+
+test_that("close_empty_bands() closes only the bands nothing reaches across", {
+  node_gap <- 85
+
+  # a connected chain comes back exactly as it was, however far it spreads
+  chain <- c(a = 0, b = 400, c = 900)
+  expect_identical(
+    close_empty_bands(chain, c(0, 400), c(400, 900), node_gap),
+    chain
+  )
+
+  # a node no edge reaches is brought within node_gap, and the part beyond
+  # it moves rigidly, keeping its own geometry
+  apart <- c(a = 0, b = 500, c = 585)
+  expect_equal(
+    close_empty_bands(apart, 500, 585, node_gap),
+    c(a = 0, b = 85, c = 170)
+  )
+
+  # every wide band is closed, and the order of the nodes is kept
+  spread <- c(a = 0, b = 300, c = 1000)
+  closed <- close_empty_bands(spread, numeric(0), numeric(0), node_gap)
+  expect_equal(closed, c(a = 0, b = 85, c = 170))
+
+  # a band narrower than node_gap is left alone
+  near <- c(a = 0, b = 60)
+  expect_identical(
+    close_empty_bands(near, numeric(0), numeric(0), node_gap),
+    near
+  )
+
+  # the drawn bow of an edge counts as reaching into the band it covers
+  bowed <- c(a = 0, b = 0, c = 400)
+  expect_equal(
+    close_empty_bands(bowed, -10, 200, node_gap),
+    c(a = 0, b = 0, c = 285)
+  )
+})
+
+test_that("drawn_edge_extent() counts the bow of a curved edge", {
+  positions <- list(x = c(a = 0, b = 360), y = c(a = 0, b = 100))
+  # the node-only row takes no part
+  edges <- data.frame(name = c("a", "b"), to = c("b", NA))
+
+  straight <- drawn_edge_extent(positions, edges)
+  expect_equal(straight, list(lo = 0, hi = 100))
+
+  curved <- drawn_edge_extent(positions, edges, curvature = c(0.5, 0))
+  bow <- curve_spline_depth_ratio * 0.5 * sqrt(360^2 + 100^2)
+  expect_equal(curved, list(lo = -bow, hi = 100 + bow))
+})
+
+test_that("median_y_init() treats a bidirected edge as joining its nodes", {
+  # Restoring the gaps carries p and q upward a little every sweep, away from
+  # w, which no directed edge reaches
+  augmented <- list(
+    layer_nodes = list(c("w", "p", "q"), "r"),
+    layer_assign = c(w = 0L, p = 0L, q = 0L, r = 1L),
+    edges = data.frame(name = c("p", "q"), to = c("r", "r"))
+  )
+
+  unjoined <- median_y_init(augmented, node_gap = 85)
+  expect_equal(unjoined[["p"]] - unjoined[["w"]], 85)
+
+  # drawn joined to p, w keeps the distance the sweeps left between them
+  joined <- median_y_init(
+    augmented,
+    node_gap = 85,
+    bidirected = data.frame(name = "w", to = "p")
+  )
+  expect_gt(joined[["p"]] - joined[["w"]], 85)
+  expect_equal(joined[["q"]] - joined[["p"]], unjoined[["q"]] - unjoined[["p"]])
+  expect_equal(joined[["r"]] - joined[["p"]], unjoined[["r"]] - unjoined[["p"]])
+})
