@@ -96,8 +96,9 @@ of the node size the labels are placed around, 8 mm at the default size.}
 \item{gap}{Clearance in millimetres between a node and its label box that
 placement prefers, as a single number of at least 0. A box can sit
 nearer its node when it has to, for instance when it is slid back inside
-the panel, but never nearer than 0.5 mm, the least clearance any box
-keeps from any node.}
+the panel, but every position placement admits keeps at least 0.5 mm
+from every node. A label with no such position is drawn at its
+least-bad spot, which can cover a node, and is named in the warning.}
 
 \item{label.padding}{Padding around the label text, as a \code{\link[grid:unit]{grid::unit()}}.}
 

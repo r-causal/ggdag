@@ -7,10 +7,11 @@
 # Clearance margins in mm between a candidate label box and each obstacle
 # class. A box closer than the margin to an obstacle counts as violating even
 # when it does not overlap it, so labels keep a visible gap from drawn ink.
-# The node margin is the hard minimum between a box and any node, and the
-# `gap` of place_dag_labels() only the clearance candidates are generated
-# at: a slid or off-grid box may sit nearer its node than `gap`, down to
-# this margin. The margin stays below the default `gap` so a ring 1
+# The node margin is the hard minimum between an admissible box and any
+# node, and the `gap` of place_dag_labels() only the clearance candidates are
+# generated at: a slid or off-grid box may sit nearer its node than `gap`,
+# down to this margin. A label with no admissible box is left on its
+# least-bad one, which can be nearer, and is reported. The margin stays below the default `gap` so a ring 1
 # candidate, whose clearance from its own node disc is exactly `gap`, is
 # never penalized against that disc; a node drawn as a square is measured
 # as the square, whose corners reach past the disc, so a diagonal ring 1
@@ -294,7 +295,10 @@ label_anchor_sign_y <- c(1, 1, -1, -1, 1, -1, 0, 0)
 #'   edge at ring 1, and the least clearance an off-grid or local grid
 #'   candidate is generated at. It is a preference, not a floor: a slid
 #'   candidate or one from the panel grid may sit nearer, down to
-#'   `label_node_clearance`, the hard minimum against every node.
+#'   `label_node_clearance`, the hard minimum every admissible candidate
+#'   keeps from every node. A label with no admissible candidate is placed
+#'   on its least-bad one, which can sit nearer a node or over it, and is
+#'   reported as unresolved.
 #' @param n_angles Number of anchors to use, taken from the front of the
 #'   preference order above.
 #' @param n_rings Number of rings of candidates per anchor.
@@ -880,9 +884,12 @@ place_dag_labels <- function(
   }
 
   # Local-improvement sweeps: re-evaluate each label with the others fixed
-  # and move only on strict improvement, so the refinement is deterministic
-  # and cannot oscillate. A sweep that moves nothing ends the refinement,
-  # leaving every label at its best candidate given the others.
+  # and move only on strict improvement, so the refinement is deterministic.
+  # A sweep that moves nothing ends the refinement, leaving every label at
+  # its best candidate given the others. Strict improvement does not rule
+  # out a cycle: two labels whose boxes sit on each other's leaders can each
+  # improve by moving in turn, which is why the passes are capped at
+  # `label_max_sweeps`.
   sweep <- function() {
     for (pass in seq_len(label_max_sweeps)) {
       moved <- FALSE
@@ -2941,9 +2948,7 @@ GeomDagLabelAuto <- ggplot2::ggproto(
     # a label of white space alone would draw an empty box, so it is left
     # out like an empty one
     labels <- coords[
-      coords$ggdag_role == "label" &
-        !is.na(coords$label) &
-        trimws(coords$label) != "",
+      coords$ggdag_role == "label" & !is_blank_label(coords$label),
       ,
       drop = FALSE
     ]
@@ -3161,7 +3166,11 @@ check_min_segment_length <- function(value, call = rlang::caller_env()) {
 #' @return `value`, invisibly.
 #' @noRd
 check_max_overlaps <- function(value, call = rlang::caller_env()) {
-  ok <- is.numeric(value) && length(value) == 1 && !is.na(value) && value >= 0
+  ok <- !grid::is.unit(value) &&
+    is.numeric(value) &&
+    length(value) == 1 &&
+    !is.na(value) &&
+    value >= 0
   if (!ok) {
     abort(
       c(
@@ -3187,7 +3196,8 @@ check_max_overlaps <- function(value, call = rlang::caller_env()) {
 #' @return `value`, invisibly.
 #' @noRd
 check_label_gap <- function(value, call = rlang::caller_env()) {
-  ok <- is.numeric(value) &&
+  ok <- !grid::is.unit(value) &&
+    is.numeric(value) &&
     length(value) == 1 &&
     is.finite(value) &&
     value >= 0
@@ -4405,8 +4415,9 @@ densify_polyline <- function(px, py, spacing) {
 #' @param gap Clearance in millimetres between a node and its label box that
 #'   placement prefers, as a single number of at least 0. A box can sit
 #'   nearer its node when it has to, for instance when it is slid back inside
-#'   the panel, but never nearer than 0.5 mm, the least clearance any box
-#'   keeps from any node.
+#'   the panel, but every position placement admits keeps at least 0.5 mm
+#'   from every node. A label with no such position is drawn at its
+#'   least-bad spot, which can cover a node, and is named in the warning.
 #' @param label.padding Padding around the label text, as a [grid::unit()].
 #' @param label.r Radius of the label box corners, as a [grid::unit()].
 #' @param label.size Width of the label box border in millimetres. The border
@@ -4539,11 +4550,20 @@ geom_dag_label_auto2 <- function(
   label.size = NA,
   ...
 ) {
-  geom_dag_label_auto(
-    mapping = mapping,
-    data = data,
-    label.size = label.size,
-    ...
+  # the arguments are checked by `geom_dag_label_auto()`, but an error about
+  # one names the function the user called
+  call <- rlang::current_call()
+  rlang::try_fetch(
+    geom_dag_label_auto(
+      mapping = mapping,
+      data = data,
+      label.size = label.size,
+      ...
+    ),
+    ggdag_type_error = function(cnd) {
+      cnd$call <- call
+      stop(cnd)
+    }
   )
 }
 

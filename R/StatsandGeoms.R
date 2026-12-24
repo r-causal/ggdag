@@ -1763,8 +1763,14 @@ prefers_label_column <- function(layer, plot) {
     return(FALSE)
   }
 
-  labels <- as.character(data[["label"]])
-  any(!is.na(labels) & nzchar(labels))
+  !all(is_blank_label(as.character(data[["label"]])))
+}
+
+# Whether each label says nothing: missing, empty, or white space alone,
+# counting the horizontal and vertical white space `trimws()` leaves alone
+# by default, such as a non-breaking space.
+is_blank_label <- function(label) {
+  is.na(label) | !nzchar(trimws(label, whitespace = "[\\h\\v]"))
 }
 
 # The geometry the plot's DAG edge layers draw each edge with. Repulsion
