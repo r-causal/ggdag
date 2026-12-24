@@ -161,12 +161,27 @@ time_ordered_coords <- function(
         error_class = "ggdag_missing_error"
       )
     }
+    # Dates and time differences are placed at their numeric values, as
+    # `time_points` are
+    if (inherits(times, c("Date", "difftime"))) {
+      times <- as.numeric(times)
+    }
     if (!is.numeric(times)) {
       abort(
         c(
           "The time column of {.arg .vars} must be numeric.",
           "x" = "It is {.cls {class(times)}}.",
           "i" = "Text time labels sort alphabetically rather than in time order; convert them to numeric time points first."
+        ),
+        error_class = "ggdag_type_error"
+      )
+    }
+    if (any(is.infinite(times))) {
+      infinite_time <- .vars[[1]][is.infinite(times)]
+      abort(
+        c(
+          "The time column of {.arg .vars} must be finite.",
+          "x" = "Time is infinite for: {.val {infinite_time}}."
         ),
         error_class = "ggdag_type_error"
       )

@@ -584,15 +584,24 @@ test_that("different edge types work", {
     "geom_dag_edges_link() is straight",
     p + geom_dag_edges_link()
   )
-  # The time-ordered layout clears its nodes of the edges it is told will be
-  # drawn, so the arcs are laid out as the ggraph arcs they are drawn with
-  arc_layout <- withr::with_options(
-    list(ggdag.edge_type = "arc", ggdag.edge_engine = "ggraph"),
-    tidy_dagitty(dag)
+  # geom_dag_edges_arc() bows every edge, adjacent layers included, where
+  # the time-ordered layout clears its nodes only of the arcs it draws itself,
+  # so this scene is placed by hand with every arc clear of every node
+  arc_dag <- dagify(
+    y ~ x + z2 + w2 + w1,
+    x ~ z1 + w1,
+    z1 ~ w1 + v,
+    z2 ~ w2 + v,
+    L ~ w1 + w2,
+    y ~ ~w1,
+    coords = list(
+      x = c(v = 1, w1 = 1, w2 = 1, z1 = 2, L = 2, z2 = 3, x = 3, y = 4),
+      y = c(v = 0, w1 = -0.5, w2 = 0.5, z1 = -0.5, L = 0, z2 = 0, x = -1, y = 0)
+    )
   )
   expect_doppelganger(
     "geom_dag_edges_arc() is arcy",
-    nodes(arc_layout) + geom_dag_edges_arc()
+    nodes(arc_dag) + geom_dag_edges_arc()
   )
   expect_doppelganger(
     "geom_dag_edges_diagonal() is arcy",

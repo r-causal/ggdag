@@ -17,6 +17,15 @@
       x It is <character>.
       i Text time labels sort alphabetically rather than in time order; convert them to numeric time points first.
 
+# time_ordered_coords(): an infinite time column names the column
+
+    Code
+      expr
+    Condition <ggdag_type_error>
+      Error in `time_ordered_coords()`:
+      ! The time column of `.vars` must be finite.
+      x Time is infinite for: "a".
+
 # time_ordered_coords(): time_points with a data frame errors
 
     Code

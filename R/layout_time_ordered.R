@@ -902,6 +902,98 @@ close_empty_bands <- function(y, edge_lo, edge_hi, node_gap) {
   y - shift
 }
 
+#' Close the bands between parts of the DAG without crossing more nodes
+#'
+#' The layout optimizes the directed edges, so a band that only bidirected
+#' arcs cross holds nothing in place, and closing it to `node_gap` keeps the
+#' parts on either side together. Moving a part also moves the arcs that
+#' leave it, and an arc pulled across the band can come to pass through a
+#' node, so the close is checked against the node-on-edge overlap count
+#' that `better_positions()` scores with, and it never raises that count.
+#'
+#' The candidates are tried in turn, and the first that crosses no more
+#' nodes than `positions` does is returned:
+#'
+#' 1. The bands no directed edge crosses closed to `node_gap`, then the
+#'    greedy correction rerun with the arcs where they now run.
+#' 2. The same close without the rerun.
+#' 3. The bands no edge at all crosses closed to `node_gap`, and those only
+#'    bidirected arcs cross then narrowed to 1, 1.25 or 1.4 layer gaps, the
+#'    first of those widths that crosses no more nodes.
+#' 4. The bands no edge crosses closed and every other band held. Moving
+#'    parts no edge ties together leaves every drawn edge where it was
+#'    relative to its own part.
+#' 5. `positions` unchanged.
+#'
+#' A DAG in which every band that no directed edge crosses is crossed by no
+#' bidirected arc either has a single close, which is returned unchecked.
+#'
+#' @param positions List with `$x` and `$y` (named numeric vectors), as the
+#'   greedy correction left them.
+#' @param edges_df Data frame of the drawn edges, with `name` and `to`.
+#' @param curvature Per-row trace curvature for `edges_df`, as drawn.
+#' @param bidirected Logical vector marking the bidirected rows of
+#'   `edges_df`.
+#' @param node_radius,node_gap,layer_gap Geometry of the layout.
+#' @param recorrect Function taking and returning `positions` that reruns
+#'   the greedy correction.
+#' @return `positions`, with the separating bands closed.
+#' @noRd
+close_separating_bands <- function(
+  positions,
+  edges_df,
+  curvature,
+  bidirected,
+  node_radius,
+  node_gap,
+  layer_gap,
+  recorrect
+) {
+  close_held_by <- function(pos, holding, gap = node_gap) {
+    reach <- drawn_edge_extent(
+      pos,
+      edges_df[holding, , drop = FALSE],
+      curvature[holding]
+    )
+    pos$y <- close_empty_bands(pos$y, reach$lo, reach$hi, gap)
+    pos
+  }
+  nodes_on_edges <- function(pos) {
+    coords <- data.frame(
+      name = names(pos$x),
+      x = unname(pos$x),
+      y = unname(pos$y[names(pos$x)]),
+      stringsAsFactors = FALSE
+    )
+    count_node_edge_overlaps(coords, edges_df, node_radius, curvature)
+  }
+
+  closed <- close_held_by(positions, !bidirected)
+  held <- close_held_by(positions, rep(TRUE, nrow(edges_df)))
+  if (identical(closed$y, held$y)) {
+    return(closed)
+  }
+
+  limit <- nodes_on_edges(positions)
+  recorrected <- recorrect(closed)
+  if (nodes_on_edges(recorrected) <= limit) {
+    return(recorrected)
+  }
+  if (nodes_on_edges(closed) <= limit) {
+    return(closed)
+  }
+  for (width in c(1, 1.25, 1.4) * layer_gap) {
+    narrowed <- close_held_by(held, !bidirected, width)
+    if (nodes_on_edges(narrowed) <= limit) {
+      return(narrowed)
+    }
+  }
+  if (nodes_on_edges(held) <= limit) {
+    return(held)
+  }
+  positions
+}
+
 #' Where each edge reaches along the within-layer axis as it is drawn
 #'
 #' A straight edge reaches no further than its endpoints. A curved one bows
@@ -2412,21 +2504,31 @@ compute_time_ordered_layout <- function(
         )
         # The force simulation and the correction answer to the directed
         # edges alone, so they can carry one part of the DAG away from
-        # another that only bidirected edges, or nothing, ties to it. The
-        # bidirected arcs are traced as drawn by the correction but hold no
-        # band open, so such parts are brought back together as well.
-        reach <- drawn_edge_extent(
+        # another that only bidirected edges, or nothing, ties to it. Such
+        # parts are brought back together, but only as far as the arcs
+        # between them allow without crossing more nodes.
+        close_separating_bands(
           positions,
-          edges_df[!drawn_bidirected, , drop = FALSE],
-          drawn_curvature[!drawn_bidirected]
+          edges_df,
+          curvature = drawn_curvature,
+          bidirected = drawn_bidirected,
+          node_radius = node_radius,
+          node_gap = node_gap,
+          layer_gap = layer_gap,
+          recorrect = function(positions) {
+            greedy_post_correction(
+              positions,
+              edges_df,
+              layer_assign,
+              node_radius = node_radius,
+              min_spacing = min_spacing,
+              max_passes = max_correction_passes,
+              check_bidirected = TRUE,
+              trace_curvature = trace_curvature,
+              spanning_arcs = spanning_arcs
+            )
+          }
         )
-        positions$y <- close_empty_bands(
-          positions$y,
-          reach$lo,
-          reach$hi,
-          node_gap
-        )
-        positions
       }
 
       # Never-worse guard: the median initialization untangles most DAGs
