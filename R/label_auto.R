@@ -11,13 +11,14 @@
 # node, and the `gap` of place_dag_labels() only the clearance candidates are
 # generated at: a slid or off-grid box may sit nearer its node than `gap`,
 # down to this margin. A label with no admissible box is left on its
-# least-bad one, which can be nearer, and is reported. The margin stays below the default `gap` so a ring 1
-# candidate, whose clearance from its own node disc is exactly `gap`, is
-# never penalized against that disc; a node drawn as a square is measured
-# as the square, whose corners reach past the disc, so a diagonal ring 1
-# candidate can violate against its own square node. The edge margin stays
-# small so labels can settle beside edges in tight layouts; the arrow margin
-# is larger because arrowheads are drawn wider than the edge stroke.
+# least-bad one, which can be nearer, and is reported. The margin stays
+# below the default `gap` so a ring 1 candidate, whose clearance from its
+# own node disc is exactly `gap`, is never penalized against that disc; a
+# node drawn as a square is measured as the square, whose corners reach past
+# the disc, so a diagonal ring 1 candidate can violate against its own
+# square node. The edge margin stays small so labels can settle beside
+# edges in tight layouts; the arrow margin is larger because arrowheads are
+# drawn wider than the edge stroke.
 label_node_clearance <- 0.5
 label_edge_clearance <- 1
 label_arrow_clearance <- 2
