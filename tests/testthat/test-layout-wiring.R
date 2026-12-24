@@ -609,6 +609,48 @@ test_that("better_positions scores bidirected rows as drawn arcs", {
   )
 })
 
+test_that("better_positions keeps the first of two mirror-image candidates", {
+  # The even-spacing and median candidates of a confounder triangle, as the
+  # engine computes them: each is the mirror image of the other, x above the
+  # chord in one and below it in the other. Their stresses agree to within
+  # rounding but not bit for bit, and the second is the smaller, so a strict
+  # comparison would let the rounding choose the picture.
+  edges <- as.data.frame(get_dagitty_edges(dagify(y ~ x + z, x ~ z)))
+  even <- list(
+    x = c(z = 0, x = 180, y = 360),
+    y = c(
+      z = 87.388056066966102,
+      x = 152.75288869452101,
+      y = 87.388056066966102
+    )
+  )
+  median <- list(
+    x = c(z = 0, x = 180, y = 360),
+    y = c(
+      z = -52.178871541535797,
+      x = -117.54370416909,
+      y = -52.178871541535797
+    )
+  )
+  as_coords <- function(positions) {
+    data.frame(
+      name = names(positions$x),
+      x = unname(positions$x),
+      y = unname(positions$y),
+      stringsAsFactors = FALSE
+    )
+  }
+  even_stress <- layout_stress(as_coords(even), edges)
+  median_stress <- layout_stress(as_coords(median), edges)
+  expect_lt(median_stress, even_stress)
+  expect_equal(median_stress, even_stress, tolerance = 1e-12)
+
+  expect_identical(
+    better_positions(even, median, edges, 26, trace_curvature = 0.3),
+    even
+  )
+})
+
 # Regression guards ------------------------------------------------------------
 
 test_that("fixed_time pins survive the wiring", {
