@@ -132,13 +132,19 @@ tidy_dagitty <- function(
       # whatever the DAG was laid out with before, these coordinates replace
       # it, and only the layout that computes them names an axis
       recorded_direction <- NULL
+      # The layout is built from its arguments before anything can fall
+      # back, so an invalid value for one of them is an error like any other
+      # rather than a message and a different layout
+      time_ordered_layout <- resolve_built_in_layout(
+        "time_ordered",
+        dots$layout
+      )
       time_ordered_coords <- tryCatch(
         compute_layout_coords(
-          "time_ordered",
+          time_ordered_layout,
           dag_edges,
           names(.dagitty),
-          dag = .dagitty,
-          layout_args = dots$layout
+          dag = .dagitty
         ),
         error = function(e) {
           # The package's own errors describe a DAG or an argument the user

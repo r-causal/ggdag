@@ -763,8 +763,10 @@ barycenter_sort <- function(layer_nodes, edges_df, sweeps = 40L) {
 #' each layer update the within-layer order is restored with a `node_gap`
 #' minimum gap. Because the dummy chains route multi-layer edges through
 #' every intermediate layer, long edges pull their endpoints together layer
-#' by layer instead of being invisible to the sweeps. The dummies are dropped
-#' at the end, so the real nodes' positions can seed `force_directed_y()`.
+#' by layer instead of being invisible to the sweeps. Parts of the DAG that
+#' no edge joins are then brought back within `node_gap` of each other by
+#' `close_empty_bands()`. The dummies are dropped at the end, so the real
+#' nodes' positions can seed `force_directed_y()`.
 #'
 #' @param augmented The `augmented` element of an `order_layers()` result:
 #'   a list with `layer_nodes`, `layer_assign`, and `edges`.
@@ -818,7 +820,101 @@ median_y_init <- function(augmented, node_gap = 85, sweeps = 4L) {
     }
   }
 
+  # Restoring a gap pushes the later node of a pair upward, so each sweep
+  # can carry a connected part of the DAG upward with it, while a node no
+  # edge reaches never moves at all
+  reach <- drawn_edge_extent(list(y = y), aug_edges)
+  y <- close_empty_bands(y, reach$lo, reach$hi, node_gap)
   y[!startsWith(names(y), dummy_node_prefix)]
+}
+
+#' Close the empty bands that separate the components of a layout
+#'
+#' Every stage that places nodes along the within-layer axis answers to the
+#' edges alone: the median sweeps align a node with its neighbours, the force
+#' simulation pulls it toward them, and the crossing, overlap, and stress
+#' scores that choose between candidates are blind to the distance between
+#' two parts of a DAG that no edge joins. Each such part is free to settle
+#' wherever its own edges take it, and a node with no edges stays where even
+#' spacing put it, so a separate component can end up many layer gaps from
+#' the rest with nothing to bring it back.
+#'
+#' A band of the within-layer axis that no node occupies and no edge reaches
+#' into, as drawn, separates parts of the DAG that nothing ties together.
+#' Each such band wider than `node_gap` is closed to `node_gap` by moving
+#' everything beyond it rigidly toward the rest. Every edge of a connected
+#' part spans a band its nodes sit on both sides of, so a connected DAG
+#' comes back unchanged. Each part keeps its own geometry, every node keeps
+#' its side of every band, and anything drawn on one side of a closed band
+#' stays `node_gap` clear of anything drawn on the other, so no crossing or
+#' overlap is created or removed.
+#'
+#' @param y Named numeric vector of positions along the within-layer axis.
+#' @param edge_lo,edge_hi Numeric vectors giving, for every edge, the lowest
+#'   and highest positions its drawn path reaches along the same axis.
+#' @param node_gap Width a closed band is left with.
+#' @return `y`, with the separating bands closed.
+#' @noRd
+close_empty_bands <- function(y, edge_lo, edge_hi, node_gap) {
+  if (length(y) < 2) {
+    return(y)
+  }
+
+  # The occupied stretches of the axis: one point per node and one interval
+  # per edge, merged where they meet
+  starts <- c(unname(y), edge_lo)
+  ends <- c(unname(y), edge_hi)
+  by_start <- order(starts)
+  starts <- starts[by_start]
+  reach <- cummax(ends[by_start])
+
+  # A band opens wherever the next stretch starts beyond everything so far
+  n <- length(starts)
+  floors <- reach[-n]
+  widths <- starts[-1] - floors
+  wide <- widths > node_gap
+  if (!any(wide)) {
+    return(y)
+  }
+
+  floors <- floors[wide]
+  excess <- widths[wide] - node_gap
+  shift <- vapply(y, function(v) sum(excess[floors < v]), numeric(1))
+  y - shift
+}
+
+#' Where each edge reaches along the within-layer axis as it is drawn
+#'
+#' A straight edge reaches no further than its endpoints. A curved one bows
+#' off its chord by `curve_spline_depth_ratio * |curvature|` chord lengths
+#' at its deepest, as `sample_curved_edge()` traces it, and that bow is
+#' counted in full whichever way the chord runs.
+#'
+#' @param positions List with `$x` and `$y` (named numeric vectors).
+#' @param edges_df Data frame with `name` and `to` columns; rows with
+#'   `to = NA` are ignored.
+#' @param curvature Per-row trace curvature for `edges_df`, or `NULL` for
+#'   straight edges.
+#' @return A list with numeric vectors `lo` and `hi`, one entry per edge.
+#' @noRd
+drawn_edge_extent <- function(positions, edges_df, curvature = NULL) {
+  curvature <- curvature %||% rep(0, nrow(edges_df))
+  keep <- !is.na(edges_df$to)
+  from <- edges_df$name[keep]
+  to <- edges_df$to[keep]
+
+  y0 <- unname(positions$y[from])
+  y1 <- unname(positions$y[to])
+  bow <- if (is.null(positions$x)) {
+    0
+  } else {
+    chord <- sqrt(
+      (unname(positions$x[to]) - unname(positions$x[from]))^2 + (y1 - y0)^2
+    )
+    curve_spline_depth_ratio * abs(curvature[keep]) * chord
+  }
+
+  list(lo = pmin(y0, y1) - bow, hi = pmax(y0, y1) + bow)
 }
 
 #' Optimize Y positions using force simulation
@@ -2034,6 +2130,12 @@ compute_time_ordered_layout <- function(
     if (isTRUE(force_y)) {
       # Stages 3 and 4: force-directed Y optimization, then greedy
       # post-correction
+      drawn_curvature <- edge_trace_curvature(
+        edges_df,
+        trace_curvature,
+        layer_assign = layer_assign,
+        spanning_arcs = spanning_arcs
+      )
       run_geometry <- function(y_init) {
         positions <- force_directed_y(
           layer_nodes,
@@ -2047,7 +2149,7 @@ compute_time_ordered_layout <- function(
           iterations = iterations,
           y_init = y_init
         )
-        greedy_post_correction(
+        positions <- greedy_post_correction(
           positions,
           edges_df,
           layer_assign,
@@ -2058,6 +2160,17 @@ compute_time_ordered_layout <- function(
           trace_curvature = trace_curvature,
           spanning_arcs = spanning_arcs
         )
+        # The force simulation and the correction answer to the edges alone,
+        # so they can carry one component away from another as the median
+        # sweeps can
+        reach <- drawn_edge_extent(positions, edges_df, drawn_curvature)
+        positions$y <- close_empty_bands(
+          positions$y,
+          reach$lo,
+          reach$hi,
+          node_gap
+        )
+        positions
       }
 
       # Never-worse guard: the median initialization untangles most DAGs
