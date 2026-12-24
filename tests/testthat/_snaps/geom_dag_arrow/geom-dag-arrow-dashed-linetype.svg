@@ -28,10 +28,10 @@
 <g clip-path='url(#cpNS45OHw3MTQuMDJ8MjQuODV8NTcwLjAy)'>
 <path d='M 242.01 513.27 L 233.60 503.26 L 234.62 509.00 L 229.13 511.01 Z' style='fill-rule: evenodd; fill: #000000; stroke-width: 2.13; stroke: none; stroke-dasharray: 11.38,11.38; stroke-linecap: butt;' />
 <polyline points='84.63,422.55 234.62,509.00 ' style='stroke-width: 2.13; stroke-dasharray: 11.38,11.38; stroke-linecap: butt;' />
-<path d='M 437.10 272.14 L 424.02 272.25 L 429.10 275.13 L 427.15 280.63 Z' style='fill-rule: evenodd; fill: #000000; stroke-width: 2.13; stroke: none; stroke-dasharray: 11.38,11.38; stroke-linecap: butt;' />
-<polyline points='86.22,403.29 429.10,275.13 ' style='stroke-width: 2.13; stroke-dasharray: 11.38,11.38; stroke-linecap: butt;' />
-<path d='M 438.00 424.64 L 428.95 415.20 L 430.34 420.87 L 425.00 423.22 Z' style='fill-rule: evenodd; fill: #000000; stroke-width: 2.13; stroke: none; stroke-dasharray: 11.38,11.38; stroke-linecap: butt;' />
-<polyline points='85.32,250.78 430.34,420.87 ' style='stroke-width: 2.13; stroke-dasharray: 11.38,11.38; stroke-linecap: butt;' />
+<path d='M 437.11 271.73 L 424.03 271.86 L 429.11 274.73 L 427.17 280.23 Z' style='fill-rule: evenodd; fill: #000000; stroke-width: 2.13; stroke: none; stroke-dasharray: 11.38,11.38; stroke-linecap: butt;' />
+<polyline points='86.22,403.27 429.11,274.73 ' style='stroke-width: 2.13; stroke-dasharray: 11.38,11.38; stroke-linecap: butt;' />
+<path d='M 437.99 424.23 L 428.94 414.80 L 430.33 420.47 L 424.99 422.82 Z' style='fill-rule: evenodd; fill: #000000; stroke-width: 2.13; stroke: none; stroke-dasharray: 11.38,11.38; stroke-linecap: butt;' />
+<polyline points='85.33,250.77 430.33,420.47 ' style='stroke-width: 2.13; stroke-dasharray: 11.38,11.38; stroke-linecap: butt;' />
 <path d='M 632.75 131.67 L 619.84 129.60 L 624.37 133.28 L 621.52 138.38 Z' style='fill-rule: evenodd; fill: #000000; stroke-width: 2.13; stroke: none; stroke-dasharray: 11.38,11.38; stroke-linecap: butt;' />
 <polyline points='87.25,236.48 624.37,133.28 ' style='stroke-width: 2.13; stroke-dasharray: 11.38,11.38; stroke-linecap: butt;' />
 <path d='M 248.74 505.95 L 245.42 493.30 L 243.88 498.94 L 238.07 498.40 Z' style='fill-rule: evenodd; fill: #000000; stroke-width: 2.13; stroke: none; stroke-dasharray: 11.38,11.38; stroke-linecap: butt;' />
@@ -40,28 +40,28 @@
 <polyline points='64.98,218.08 64.98,101.50 ' style='stroke-width: 2.13; stroke-dasharray: 11.38,11.38; stroke-linecap: butt;' />
 <path d='M 632.45 125.21 L 620.65 119.57 L 623.95 124.39 L 619.78 128.48 Z' style='fill-rule: evenodd; fill: #000000; stroke-width: 2.13; stroke: none; stroke-dasharray: 11.38,11.38; stroke-linecap: butt;' />
 <polyline points='87.55,72.47 623.95,124.39 ' style='stroke-width: 2.13; stroke-dasharray: 11.38,11.38; stroke-linecap: butt;' />
-<path d='M 438.00 254.17 L 428.95 244.72 L 430.34 250.40 L 425.00 252.75 Z' style='fill-rule: evenodd; fill: #000000; stroke-width: 2.13; stroke: none; stroke-dasharray: 11.38,11.38; stroke-linecap: butt;' />
-<polyline points='85.32,80.31 430.34,250.40 ' style='stroke-width: 2.13; stroke-dasharray: 11.38,11.38; stroke-linecap: butt;' />
-<path d='M 642.79 146.49 L 632.40 154.43 L 638.19 153.68 L 639.94 159.25 Z' style='fill-rule: evenodd; fill: #000000; stroke-width: 2.13; stroke: none; stroke-dasharray: 11.38,11.38; stroke-linecap: butt;' />
-<polyline points='470.56,415.57 638.19,153.68 ' style='stroke-width: 2.13; stroke-dasharray: 11.38,11.38; stroke-linecap: butt;' />
-<path d='M 437.72 444.10 L 424.68 445.14 L 429.95 447.65 L 428.40 453.28 Z' style='fill-rule: evenodd; fill: #000000; stroke-width: 2.13; stroke: none; stroke-dasharray: 11.38,11.38; stroke-linecap: butt;' />
-<polyline points='282.28,515.16 429.95,447.65 ' style='stroke-width: 2.13; stroke-dasharray: 11.38,11.38; stroke-linecap: butt;' />
-<path d='M 636.40 140.34 L 623.76 143.69 L 629.39 145.22 L 628.87 151.03 Z' style='fill-rule: evenodd; fill: #000000; stroke-width: 2.13; stroke: none; stroke-dasharray: 11.38,11.38; stroke-linecap: butt;' />
-<polyline points='476.96,251.25 629.39,145.22 ' style='stroke-width: 2.13; stroke-dasharray: 11.38,11.38; stroke-linecap: butt;' />
+<path d='M 437.99 253.76 L 428.94 244.32 L 430.33 249.99 L 424.99 252.35 Z' style='fill-rule: evenodd; fill: #000000; stroke-width: 2.13; stroke: none; stroke-dasharray: 11.38,11.38; stroke-linecap: butt;' />
+<polyline points='85.33,80.29 430.33,249.99 ' style='stroke-width: 2.13; stroke-dasharray: 11.38,11.38; stroke-linecap: butt;' />
+<path d='M 642.78 146.49 L 632.38 154.42 L 638.18 153.67 L 639.92 159.25 Z' style='fill-rule: evenodd; fill: #000000; stroke-width: 2.13; stroke: none; stroke-dasharray: 11.38,11.38; stroke-linecap: butt;' />
+<polyline points='470.58,415.15 638.18,153.67 ' style='stroke-width: 2.13; stroke-dasharray: 11.38,11.38; stroke-linecap: butt;' />
+<path d='M 437.73 443.71 L 424.70 444.77 L 429.98 447.27 L 428.43 452.90 Z' style='fill-rule: evenodd; fill: #000000; stroke-width: 2.13; stroke: none; stroke-dasharray: 11.38,11.38; stroke-linecap: butt;' />
+<polyline points='282.27,515.13 429.98,447.27 ' style='stroke-width: 2.13; stroke-dasharray: 11.38,11.38; stroke-linecap: butt;' />
+<path d='M 636.38 140.32 L 623.74 143.64 L 629.37 145.18 L 628.83 150.99 Z' style='fill-rule: evenodd; fill: #000000; stroke-width: 2.13; stroke: none; stroke-dasharray: 11.38,11.38; stroke-linecap: butt;' />
+<polyline points='476.98,250.85 629.37,145.18 ' style='stroke-width: 2.13; stroke-dasharray: 11.38,11.38; stroke-linecap: butt;' />
 <circle cx='64.98' cy='411.23' r='17.43' style='stroke-width: 0.71; fill: #000000;' />
 <circle cx='64.98' cy='240.76' r='17.43' style='stroke-width: 0.71; fill: #000000;' />
 <circle cx='64.98' cy='70.29' r='17.43' style='stroke-width: 0.71; fill: #000000;' />
-<circle cx='458.34' cy='434.67' r='17.43' style='stroke-width: 0.71; fill: #000000;' />
+<circle cx='458.34' cy='434.24' r='17.43' style='stroke-width: 0.71; fill: #000000;' />
 <circle cx='655.02' cy='127.39' r='17.43' style='stroke-width: 0.71; fill: #000000;' />
 <circle cx='261.66' cy='524.59' r='17.43' style='stroke-width: 0.71; fill: #000000;' />
-<circle cx='458.34' cy='264.20' r='17.43' style='stroke-width: 0.71; fill: #000000;' />
+<circle cx='458.34' cy='263.77' r='17.43' style='stroke-width: 0.71; fill: #000000;' />
 <text x='64.98' y='415.14' text-anchor='middle' style='font-size: 11.38px; font-weight: bold; fill: #FFFFFF; font-family: sans;' textLength='5.70px' lengthAdjust='spacingAndGlyphs'>v</text>
 <text x='64.98' y='244.67' text-anchor='middle' style='font-size: 11.38px; font-weight: bold; fill: #FFFFFF; font-family: sans;' textLength='14.55px' lengthAdjust='spacingAndGlyphs'>w1</text>
 <text x='64.98' y='74.20' text-anchor='middle' style='font-size: 11.38px; font-weight: bold; fill: #FFFFFF; font-family: sans;' textLength='14.55px' lengthAdjust='spacingAndGlyphs'>w2</text>
-<text x='458.34' y='438.58' text-anchor='middle' style='font-size: 11.38px; font-weight: bold; fill: #FFFFFF; font-family: sans;' textLength='5.70px' lengthAdjust='spacingAndGlyphs'>x</text>
+<text x='458.34' y='438.16' text-anchor='middle' style='font-size: 11.38px; font-weight: bold; fill: #FFFFFF; font-family: sans;' textLength='5.70px' lengthAdjust='spacingAndGlyphs'>x</text>
 <text x='655.02' y='131.31' text-anchor='middle' style='font-size: 11.38px; font-weight: bold; fill: #FFFFFF; font-family: sans;' textLength='5.70px' lengthAdjust='spacingAndGlyphs'>y</text>
 <text x='261.66' y='528.51' text-anchor='middle' style='font-size: 11.38px; font-weight: bold; fill: #FFFFFF; font-family: sans;' textLength='12.03px' lengthAdjust='spacingAndGlyphs'>z1</text>
-<text x='458.34' y='268.11' text-anchor='middle' style='font-size: 11.38px; font-weight: bold; fill: #FFFFFF; font-family: sans;' textLength='12.03px' lengthAdjust='spacingAndGlyphs'>z2</text>
+<text x='458.34' y='267.69' text-anchor='middle' style='font-size: 11.38px; font-weight: bold; fill: #FFFFFF; font-family: sans;' textLength='12.03px' lengthAdjust='spacingAndGlyphs'>z2</text>
 </g>
 <g clip-path='url(#cpMC4wMHw3MjAuMDB8MC4wMHw1NzYuMDA=)'>
 <text x='5.98' y='15.89' style='font-size: 14.40px; font-family: sans;' textLength='216.98px' lengthAdjust='spacingAndGlyphs'>geom_dag_arrow dashed linetype</text>

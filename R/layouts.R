@@ -15,8 +15,9 @@
 #' @param .vars A list of character vectors, where each vector represents a
 #'   single time period. Alternatively, a data frame where the first column is
 #'   the variable name and the second column is the time period.
-#' @param time_points A numeric vector of time points with no missing values,
-#'   one element per time period in `.vars`. Default is `NULL`, which creates
+#' @param time_points A numeric vector of finite time points with no missing
+#'   values, one element per time period in `.vars`. A `Date` or `difftime`
+#'   vector is used at its numeric value. Default is `NULL`, which creates
 #'   a sequence from 1 to the number of time periods (the length of `.vars`).
 #'   A data frame carries its own time points in its second column, so
 #'   supplying both is an error.
@@ -175,16 +176,27 @@ time_ordered_coords <- function(
     .vars <- split(.vars[[1]], times)
   }
 
+  # Dates and time differences are positions on a time axis already, so they
+  # are placed at their numeric values
+  if (inherits(time_points, c("Date", "difftime"))) {
+    time_points <- as.numeric(time_points)
+  }
   if (
-    !is.null(time_points) && (!is.numeric(time_points) || anyNA(time_points))
+    !is.null(time_points) &&
+      (!is.numeric(time_points) ||
+        anyNA(time_points) ||
+        any(is.infinite(time_points)))
   ) {
     abort(
       c(
-        "{.arg time_points} must be numeric with no missing values.",
-        "x" = if (is.numeric(time_points)) {
+        "{.arg time_points} must be finite numbers with no missing values.",
+        "x" = if (!is.numeric(time_points)) {
+          "It is {.cls {class(time_points)}}."
+        } else if (anyNA(time_points)) {
           "{.arg time_points} has {sum(is.na(time_points))} missing value{?s}."
         } else {
-          "It is {.cls {class(time_points)}}."
+          "{.arg time_points} has {sum(is.infinite(time_points))} infinite
+           value{?s}."
         }
       ),
       error_class = "ggdag_type_error"

@@ -6,6 +6,11 @@
 # noise (1e-10). Regenerate it only when the layout engine's output is
 # intended to change.
 #
+# The router's tests place the canonical DAGs with a frozen copy of these
+# layouts as an earlier engine drew them, fixtures/route-scene-layouts.rds,
+# so that they do not move with the layout engine. This script leaves that
+# file alone.
+#
 # Run non-interactively from the package root:
 #   Rscript tests/testthat/fixtures/make-layout-fixtures.R
 

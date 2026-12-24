@@ -20,8 +20,9 @@ time_ordered_coords(
 single time period. Alternatively, a data frame where the first column is
 the variable name and the second column is the time period.}
 
-\item{time_points}{A numeric vector of time points with no missing values,
-one element per time period in \code{.vars}. Default is \code{NULL}, which creates
+\item{time_points}{A numeric vector of finite time points with no missing
+values, one element per time period in \code{.vars}. A \code{Date} or \code{difftime}
+vector is used at its numeric value. Default is \code{NULL}, which creates
 a sequence from 1 to the number of time periods (the length of \code{.vars}).
 A data frame carries its own time points in its second column, so
 supplying both is an error.}

@@ -398,10 +398,12 @@ other_nodes <- function(scene, i) {
   scene$nodes[keep, , drop = FALSE]
 }
 
-# Canonical DAG scenes: the layout fixture's data-space coordinates mapped
+# Canonical DAG scenes: the frozen layouts' data-space coordinates mapped
 # into a panel with a fixed margin using independent x and y scaling, which
-# reproduces the free aspect ratio of a real ggplot panel.
-layout_fixture <- readRDS(test_path("fixtures", "layout-invariance.rds"))
+# reproduces the free aspect ratio of a real ggplot panel. The layouts are
+# kept in a fixture of their own, never regenerated with the layout engine,
+# so that the router is tested on the same scenes whatever the engine does.
+layout_fixture <- readRDS(test_path("fixtures", "route-scene-layouts.rds"))
 
 to_mm_range <- function(v, lo, hi) {
   rg <- range(v)

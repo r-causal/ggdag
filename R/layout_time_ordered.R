@@ -103,6 +103,21 @@ find_descendants <- function(node, directed_edges) {
   visited
 }
 
+#' Which rows of an edge data frame are bidirected edges
+#'
+#' @param edges_df A data frame with columns `name` and `to`, optionally
+#'   `direction`.
+#' @return A logical vector, one entry per row.
+#' @noRd
+bidirected_rows <- function(edges_df) {
+  if (!"direction" %in% names(edges_df)) {
+    return(rep(FALSE, nrow(edges_df)))
+  }
+  !is.na(edges_df$to) &
+    !is.na(edges_df$direction) &
+    edges_df$direction == "<->"
+}
+
 #' Split an edge data frame into directed and bidirected edges
 #'
 #' A bidirected edge constrains its two nodes to share a layer; only directed
@@ -113,13 +128,7 @@ find_descendants <- function(node, directed_edges) {
 #' @return A list with `directed` and `bidirected` data frames.
 #' @noRd
 split_edge_types <- function(edges_df) {
-  if ("direction" %in% names(edges_df)) {
-    is_bidirected <- !is.na(edges_df$to) &
-      !is.na(edges_df$direction) &
-      edges_df$direction == "<->"
-  } else {
-    is_bidirected <- rep(FALSE, nrow(edges_df))
-  }
+  is_bidirected <- bidirected_rows(edges_df)
 
   list(
     directed = edges_df[!is.na(edges_df$to) & !is_bidirected, , drop = FALSE],
@@ -761,28 +770,23 @@ barycenter_sort <- function(layer_nodes, edges_df, sweeps = 40L) {
 #' median of its parents' positions) and backward passes (median of its
 #' children's positions) pull connected nodes into vertical alignment; after
 #' each layer update the within-layer order is restored with a `node_gap`
-#' minimum gap. Because the dummy chains route multi-layer edges through
-#' every intermediate layer, long edges pull their endpoints together layer
-#' by layer instead of being invisible to the sweeps. Parts of the DAG that
-#' no edge joins, directed or bidirected, are then brought back within
-#' `node_gap` of each other by `close_empty_bands()`. The dummies are dropped
-#' at the end, so the real nodes' positions can seed `force_directed_y()`.
+#' minimum gap, moving the layer's nodes as little as possible. Because the
+#' dummy chains route multi-layer edges through every intermediate layer,
+#' long edges pull their endpoints together layer by layer instead of being
+#' invisible to the sweeps. Parts of the DAG that no directed edge joins are
+#' then brought back within `node_gap` of each other by
+#' `close_empty_bands()`. Bidirected edges take no part in the sweeps, so
+#' they hold nothing in place, and two parts joined only by one are brought
+#' together like any others. The dummies are dropped at the end, so the real
+#' nodes' positions can seed `force_directed_y()`.
 #'
 #' @param augmented The `augmented` element of an `order_layers()` result:
 #'   a list with `layer_nodes`, `layer_assign`, and `edges`.
 #' @param node_gap Vertical spacing unit between same-layer nodes.
 #' @param sweeps Number of forward-plus-backward sweep iterations.
-#' @param bidirected Data frame of bidirected edges with `name` and `to`. They
-#'   take no part in the sweeps, but the two nodes of one are drawn joined,
-#'   so no band between them is closed.
 #' @return A named numeric vector of Y positions covering every real node.
 #' @noRd
-median_y_init <- function(
-  augmented,
-  node_gap = 85,
-  sweeps = 4L,
-  bidirected = NULL
-) {
+median_y_init <- function(augmented, node_gap = 85, sweeps = 4L) {
   aug_layers <- augmented$layer_nodes
   aug_edges <- augmented$edges[!is.na(augmented$edges$to), , drop = FALSE]
 
@@ -794,16 +798,19 @@ median_y_init <- function(
     y[nodes] <- offset + (seq_along(nodes) - 1) * node_gap
   }
 
+  # Restores the layer's order and gaps by moving its nodes as little as
+  # possible: the least-squares positions with each node at least node_gap
+  # beyond the one before it. Less each node's minimum offset, that is the
+  # isotonic regression of the positions, which keeps the layer's mean, so
+  # a crowded layer spreads about where its nodes want to be. Pushing only
+  # the later node of each pair would carry the layer, and the part of the
+  # DAG hanging from it, a little further one way on every sweep.
   fix_layer <- function(y, nodes) {
     yy <- y[nodes]
-    if (length(nodes) > 1) {
-      for (j in seq(2, length(nodes))) {
-        if (yy[j] - yy[j - 1] < node_gap) {
-          yy[j] <- yy[j - 1] + node_gap
-        }
-      }
+    if (length(nodes) > 1 && any(diff(yy) < node_gap)) {
+      offset <- (seq_along(nodes) - 1) * node_gap
+      y[nodes] <- stats::isoreg(unname(yy) - offset)$yf + offset
     }
-    y[nodes] <- yy
     y
   }
 
@@ -828,14 +835,9 @@ median_y_init <- function(
     }
   }
 
-  # Restoring a gap pushes the later node of a pair upward, so each sweep
-  # can carry a connected part of the DAG upward with it, while a node no
-  # edge reaches never moves at all
-  joined <- aug_edges[, c("name", "to")]
-  if (!is.null(bidirected) && nrow(bidirected) > 0) {
-    joined <- rbind(joined, bidirected[, c("name", "to")])
-  }
-  reach <- drawn_edge_extent(list(y = y), joined)
+  # A node no edge reaches never moves, and a part of the DAG that no edge
+  # ties to the rest settles wherever its own edges take it
+  reach <- drawn_edge_extent(list(y = y), aug_edges)
   y <- close_empty_bands(y, reach$lo, reach$hi, node_gap)
   y[!startsWith(names(y), dummy_node_prefix)]
 }
@@ -851,15 +853,20 @@ median_y_init <- function(
 #' spacing put it, so a separate component can end up many layer gaps from
 #' the rest with nothing to bring it back.
 #'
-#' A band of the within-layer axis that no node occupies and no edge reaches
-#' into, as drawn, separates parts of the DAG that nothing ties together.
-#' Each such band wider than `node_gap` is closed to `node_gap` by moving
-#' everything beyond it rigidly toward the rest. Every edge of a connected
-#' part spans a band its nodes sit on both sides of, so a connected DAG
-#' comes back unchanged. Each part keeps its own geometry, every node keeps
-#' its side of every band, and anything drawn on one side of a closed band
-#' stays `node_gap` clear of anything drawn on the other, so no crossing or
-#' overlap is created or removed.
+#' A band of the within-layer axis that no node occupies and none of the
+#' given edges reaches into, as drawn, separates parts of the DAG that those
+#' edges do not tie together. Each such band wider than `node_gap` is closed
+#' to `node_gap` by moving everything beyond it rigidly toward the rest.
+#' Every given edge spans a band its nodes sit on both sides of, so parts
+#' those edges connect come back unchanged. Each part keeps its own geometry,
+#' every node keeps its side of every band, and anything the given edges draw
+#' on one side of a closed band stays `node_gap` clear of anything drawn on
+#' the other, so no crossing or overlap among them is created or removed.
+#'
+#' The caller chooses the edges that hold a band open. The layout passes the
+#' directed edges it optimized, so an edge it set aside, a bidirected edge or
+#' a directed edge dropped because it contradicts the given time periods, is
+#' still drawn but may cross a band that is closed.
 #'
 #' @param y Named numeric vector of positions along the within-layer axis.
 #' @param edge_lo,edge_hi Numeric vectors giving, for every edge, the lowest
@@ -2272,6 +2279,7 @@ compute_time_ordered_layout <- function(
         layer_assign = layer_assign,
         spanning_arcs = spanning_arcs
       )
+      drawn_bidirected <- bidirected_rows(edges_df)
       run_geometry <- function(y_init) {
         positions <- force_directed_y(
           layer_nodes,
@@ -2296,10 +2304,16 @@ compute_time_ordered_layout <- function(
           trace_curvature = trace_curvature,
           spanning_arcs = spanning_arcs
         )
-        # The force simulation and the correction answer to the edges alone,
-        # so they can carry one component away from another as the median
-        # sweeps can
-        reach <- drawn_edge_extent(positions, edges_df, drawn_curvature)
+        # The force simulation and the correction answer to the directed
+        # edges alone, so they can carry one part of the DAG away from
+        # another that only bidirected edges, or nothing, ties to it. The
+        # bidirected arcs are traced as drawn by the correction but hold no
+        # band open, so such parts are brought back together as well.
+        reach <- drawn_edge_extent(
+          positions,
+          edges_df[!drawn_bidirected, , drop = FALSE],
+          drawn_curvature[!drawn_bidirected]
+        )
         positions$y <- close_empty_bands(
           positions$y,
           reach$lo,
@@ -2315,11 +2329,7 @@ compute_time_ordered_layout <- function(
       # result.
       even_result <- run_geometry(NULL)
       median_result <- run_geometry(
-        median_y_init(
-          ordering$augmented,
-          node_gap = node_gap,
-          bidirected = split_edge_types(edges_df)$bidirected
-        )
+        median_y_init(ordering$augmented, node_gap = node_gap)
       )
       positions <- better_positions(
         even_result,
@@ -2504,7 +2514,11 @@ mirror_symmetric_positions <- function(positions, tol = 1) {
 #'
 #' Compares two stage 3/4 results computed on the same internal coordinate
 #' scale: fewer straight-line edge crossings wins, then fewer node-edge
-#' overlaps, then lower stress. Ties keep the first candidate. The overlap
+#' overlaps, then lower stress. Ties keep the first candidate, and two
+#' stresses within floating-point noise of each other tie: the candidates of
+#' a symmetric DAG are often mirror images, whose stress differs only in the
+#' last bits of the sum, so the even-spacing candidate is kept for them
+#' rather than whichever mirror image the rounding favours. The overlap
 #' count traces bidirected rows as the arcs they are drawn with, so a
 #' candidate whose arcs clear the nodes beats one whose arcs pass through
 #' them even when the straight-line criteria tie.
@@ -2562,10 +2576,11 @@ better_positions <- function(
   score_a <- score(a)
   score_b <- score(b)
   for (i in seq_along(score_a)) {
-    if (score_b[[i]] < score_a[[i]]) {
+    tol <- 1e-9 * max(abs(score_a[[i]]), abs(score_b[[i]]))
+    if (score_b[[i]] < score_a[[i]] - tol) {
       return(b)
     }
-    if (score_a[[i]] < score_b[[i]]) {
+    if (score_a[[i]] < score_b[[i]] - tol) {
       return(a)
     }
   }

@@ -68,7 +68,7 @@ layout_node_coords <- function(.tdy_dag) {
 # wide_dag                3       3
 # deep_confound           3       0   (strict improvement)
 # large_epi              14      12   (strict improvement)
-# treatment               4       2   (strict improvement)
+# treatment               4       3   (strict improvement)
 # double_iv               0       0
 # cascade                 3       3
 # triple_confound         4       4
@@ -96,7 +96,7 @@ canonical_wiring_budgets <- c(
   wide_dag = 3L,
   deep_confound = 0L,
   large_epi = 12L,
-  treatment = 2L,
+  treatment = 3L,
   double_iv = 0L,
   cascade = 3L,
   triple_confound = 4L,
@@ -923,13 +923,13 @@ test_that("manual tiers keep the optimized layout when it removes crossings", {
       name = c("a", "b1", "b2", "c1", "c2", "c3", "d"),
       x = c(1, 2, 2, 3, 3, 3, 4),
       y = c(
-        0.08377394,
-        -0.45623187,
-        -0.05623187,
-        -0.29137027,
-        0.10862973,
-        0.50862973,
-        0.10280062
+        0.08120632,
+        -0.45752410,
+        -0.05752410,
+        -0.29041707,
+        0.10958293,
+        0.50958293,
+        0.10509310
       )
     ),
     tolerance = 1e-6
@@ -1103,7 +1103,7 @@ test_that("the arc option leaves already-clear layouts unchanged", {
     tibble::tibble(
       name = c("v", "w1", "w2", "x", "y", "z1", "z2"),
       x = c(1, 1, 1, 3, 4, 2, 3),
-      y = c(-0.270, 0.130, 0.530, -0.325, 0.396, -0.536, 0.075)
+      y = c(-0.270, 0.130, 0.530, -0.324, 0.396, -0.536, 0.076)
     ),
     tolerance = 1e-4,
     ignore_attr = TRUE

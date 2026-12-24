@@ -408,7 +408,7 @@ test_that("the canonical DAGs route exactly as they did before", {
   expect_named(fixture, names(canonical_dag_specs))
 
   for (name in names(canonical_dag_specs)) {
-    scene <- canonical_mm_scene(canonical_dag_specs[[name]])
+    scene <- canonical_mm_scene(name)
     # the guard the rest of the block rests on
     expect_identical(
       anyDuplicated(rbind(

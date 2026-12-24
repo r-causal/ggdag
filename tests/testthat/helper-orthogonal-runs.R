@@ -17,7 +17,11 @@
 #    port or the run into one port that the router merges on purpose for the
 #    paths of one layer (`orthogonal_coincidences()`).
 
-# The DAG of the README, laid out in time order as the README lays it out.
+# The DAG of the README, at the coordinates an earlier version of the
+# time-ordered layout gave it. The router's tests below were written against
+# this scene, and their tables of known failures count what the router draws
+# in it, so the coordinates are pinned here rather than recomputed: a change
+# to the layout engine moves the README's picture but not the router's tests.
 readme_time_ordered_dag <- function() {
   dagify(
     y ~ x + z2 + w2 + w1,
@@ -27,7 +31,18 @@ readme_time_ordered_dag <- function() {
     w1 ~ ~w2,
     exposure = "x",
     outcome = "y",
-    coords = time_ordered_coords()
+    coords = list(
+      x = c(v = 1, w1 = 1, w2 = 1, x = 3, y = 4, z1 = 2, z2 = 3),
+      y = c(
+        v = -0.313,
+        w1 = 0.102,
+        w2 = 0.502,
+        x = 0.142,
+        y = 0.452,
+        z1 = -0.626,
+        z2 = -0.258
+      )
+    )
   )
 }
 
@@ -49,8 +64,12 @@ readme_orthogonal_plot <- function(node_size = 16, dag_theme = FALSE) {
   p + ggplot2::theme(legend.position = "bottom")
 }
 
-# The canonical DAG `name` from `canonical_dag_specs`, laid out with
-# `time_ordered_coords()`, with the exposure and outcome given.
+# The canonical DAG `name` from `canonical_dag_specs`, with the exposure and
+# outcome given, at the coordinates `time_ordered_coords()` gave it in an
+# earlier version of the time-ordered layout. These are the scenes the
+# router's tests and fixtures were drawn from, so they are read from
+# fixtures/route-scene-layouts.rds, which does not move with the layout
+# engine, as the README's coordinates are pinned above.
 canonical_time_ordered_dag <- function(name, exposure = NULL, outcome = NULL) {
   spec <- canonical_dag_specs[[name]]
   dag <- dagitty::dagitty(paste0("dag { ", paste(spec, collapse = "; "), " }"))
@@ -60,7 +79,8 @@ canonical_time_ordered_dag <- function(name, exposure = NULL, outcome = NULL) {
   if (!is.null(outcome)) {
     dagitty::outcomes(dag) <- outcome
   }
-  withr::with_seed(1234, tidy_dagitty(dag, layout = time_ordered_coords()))
+  layouts <- readRDS(test_path("fixtures", "route-scene-layouts.rds"))
+  withr::with_seed(1234, tidy_dagitty(dag, layout = layouts[[name]]$dag_coords))
 }
 
 # The exposure and outcome of the canonical DAGs whose adjustment sets are
