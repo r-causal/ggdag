@@ -539,7 +539,9 @@ test_that("a plotmath label of several expressions warns that only the first is 
   plot <- property_plot(dag, parse = TRUE)
   expect_warning(
     drawn <- label_property_draw(plot, c(4, 3)),
-    "alpha\\nbeta",
+    # named as written, the line break escaped
+    "\"alpha\\nbeta\"",
+    fixed = TRUE,
     class = "ggdag_label_parse_warning"
   )
   expect_identical(
@@ -577,7 +579,7 @@ test_that("the unresolved warning does not suggest wrapping a parsed label", {
     name = "only",
     unresolved = "beta[1]",
     dropped = character(),
-    parse = TRUE,
+    params = list(parse = TRUE),
     draw = new_label_draw(1)
   )
   expect_no_match(

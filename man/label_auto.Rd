@@ -140,7 +140,10 @@ nothing.}
 \item{parse}{If \code{TRUE}, each label is parsed into an expression and drawn
 as described in \link[grDevices:plotmath]{grDevices::plotmath}, so \code{"beta[1]"} draws a subscripted
 beta. The expression is what is measured and placed. \code{wrap} does not
-apply to a parsed label, whose line breaks are the expression's own.}
+apply to a parsed label, whose line breaks are the expression's own. A
+label that parses to several expressions, such as \code{"alpha\\nbeta"}, is
+drawn as its first, with a warning; join the parts into one expression,
+such as \code{"atop(alpha, beta)"}, to draw them all.}
 
 \item{box.padding}{Accepted for compatibility with the repel label geoms
 and ignored.}

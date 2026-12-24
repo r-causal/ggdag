@@ -2915,6 +2915,9 @@ GeomDagLabelAuto <- ggplot2::ggproto(
       layout,
       coord
     )
+    if (isTRUE(params$parse)) {
+      warn_label_parse_several(data$label)
+    }
     labelled <- vapply(grobs, inherits, logical(1), "dag_labels_auto")
     if (!any(labelled)) {
       return(grobs)
@@ -3141,6 +3144,49 @@ parse_label_text <- function(label) {
   out
 }
 
+#' Warn about labels that parse to several expressions
+#'
+#' A parsed label is drawn as its first expression only, so a label such as
+#' `"alpha\nbeta"`, which parses to two, would otherwise lose its second
+#' part without a word. A label that does not parse is left for the draw to
+#' report.
+#'
+#' @param label Character vector of label text.
+#' @return `TRUE` if a warning was signalled, `FALSE` otherwise, invisibly.
+#' @noRd
+warn_label_parse_several <- function(label) {
+  label <- unique(as.character(label[!is.na(label)]))
+  n_parsed <- vapply(
+    label,
+    function(text) {
+      tryCatch(
+        length(parse(text = text, keep.source = FALSE)),
+        error = function(cnd) 1L
+      )
+    },
+    integer(1),
+    USE.NAMES = FALSE
+  )
+  several <- label[n_parsed > 1]
+  if (length(several) == 0) {
+    return(invisible(FALSE))
+  }
+  # quoted and escaped here rather than by `{.val}`, which prints the line
+  # break that splits such a label as a space
+  several_names <- cli::cli_vec(
+    encodeString(several, quote = "\""),
+    list("vec-trunc" = length(several))
+  )
+  warn(
+    c(
+      "{length(several)} label{?s} parse{?s/} to more than one expression, and only the first is drawn: {several_names}.",
+      "i" = "Join the parts into one expression, such as {.code atop(alpha, beta)} for two lines or {.code paste(alpha, beta)} for one."
+    ),
+    warning_class = "ggdag_label_parse_warning"
+  )
+  invisible(TRUE)
+}
+
 #' Check a leader threshold
 #'
 #' `min.segment.length` is a distance in the millimetres the placement works
@@ -3310,7 +3356,8 @@ report_unresolved_labels <- function(x) {
   }
   draw$panels[[x$name]] <- list(
     unresolved = x$unresolved,
-    dropped = x$dropped
+    dropped = x$dropped,
+    parse = isTRUE(x$params$parse)
   )
   if (draw$warned || length(draw$panels) < draw$n_panels) {
     return(invisible(NULL))
@@ -3322,65 +3369,73 @@ report_unresolved_labels <- function(x) {
       use.names = FALSE
     ))
   }
-  unresolved <- collect("unresolved")
-  dropped <- collect("dropped")
   # Completing the tally is not warning: a draw that placed everything says
   # nothing and leaves the next draw free to speak for its own picture.
-  # Every dropped label is unresolved, so a label was kept on the drawing
-  # exactly when more labels are unresolved than dropped, whether or not the
-  # kept one shares its text with a dropped one.
   draw$warned <- warn_unresolved_labels(
-    unique(unresolved),
-    unique(dropped),
-    kept_any = length(unresolved) > length(dropped)
+    collect("unresolved"),
+    collect("dropped"),
+    parse = any(vapply(draw$panels, `[[`, logical(1), "parse"))
   )
   invisible(NULL)
 }
 
 #' Warn about the labels a draw could not place
 #'
-#' @param unresolved Character vector of labels the engine could not place
-#'   clear of the drawing.
-#' @param dropped Character vector of those that were left out of the picture
-#'   for exceeding `max.overlaps`, which is a subset of `unresolved`.
-#' @param kept_any Whether any unresolved label was kept on the drawing.
-#'   `NULL`, the default, reads it from the names, which is right unless two
-#'   labels share a text and only one of them was left out.
+#' The counts in the warning are of labels, one per unresolved row, and the
+#' lists name each text once, so two labels that share a text count as two
+#' and are named as one.
+#'
+#' @param unresolved Character vector with the text of each label the engine
+#'   could not place clear of the drawing.
+#' @param dropped Character vector with the text of each of those that was
+#'   left out of the picture for exceeding `max.overlaps`; its rows are a
+#'   subset of the rows of `unresolved`.
+#' @param parse Whether the labels were parsed as plotmath, which `wrap`
+#'   cannot break, so the hint does not offer it.
 #' @return `TRUE` if a warning was signalled, `FALSE` otherwise, invisibly.
 #' @noRd
-warn_unresolved_labels <- function(unresolved, dropped, kept_any = NULL) {
-  # every dropped label is unresolved, so the first line names it even when
-  # a caller hands it in `dropped` alone
-  unresolved <- union(unresolved, dropped)
-  if (length(unresolved) == 0) {
+warn_unresolved_labels <- function(unresolved, dropped, parse = FALSE) {
+  # every dropped label is unresolved, so the first line counts and names it
+  # even when a caller hands it in `dropped` alone
+  n_unresolved <- max(length(unresolved), length(dropped))
+  n_dropped <- length(dropped)
+  if (n_unresolved == 0) {
     return(invisible(FALSE))
   }
   # A label the allowance kept is still sitting on the drawing, so the first
   # line names every label the engine could not place and the second says
-  # which of them the allowance took out of the picture.
-  kept_any <- kept_any %||% (length(dropped) < length(unresolved))
-  # Every label is named, however many there are: cli would otherwise
+  # which of them the allowance took out of the picture. A label was kept
+  # exactly when more labels are unresolved than dropped, whether or not it
+  # shares its text with a dropped one.
+  kept_any <- n_dropped < n_unresolved
+  # Every text is named, however many there are: cli would otherwise
   # shorten a long list, and a label left out of the picture would then be
   # left out of the warning as well.
+  unresolved <- union(unresolved, dropped)
+  dropped <- unique(dropped)
   unresolved_names <- cli::cli_vec(
     unresolved,
     list("vec-trunc" = length(unresolved))
   )
   dropped_names <- cli::cli_vec(dropped, list("vec-trunc" = length(dropped)))
-  hint <- if (kept_any) {
-    "Draw the plot on a larger device, shorten the labels or wrap them with {.arg wrap}, or leave {cli::qty(length(unresolved))}{?it/them} out with {.code max.overlaps = 0}."
+  hint <- if (kept_any && parse) {
+    "Draw the plot on a larger device or shorten the labels, or leave {cli::qty(n_unresolved)}{?it/them} out with {.code max.overlaps = 0}."
+  } else if (kept_any) {
+    "Draw the plot on a larger device, shorten the labels or wrap them with {.arg wrap}, or leave {cli::qty(n_unresolved)}{?it/them} out with {.code max.overlaps = 0}."
+  } else if (parse) {
+    "Draw the plot on a larger device, or shorten the labels, to make room for {cli::qty(n_unresolved)}{?it/them}."
   } else {
-    "Draw the plot on a larger device, or shorten the labels or wrap them with {.arg wrap}, to make room for {cli::qty(length(unresolved))}{?it/them}."
+    "Draw the plot on a larger device, or shorten the labels or wrap them with {.arg wrap}, to make room for {cli::qty(n_unresolved)}{?it/them}."
   }
-  if (length(dropped) > 0) {
+  if (n_dropped > 0) {
     detail <- if (kept_any) {
-      "{length(dropped)} of them {?was/were} left out for hitting more than {.arg max.overlaps} allows: {.val {dropped_names}}."
+      "{n_dropped} of them {?was/were} left out for hitting more than {.arg max.overlaps} allows: {.val {dropped_names}}."
     } else {
-      "{cli::qty(length(dropped))}{?It/They} {?was/were} left out for hitting more than {.arg max.overlaps} allows."
+      "{cli::qty(n_dropped)}{?It/They} {?was/were} left out for hitting more than {.arg max.overlaps} allows."
     }
     warn(
       c(
-        "{length(unresolved)} label{?s} could not be placed clear of the drawing: {.val {unresolved_names}}.",
+        "{n_unresolved} label{?s} could not be placed clear of the drawing: {.val {unresolved_names}}.",
         "x" = detail,
         "i" = hint
       ),
@@ -3390,7 +3445,7 @@ warn_unresolved_labels <- function(unresolved, dropped, kept_any = NULL) {
   }
   warn(
     c(
-      "{length(unresolved)} label{?s} could not be placed clear of the drawing: {.val {unresolved_names}}.",
+      "{n_unresolved} label{?s} could not be placed clear of the drawing: {.val {unresolved_names}}.",
       "i" = hint
     ),
     warning_class = "ggdag_label_unresolved_warning"
@@ -4518,7 +4573,10 @@ densify_polyline <- function(px, py, spacing) {
 #' @param parse If `TRUE`, each label is parsed into an expression and drawn
 #'   as described in [grDevices::plotmath], so `"beta[1]"` draws a subscripted
 #'   beta. The expression is what is measured and placed. `wrap` does not
-#'   apply to a parsed label, whose line breaks are the expression's own.
+#'   apply to a parsed label, whose line breaks are the expression's own. A
+#'   label that parses to several expressions, such as `"alpha\nbeta"`, is
+#'   drawn as its first, with a warning; join the parts into one expression,
+#'   such as `"atop(alpha, beta)"`, to draw them all.
 #' @param box.padding Accepted for compatibility with the repel label geoms
 #'   and ignored.
 #'
