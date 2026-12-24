@@ -242,6 +242,52 @@ test_that("time_points must be numbers with no missing values", {
   )
 })
 
+test_that("time_points must be finite", {
+  tiers <- list(c("x", "y"), "q")
+
+  for (optimize in c(TRUE, FALSE)) {
+    expect_error(
+      time_ordered_coords(tiers, time_points = c(1, Inf), optimize = optimize),
+      "finite",
+      class = "ggdag_type_error"
+    )
+    expect_error(
+      time_ordered_coords(tiers, time_points = c(-Inf, 2), optimize = optimize),
+      "finite",
+      class = "ggdag_type_error"
+    )
+  }
+})
+
+test_that("Date and difftime time_points become their numeric values", {
+  tiers <- list("z", "x", "y")
+  dates <- as.Date("2020-01-01") + c(0, 30, 400)
+  days <- as.difftime(c(1, 2, 5), units = "days")
+
+  for (time_points in list(dates, days)) {
+    for (optimize in c(TRUE, FALSE)) {
+      tidy_dag <- dagify(
+        y ~ x + z,
+        x ~ z,
+        coords = time_ordered_coords(
+          tiers,
+          time_points = time_points,
+          optimize = optimize
+        )
+      ) |>
+        tidy_dagitty()
+      coords <- unique(pull_dag_data(tidy_dag)[, c("name", "x")])
+
+      expect_true(is.numeric(coords$x))
+      expect_false(inherits(coords$x, c("Date", "difftime")))
+      expect_equal(
+        coords$x[match(c("z", "x", "y"), coords$name)],
+        as.numeric(time_points)
+      )
+    }
+  }
+})
+
 test_that("a layout engine failure still falls back to the default layout", {
   local_mocked_bindings(
     compute_time_ordered_layout = function(...) stop("engine failure")

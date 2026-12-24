@@ -324,11 +324,42 @@ test_that("median_y_init() does not drift with more sweeps", {
     diff(range(median_y_init(augmented, node_gap = node_gap, sweeps = sweeps)))
   }
 
-  # Each sweep used to restore the within-layer gaps by pushing nodes one
-  # way only, so every sweep carried the connected nodes further from the
-  # isolated ones and the extent grew without bound
+  # Restoring the within-layer gaps by pushing nodes one way only carried
+  # the connected nodes a little further from the isolated ones on every
+  # sweep. The gaps are now restored about the layer's own positions, and
+  # close_empty_bands() closes whatever separation remains, so more sweeps
+  # cannot widen the layout
   expect_lte(extent(32L) - extent(16L), node_gap)
   expect_lte(extent(64L) - extent(32L), node_gap)
+})
+
+test_that("median_y_init() restores within-layer gaps without drifting", {
+  # Both children of r want r's position. Restoring the gap between them
+  # about that position leaves r where it is; pushing the later child away
+  # instead pulls r after it, a little further every sweep.
+  augmented <- list(
+    layer_nodes = list("r", c("a", "b")),
+    layer_assign = c(r = 0L, a = 1L, b = 1L),
+    edges = data.frame(name = c("r", "r"), to = c("a", "b"))
+  )
+
+  one_sweep <- median_y_init(augmented, node_gap = 85, sweeps = 1L)
+  many_sweeps <- median_y_init(augmented, node_gap = 85, sweeps = 8L)
+  expect_equal(many_sweeps, one_sweep)
+  expect_equal(many_sweeps[["b"]] - many_sweeps[["a"]], 85)
+  expect_equal(
+    many_sweeps[["r"]],
+    (many_sweeps[["a"]] + many_sweeps[["b"]]) / 2
+  )
+})
+
+test_that("a connected DAG does not drift apart along a single edge", {
+  withr::local_seed(1234)
+  # Connected, with {x29, x3, x32} held to the rest by x29 -> x30 alone
+  coords <- within_layer_coords(seeded_dag(40, 0.06, 1))
+
+  expect_lte(largest_empty_band(coords$y), 1)
+  expect_lte(diff(range(coords$y)), 9)
 })
 
 test_that("an isolated node is laid out beside the rest of the DAG", {
@@ -420,25 +451,66 @@ test_that("drawn_edge_extent() counts the bow of a curved edge", {
   expect_equal(curved, list(lo = -bow, hi = 100 + bow))
 })
 
-test_that("median_y_init() treats a bidirected edge as joining its nodes", {
-  # Restoring the gaps carries p and q upward a little every sweep, away from
-  # w, which no directed edge reaches
-  augmented <- list(
-    layer_nodes = list(c("w", "p", "q"), "r"),
-    layer_assign = c(w = 0L, p = 0L, q = 0L, r = 1L),
-    edges = data.frame(name = c("p", "q"), to = c("r", "r"))
+# The widest empty stretch of the within-layer axis that no directed edge
+# crosses, so that only bidirected edges, or nothing, tie the two sides
+largest_loose_band <- function(coords, dag) {
+  y <- stats::setNames(coords$y, coords$name)
+  levels <- sort(unique(y))
+  if (length(levels) < 2) {
+    return(0)
+  }
+  dag_edges <- as.data.frame(dagitty::edges(dag))
+  directed <- dag_edges[dag_edges$e == "->", , drop = FALSE]
+  gaps <- diff(levels)
+  mids <- levels[-1] - gaps / 2
+  tied <- vapply(
+    mids,
+    function(mid) any((y[directed$v] - mid) * (y[directed$w] - mid) < 0),
+    logical(1)
+  )
+  max(0, gaps[!tied])
+}
+
+test_that("parts joined only by a bidirected edge are laid out side by side", {
+  withr::local_seed(1234)
+  dags <- c(
+    # {v5, v10} is joined to the rest by v1 <-> v10 alone
+    "dag { v1 -> v3 v1 -> v4 v1 -> v6 v1 -> v7 v1 -> v2 v3 -> v4 v3 -> v6
+      v3 -> v7 v4 -> v6 v4 -> v8 v6 -> v7 v6 -> v8 v2 -> v8 v5 -> v10
+      v1 <-> v10 }",
+    "dag { v2 -> v10 v9 -> v10 v7 -> v11 v1 <-> v11 v5 -> v9 v5 -> v7
+      v5 -> v10 v4 <-> v7 v8 -> v11 v6 -> v9 v2 -> v11 v2 -> v4 v4 -> v5
+      v4 <-> v8 v6 <-> v10 v4 -> v10 v3 <-> v5 v6 -> v11 v4 -> v6 v3 -> v9 }",
+    "dag { v4 -> v6 v3 -> v8 v1 -> v6 v4 -> v8 v4 -> v5 v1 -> v3 v4 -> v7
+      v1 <-> v2 v3 -> v5 v1 -> v7 v5 -> v6 }"
   )
 
-  unjoined <- median_y_init(augmented, node_gap = 85)
-  expect_equal(unjoined[["p"]] - unjoined[["w"]], 85)
+  for (txt in dags) {
+    dag <- dagitty::dagitty(txt)
+    band <- largest_loose_band(within_layer_coords(dag), dag)
+    expect(
+      band <= 1,
+      sprintf("%s leaves a loose band of %.2f layer gaps.", txt, band)
+    )
+  }
+})
 
-  # drawn joined to p, w keeps the distance the sweeps left between them
-  joined <- median_y_init(
-    augmented,
-    node_gap = 85,
-    bidirected = data.frame(name = "w", to = "p")
+test_that("a band that only a bidirected edge crosses is closed to the node gap", {
+  # {v5, v10} is held to the rest by v1 <-> v10 alone. The arc is drawn, but
+  # it holds no band open, so the two parts end one node gap apart
+  directed <- paste(
+    "v1->v3 v1->v4 v1->v6 v1->v7 v1->v2 v3->v4 v3->v6 v3->v7 v4->v6",
+    "v4->v8 v6->v7 v6->v8 v2->v8 v5->v10"
   )
-  expect_gt(joined[["p"]] - joined[["w"]], 85)
-  expect_equal(joined[["q"]] - joined[["p"]], unjoined[["q"]] - unjoined[["p"]])
-  expect_equal(joined[["r"]] - joined[["p"]], unjoined[["r"]] - unjoined[["p"]])
+  edges <- canonical_dag_edges(strsplit(directed, " ", fixed = TRUE)[[1]])
+  edges$direction <- ifelse(is.na(edges$to), NA, "->")
+  edges <- rbind(edges, data.frame(name = "v1", to = "v10", direction = "<->"))
+  coords <- compute_time_ordered_layout(edges)
+  y <- stats::setNames(coords$y, coords$name)
+  pair <- y[c("v5", "v10")]
+  rest <- y[setdiff(names(y), c("v5", "v10"))]
+
+  # one node gap is 85 internal units, and one layer gap 180
+  gap <- max(min(pair) - max(rest), min(rest) - max(pair))
+  expect_lte(gap, 85 / 180 + 1e-9)
 })
