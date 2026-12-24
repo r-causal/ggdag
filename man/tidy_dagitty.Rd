@@ -51,9 +51,14 @@ The time-ordered layout keeps nodes clear of the edges as they will be
 drawn, so it lays the DAG out for the \code{edge_type} and \code{edge_engine} options
 of \code{\link[=ggdag_options_set]{ggdag_options_set()}} in force when the layout is computed. \code{\link[=ggdag]{ggdag()}} and
 the quick plotting functions that lay a DAG out themselves use their own
-\code{edge_type} and \code{edge_engine} arguments instead. A DAG tidied beforehand
-keeps the layout it was given, so to draw one with arcs, set
-\code{ggdag_options_set(edge_type = "arc")} before tidying it.
+\code{edge_type} and \code{edge_engine} arguments instead. That includes a DAG
+tidied inside the call, such as \code{ggdag(tidy_dagitty(dag), edge_type = "arc")} or \code{dag_saturate(dag) |> ggdag(edge_type = "arc")}: R evaluates
+an argument only when the function first uses it, so the DAG is tidied
+after the plotting function has handed the layout its edge arguments. A
+DAG tidied beforehand, as in \code{td <- tidy_dagitty(dag)} followed by
+\code{ggdag(td, edge_type = "arc")}, keeps the layout it was given then, so to
+draw one with arcs, set \code{ggdag_options_set(edge_type = "arc")} before
+tidying it.
 }
 \examples{
 library(dagitty)

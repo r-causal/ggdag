@@ -19,8 +19,11 @@ if_not_tidy_daggity <- function(.dagitty, ...) {
 #' drawn, and it reads the edge type and engine from the `edge_type` and
 #' `edge_engine` options when it is computed. A quick plotter that lays a DAG
 #' out itself sets those options to the values it was given until it returns,
-#' so an argument reaches the layout just as the option does. A DAG tidied
-#' beforehand was laid out already, under the options in force then.
+#' so an argument reaches the layout just as the option does. Because R
+#' evaluates the DAG argument lazily, that covers a DAG tidied inside the
+#' call, such as `ggdag(tidy_dagitty(dag))`, as long as this runs before the
+#' plotter first reads the argument. A DAG tidied beforehand was laid out
+#' already, under the options in force then.
 #'
 #' A value that is not an edge type or engine is left out, so the layout keeps
 #' the option and the geoms reject the value with the error they always gave.

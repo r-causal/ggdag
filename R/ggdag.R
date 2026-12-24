@@ -5,10 +5,12 @@
 #' @details
 #' When `ggdag()` lays the DAG out itself, the time-ordered layout keeps the
 #' nodes clear of the edges drawn with `edge_type` and `edge_engine`, as do
-#' the other quick plotting functions. A DAG tidied beforehand, or given
-#' coordinates in [dagify()], keeps the layout it already has, which was
-#' computed for the `edge_type` and `edge_engine` options in force at the time;
-#' see [tidy_dagitty()].
+#' the other quick plotting functions. So does a DAG tidied inside the call,
+#' as in `ggdag(tidy_dagitty(dag), edge_type = "arc")`, since R tidies it only
+#' when `ggdag()` first reads it. A DAG tidied beforehand keeps the layout it
+#' was given then, which was computed for the `edge_type` and `edge_engine`
+#' options in force at the time, and a DAG given coordinates in [dagify()]
+#' keeps those coordinates; see [tidy_dagitty()].
 #'
 #' @inheritParams dag_params
 #' @param ... additional arguments passed to `tidy_dagitty()`
@@ -153,6 +155,9 @@ ggdag_classic <- function(
   text_col = "black",
   use_edges = TRUE
 ) {
+  # a classic plot draws ggraph links and arcs whatever the options say, so
+  # those are the edges a DAG it lays out itself is cleared for
+  local_layout_edges("link_arc", "ggraph")
   .tdy_dag <- if_not_tidy_daggity(.tdy_dag, ...)
 
   fontsize <- ifelse(!is.null(label_rect_size), label_rect_size, size * 3.57)

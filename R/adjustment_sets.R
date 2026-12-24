@@ -164,7 +164,9 @@ ggdag_adjustment_set <- function(
   collider_lines = NULL
 ) {
   edge_engine <- match.arg(edge_engine, c("ggraph", "ggarrow"))
-  local_layout_edges(edge_engine = edge_engine)
+  # the edges are drawn as links and bidirected arcs whatever the edge type
+  # option says
+  local_layout_edges("link_arc", edge_engine)
   check_collider_lines(collider_lines)
 
   .tdy_dag <- if_not_tidy_daggity(.tdy_dag) |>

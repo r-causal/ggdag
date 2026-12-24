@@ -165,10 +165,12 @@ a \code{ggplot}
 \details{
 When \code{ggdag()} lays the DAG out itself, the time-ordered layout keeps the
 nodes clear of the edges drawn with \code{edge_type} and \code{edge_engine}, as do
-the other quick plotting functions. A DAG tidied beforehand, or given
-coordinates in \code{\link[=dagify]{dagify()}}, keeps the layout it already has, which was
-computed for the \code{edge_type} and \code{edge_engine} options in force at the time;
-see \code{\link[=tidy_dagitty]{tidy_dagitty()}}.
+the other quick plotting functions. So does a DAG tidied inside the call,
+as in \code{ggdag(tidy_dagitty(dag), edge_type = "arc")}, since R tidies it only
+when \code{ggdag()} first reads it. A DAG tidied beforehand keeps the layout it
+was given then, which was computed for the \code{edge_type} and \code{edge_engine}
+options in force at the time, and a DAG given coordinates in \code{\link[=dagify]{dagify()}}
+keeps those coordinates; see \code{\link[=tidy_dagitty]{tidy_dagitty()}}.
 }
 \examples{
 

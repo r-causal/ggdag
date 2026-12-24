@@ -28,9 +28,15 @@
 #' drawn, so it lays the DAG out for the `edge_type` and `edge_engine` options
 #' of [ggdag_options_set()] in force when the layout is computed. [ggdag()] and
 #' the quick plotting functions that lay a DAG out themselves use their own
-#' `edge_type` and `edge_engine` arguments instead. A DAG tidied beforehand
-#' keeps the layout it was given, so to draw one with arcs, set
-#' `ggdag_options_set(edge_type = "arc")` before tidying it.
+#' `edge_type` and `edge_engine` arguments instead. That includes a DAG
+#' tidied inside the call, such as `ggdag(tidy_dagitty(dag), edge_type =
+#' "arc")` or `dag_saturate(dag) |> ggdag(edge_type = "arc")`: R evaluates
+#' an argument only when the function first uses it, so the DAG is tidied
+#' after the plotting function has handed the layout its edge arguments. A
+#' DAG tidied beforehand, as in `td <- tidy_dagitty(dag)` followed by
+#' `ggdag(td, edge_type = "arc")`, keeps the layout it was given then, so to
+#' draw one with arcs, set `ggdag_options_set(edge_type = "arc")` before
+#' tidying it.
 #'
 #' @return a `tidy_dagitty` object
 #' @export

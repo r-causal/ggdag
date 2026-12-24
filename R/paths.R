@@ -544,7 +544,10 @@ ggdag_paths_fan <- function(
   stylized = deprecated()
 ) {
   edge_engine <- match.arg(edge_engine, c("ggraph", "ggarrow"))
-  local_layout_edges(edge_engine = edge_engine)
+  # the fan spreads copies of each edge by curvatures of its own and takes no
+  # edge type, so the layout is cleared for links and bidirected arcs
+  # whatever the edge type option says
+  local_layout_edges("link_arc", edge_engine)
 
   path_dag <- if_not_tidy_daggity(.tdy_dag, ...) |>
     dag_paths(
