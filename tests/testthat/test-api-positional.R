@@ -365,6 +365,11 @@ earlier_positional_formals <- list(
     "text",
     "label"
   ),
+  ggdag_option_proportional = c(
+    "name",
+    "base_default",
+    "override_default"
+  ),
   scale_adjusted = c(
     "include_linetype",
     "include_shape",

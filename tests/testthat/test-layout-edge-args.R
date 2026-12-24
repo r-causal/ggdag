@@ -143,6 +143,90 @@ test_that("a DAG tidied beforehand keeps the layout the options gave it", {
   )
 })
 
+test_that("a DAG tidied inside the call is laid out for the plot's edges", {
+  local_ggdag_option_state()
+  ggdag_options_reset()
+  dag <- confounder_dag()
+
+  # The DAG is tidied only when the plotter first reads it, after the
+  # plotter has handed the layout its edge arguments, so the layout clears
+  # the arcs this plot draws, just as it does for an untidied DAG
+  expect_equal(
+    plotted_node_coordinates(ggdag(tidy_dagitty(dag), edge_type = "arc")),
+    plotted_node_coordinates(ggdag(dag, edge_type = "arc"))
+  )
+
+  by_argument <- dag_saturate(dag) |> ggdag(edge_type = "arc")
+  ggdag_options_set(edge_type = "arc")
+  by_option <- dag_saturate(dag) |> ggdag()
+  expect_equal(
+    plotted_node_coordinates(by_argument),
+    plotted_node_coordinates(by_option)
+  )
+
+  # while a DAG tidied beforehand keeps the layout it was given then
+  ggdag_options_reset()
+  tidied <- tidy_dagitty(dag)
+  expect_false(isTRUE(all.equal(
+    plotted_node_coordinates(ggdag(tidied, edge_type = "arc")),
+    plotted_node_coordinates(ggdag(tidy_dagitty(dag), edge_type = "arc"))
+  )))
+})
+
+# A bidirected edge between two time points a node sits between, so the arc
+# drawn for it decides where that node goes.
+spanning_bidirected_dag <- function() {
+  dagify(y ~ x + z, x ~ z, z ~ ~y)
+}
+
+test_that("ggdag_classic() lays a DAG out for the ggraph edges it draws", {
+  local_ggdag_option_state()
+  ggdag_options_reset()
+  dag <- spanning_bidirected_dag()
+  drawn <- plotted_node_coordinates(ggdag_classic(dag))
+
+  # the options move the nodes of this DAG, so the comparisons test something
+  ggdag_options_set(edge_engine = "ggarrow")
+  expect_false(isTRUE(all.equal(drawn, plotted_node_coordinates(ggdag(dag)))))
+
+  # ggdag_classic() draws ggraph links and arcs whatever the options say
+  expect_equal(plotted_node_coordinates(ggdag_classic(dag)), drawn)
+  ggdag_options_set(edge_engine = "ggraph", edge_type = "arc")
+  expect_equal(plotted_node_coordinates(ggdag_classic(dag)), drawn)
+})
+
+test_that("plotters that draw only links and arcs lay a DAG out for them", {
+  local_ggdag_option_state()
+  dag <- confounder_dag()
+
+  plotters <- list(
+    ggdag_adjustment_set = list(dag),
+    ggdag_equivalent_class = list(dag),
+    ggdag_paths_fan = list(dag)
+  )
+
+  for (engine in c("ggraph", "ggarrow")) {
+    for (name in names(plotters)) {
+      plotter <- get(name, envir = asNamespace("ggdag"))
+      ggdag_options_reset()
+      ggdag_options_set(edge_engine = engine)
+      drawn <- plotted_node_coordinates(rlang::exec(
+        plotter,
+        !!!plotters[[name]]
+      ))
+
+      # these plotters take no edge type: they draw links and arcs, so the
+      # edge type option has no say in their layout
+      ggdag_options_set(edge_type = "arc")
+      expect_equal(
+        plotted_node_coordinates(rlang::exec(plotter, !!!plotters[[name]])),
+        drawn,
+        label = paste0(name, "() under edge_type = \"arc\" with ", engine)
+      )
+    }
+  }
+})
+
 test_that("an edge type or engine the geoms reject is still theirs to reject", {
   local_ggdag_option_state()
   ggdag_options_reset()
