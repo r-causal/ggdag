@@ -314,6 +314,99 @@ test_that("find_arc_overlaps() finds a node just inside the clearance past the b
   )
 })
 
+test_that("arc_trace() traces an arc as sample_curved_edge() does", {
+  ends <- list(
+    c(0, 0, 360, 0),
+    c(0, -300, 0, 300),
+    c(180, 40, 0, -220),
+    c(10, 10, 10, 10)
+  )
+  for (e in ends) {
+    for (curvature in c(-0.8, -0.34, 0, 0.3, 0.8)) {
+      expected <- sample_curved_edge(e[[1]], e[[2]], e[[3]], e[[4]], curvature)
+      traced <- arc_trace(e[[1]], e[[2]], e[[3]], e[[4]], curvature)
+      expect_identical(traced$x, expected$x)
+      expect_identical(traced$y, expected$y)
+    }
+  }
+})
+
+test_that("the greedy correction leaves a node beyond the end of an edge", {
+  # w projects onto the line through u -> v before u, where the straight
+  # edge does not run, so it is not on the edge however near the line it is
+  positions <- list(
+    x = c(u = 0, w = 180, v = 360),
+    y = c(u = 0, w = -100, v = 2000)
+  )
+  layer_assign <- c(u = 0L, w = 1L, v = 2L)
+  edges <- data.frame(name = "u", to = "v", direction = "->")
+  reported <- new.env()
+  reported$calls <- 0L
+  # The straight check reports the pair once, as it would have before an
+  # earlier fix moved u or v
+  local_mocked_bindings(
+    find_overlaps = function(...) {
+      reported$calls <- reported$calls + 1L
+      data.frame(
+        edge_from = "u",
+        edge_to = "v",
+        node = "w",
+        dist = 0,
+        stringsAsFactors = FALSE
+      )[seq_len(reported$calls == 1L), ]
+    }
+  )
+  corrected <- greedy_post_correction(
+    positions,
+    edges,
+    layer_assign,
+    trace_curvature = 0.3
+  )
+  expect_identical(corrected$y, positions$y)
+})
+
+test_that("the greedy correction moves a node off the bow of a spanning arc", {
+  # w sits on the arc u -> v bows into, which the straight chord clears
+  curvature <- 0.8
+  bow <- arc_trace(0, 0, 360, 0, curvature)
+  apex <- which.max(abs(bow$y))
+  expect_gt(abs(bow$y[[apex]]), 40)
+  positions <- list(
+    x = c(u = 0, w = 180, v = 360),
+    y = c(u = 0, w = bow$y[[apex]], v = 0)
+  )
+  layer_assign <- c(u = 0L, w = 1L, v = 2L)
+  edges <- data.frame(name = "u", to = "v", direction = "->")
+  expect_gt(
+    nrow(find_spanning_arc_overlaps(
+      positions,
+      edges,
+      layer_assign,
+      26,
+      curvature
+    )),
+    0L
+  )
+
+  corrected <- greedy_post_correction(
+    positions,
+    edges,
+    layer_assign,
+    trace_curvature = curvature,
+    spanning_arcs = TRUE
+  )
+  expect_identical(
+    nrow(find_spanning_arc_overlaps(
+      corrected,
+      edges,
+      layer_assign,
+      26,
+      curvature
+    )),
+    0L
+  )
+})
+
 test_that("the greedy correction traces each kind of arc against its own nodes", {
   # Bidirected arcs are checked against every other node, and the arcs of
   # spanning edges only against the nodes on the layers they span
@@ -354,6 +447,37 @@ test_that("the greedy correction traces each kind of arc against its own nodes",
     seen$spanning,
     arc_candidates(parts$directed, nodes, scene$layer_assign)
   )
+})
+
+test_that("crossing counts past the integer range are kept exactly", {
+  # Two complete layers of 330 cross choose(330, 2)^2 times, more than an
+  # integer holds
+  left <- paste0("a", 1:330)
+  right <- paste0("b", 1:330)
+  edges <- expand.grid(name = left, to = right, stringsAsFactors = FALSE)
+  expect_identical(
+    count_crossings_bilayer(left, right, edges),
+    choose(330, 2)^2
+  )
+  expect_identical(
+    count_crossings(
+      list(left, right),
+      edges,
+      stats::setNames(rep(0:1, each = 330), c(left, right))
+    ),
+    choose(330, 2)^2
+  )
+
+  # Ordering the layers sums the crossings of a whole layer's order as well
+  expect_no_warning(
+    ordered <- order_layers(
+      list(left, right),
+      edges,
+      stats::setNames(rep(0:1, each = 330), c(left, right))
+    )
+  )
+  expect_setequal(ordered$layer_nodes[[1]], left)
+  expect_setequal(ordered$layer_nodes[[2]], right)
 })
 
 # Size guard -------------------------------------------------------------------
@@ -428,6 +552,36 @@ test_that("the size guard message says how to silence it", {
   )
   expect_no_message(
     compute_time_ordered_layout(edges, force_y = FALSE),
+    class = "ggdag_layout_size_guard"
+  )
+})
+
+test_that("the size guard message names the option for calls without layout arguments", {
+  edges <- random_layout_edges(300, 0.03, seed = 1)
+  expect_message(
+    compute_time_ordered_layout(edges),
+    "ggdag_options_set(layout = time_ordered_coords(force_y = FALSE))",
+    fixed = TRUE,
+    class = "ggdag_layout_size_guard"
+  )
+
+  # update_dag_data<- takes no layout arguments and follows the option
+  tidied <- as_tidy_dagitty(edges, force_y = FALSE)
+  uncoordinated <- dplyr::select(
+    pull_dag_data(tidied),
+    "name",
+    "to",
+    "direction"
+  )
+  expect_message(
+    update_dag_data(tidied) <- uncoordinated,
+    "too large",
+    class = "ggdag_layout_size_guard"
+  )
+  old <- ggdag_options_set(layout = time_ordered_coords(force_y = FALSE))
+  withr::defer(do.call(ggdag_options_set, old))
+  expect_no_message(
+    update_dag_data(tidied) <- uncoordinated,
     class = "ggdag_layout_size_guard"
   )
 })
@@ -519,6 +673,7 @@ test_that("the size guard weighs every pair the geometry stages trace", {
 
   expect_gt(traced_spans, 0L)
   expect_identical(traced_bidirected, 2L * (length(all_nodes) - 2L))
+  expect_false(correction_can_rerun(directed, bidirected, all_nodes))
   expect_equal(
     layout_work(directed, bidirected, layer_assign, spanning_arcs = FALSE),
     straight +
@@ -534,6 +689,81 @@ test_that("the size guard weighs every pair the geometry stages trace", {
       nrow(directed)^2 / 300 +
       30 * length(all_nodes)
   )
+})
+
+test_that("the size guard weighs the rerun of the correction where one can happen", {
+  # 50 nodes in several parts, joined by 35 directed and 1,057 bidirected
+  # edges: closing the bands between the parts reruns the correction, which
+  # took the layout over twice as long as a saturated DAG of 11 time points
+  # of 5 while it weighed under the limit
+  edges <- random_layout_edges(50, 0.03, seed = 4060)
+  edges$direction <- ifelse(is.na(edges$to), NA_character_, "->")
+  ends <- withr::with_seed(4061, replicate(1057, sample(paste0("x", 1:50), 2)))
+  with_bidirected <- rbind(
+    edges,
+    data.frame(name = ends[1, ], to = ends[2, ], direction = "<->")
+  )
+  expect_gt(guard_work(with_bidirected), max_layout_work)
+  guarded <- expect_guarded_layout(with_bidirected)
+  expect_identical(
+    guarded,
+    compute_time_ordered_layout(with_bidirected, force_y = FALSE)
+  )
+
+  parts <- split_edge_types(with_bidirected)
+  layer_assign <- longest_path_layers(with_bidirected)
+  expect_true(
+    correction_can_rerun(parts$directed, parts$bidirected, names(layer_assign))
+  )
+  pairs <- count_span_pairs(parts$directed, layer_assign)
+  traced_bidirected <- nrow(parts$bidirected) * (length(layer_assign) - 2)
+  unrerun <- nrow(parts$directed)^2 / 300 + 30 * length(layer_assign)
+  expect_equal(
+    layout_work(
+      parts$directed,
+      parts$bidirected,
+      layer_assign,
+      spanning_arcs = FALSE
+    ),
+    pairs +
+      0.65 * traced_bidirected +
+      unrerun +
+      0.65 * traced_bidirected +
+      0.4 * pairs
+  )
+  expect_equal(
+    layout_work(
+      parts$directed,
+      parts$bidirected,
+      layer_assign,
+      spanning_arcs = TRUE
+    ),
+    2 *
+      pairs +
+      0.65 * traced_bidirected +
+      unrerun +
+      0.65 * traced_bidirected +
+      0.4 * 2 * pairs
+  )
+
+  # Directed edges that join every node leave no band for an arc alone to
+  # hold open, so a few bidirected edges more weigh only their own arcs
+  saturated <- saturated_layout_edges(5, 11)
+  saturated$direction <- ifelse(is.na(saturated$to), NA_character_, "->")
+  saturated <- rbind(
+    saturated,
+    data.frame(
+      name = c("t1_1", "t3_2", "t6_4"),
+      to = c("t2_5", "t9_1", "t11_3"),
+      direction = "<->"
+    )
+  )
+  parts <- split_edge_types(saturated)
+  layer_assign <- longest_path_layers(saturated)
+  expect_false(
+    correction_can_rerun(parts$directed, parts$bidirected, names(layer_assign))
+  )
+  expect_lt(guard_work(saturated), max_layout_work)
 })
 
 test_that("the size guard weighs every node", {

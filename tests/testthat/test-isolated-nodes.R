@@ -825,3 +825,71 @@ test_that("closing the bands leaves large nodes a node gap apart", {
     max(closed$y[c("a1", "a2", "a3")])
   expect_gte(band, 241 - 1e-9)
 })
+
+test_that("closing the bands reruns the correction only where it can help and is weighed", {
+  withr::local_seed(1234)
+  real_close <- close_separating_bands
+  reruns <- new.env(parent = emptyenv())
+  reruns$seen <- 0L
+  reruns$unweighed <- 0L
+  reruns$needless <- 0L
+  local_mocked_bindings(
+    close_separating_bands = function(
+      positions,
+      edges_df,
+      curvature,
+      bidirected,
+      node_radius,
+      ...,
+      recorrect
+    ) {
+      weighed <- correction_can_rerun(
+        edges_df[!bidirected, , drop = FALSE],
+        edges_df[bidirected, , drop = FALSE],
+        names(positions$x)
+      )
+      real_close(
+        positions,
+        edges_df,
+        curvature,
+        bidirected,
+        node_radius,
+        ...,
+        recorrect = function(positions) {
+          reruns$seen <- reruns$seen + 1L
+          if (!weighed) {
+            reruns$unweighed <- reruns$unweighed + 1L
+          }
+          # A close that leaves no node on an edge has nothing to clear
+          coords <- data.frame(
+            name = names(positions$x),
+            x = unname(positions$x),
+            y = unname(positions$y[names(positions$x)])
+          )
+          if (
+            count_node_edge_overlaps(
+              coords,
+              edges_df,
+              node_radius,
+              curvature
+            ) ==
+              0
+          ) {
+            reruns$needless <- reruns$needless + 1L
+          }
+          recorrect(positions)
+        }
+      )
+    }
+  )
+
+  for (seed in 1:40) {
+    quiet_within_layer_coords(
+      seeded_mixed_dag(1000 + seed, sizes = 5:12, p_bidirected = 0.25)
+    )
+  }
+
+  expect_gt(reruns$seen, 0L)
+  expect_identical(reruns$unweighed, 0L)
+  expect_identical(reruns$needless, 0L)
+})

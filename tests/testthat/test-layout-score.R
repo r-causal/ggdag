@@ -150,6 +150,19 @@ test_that("count_edge_crossings: edges sharing an endpoint do not count", {
   expect_identical(count_edge_crossings(coords, edges), 0L)
 })
 
+test_that("count_edge_crossings: an edge ending on another does not cross it", {
+  # c sits on the middle of a -> b, so c -> d touches a -> b without crossing
+  # it, in whichever order the two edges are listed
+  coords <- data.frame(
+    name = c("a", "b", "c", "d"),
+    x = c(0, 2, 1, 1),
+    y = c(0, 0, 0, 1)
+  )
+  touching <- data.frame(name = c("a", "c"), to = c("b", "d"))
+  expect_identical(count_edge_crossings(coords, touching), 0L)
+  expect_identical(count_edge_crossings(coords, touching[2:1, ]), 0L)
+})
+
 test_that("count_edge_crossings: parallel edges do not cross", {
   coords <- data.frame(
     name = c("a", "b", "c", "d"),

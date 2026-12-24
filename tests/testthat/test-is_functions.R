@@ -91,6 +91,39 @@ test_that("is_acyclic() is quick on a densely joined DAG", {
   setTimeLimit(elapsed = Inf)
 })
 
+test_that("the cycle check tidying makes is quick on a densely joined DAG", {
+  # As above: dagitty::isAcyclic() takes about a minute on this DAG
+  tiers <- lapply(seq_len(14), function(i) paste0("t", i, "_", 1:3))
+  edges <- unlist(lapply(seq_len(13), function(i) {
+    outer(tiers[[i]], unlist(tiers[(i + 1):14]), paste, sep = " -> ")
+  }))
+  dag <- dagitty::dagitty(paste0(
+    "dag { ",
+    paste(edges, collapse = " ; "),
+    " }"
+  ))
+
+  setTimeLimit(elapsed = 10, transient = TRUE)
+  on.exit(setTimeLimit(elapsed = Inf), add = TRUE)
+  expect_no_warning(check_acyclic(dag))
+  setTimeLimit(elapsed = Inf)
+})
+
+test_that("is_acyclic() is quick on a long chain", {
+  # Peeling the nodes round by round took a round per node of a chain
+  nodes <- paste0("c", 1:20000)
+  dag <- dagitty::dagitty(paste0(
+    "dag { ",
+    paste(nodes[-20000], "->", nodes[-1], collapse = " ; "),
+    " }"
+  ))
+  # Processor time, so a loaded machine does not count against the check
+  setTimeLimit(cpu = 5, transient = TRUE)
+  on.exit(setTimeLimit(cpu = Inf), add = TRUE)
+  expect_true(is_acyclic(dag))
+  setTimeLimit(cpu = Inf)
+})
+
 test_that("tidy_dagitty() still warns about a cycle, naming it", {
   dag <- dagitty::dagitty("dag { x -> y ; y -> z ; z -> x ; z <-> q }")
   expect_warning(
