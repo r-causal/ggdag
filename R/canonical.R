@@ -47,6 +47,9 @@ node_canonical <- function(.dag, ...) {
   if (!inherits(.dag, "dagitty")) {
     .dag <- pull_dag(if_not_tidy_daggity(.dag))
   }
+  # dagitty canonicalizes other graph types too, or fails on them with an
+  # error of its own, so the type is checked here as tidying it would have
+  check_dag_graph_type(.dag, arg = ".dag")
   canonical_dag <- dagitty::canonicalize(.dag)$g
 
   # dagitty builds the canonical graph from scratch, so carry the labels of the

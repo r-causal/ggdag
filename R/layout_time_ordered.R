@@ -48,25 +48,28 @@ y_dist_to_edge <- function(wx, wy, ax, ay, bx, by) {
 #' @return Updated named numeric vector of Y positions
 #' @noRd
 enforce_spacing <- function(positions, layers, min_spacing) {
-  unique_layers <- unique(layers)
-  for (layer in unique_layers) {
-    nodes_in_layer <- names(layers[layers == layer])
-    if (length(nodes_in_layer) < 2) {
-      next
-    }
+  # The layers are grouped once, as indices into the bare positions, because
+  # a lookup by name scans the names on every access
+  node_index <- match(names(layers), names(positions))
+  groups <- split(node_index, factor(layers, levels = unique(layers)))
+  groups <- groups[lengths(groups) >= 2]
+  if (length(groups) == 0) {
+    return(positions)
+  }
+  y <- unname(positions)
 
-    layer_order <- order(positions[nodes_in_layer])
-    sorted_nodes <- nodes_in_layer[layer_order]
+  for (nodes_in_layer in groups) {
+    sorted_nodes <- nodes_in_layer[order(y[nodes_in_layer])]
 
     for (i in seq(2, length(sorted_nodes))) {
-      gap <- positions[[sorted_nodes[i]]] - positions[[sorted_nodes[i - 1]]]
+      gap <- y[[sorted_nodes[i]]] - y[[sorted_nodes[i - 1]]]
       if (gap < min_spacing) {
-        positions[[sorted_nodes[i]]] <- positions[[sorted_nodes[i - 1]]] +
-          min_spacing
+        y[[sorted_nodes[i]]] <- y[[sorted_nodes[i - 1]]] + min_spacing
       }
     }
   }
 
+  positions[] <- y
   positions
 }
 
@@ -1382,6 +1385,54 @@ arc_points <- function(x, y, xend, yend, curvature, n = 24) {
   list(x = px, y = py)
 }
 
+#' The weights a traced arc samples its Bezier curve at
+#'
+#' @param n Number of points to sample along each curve.
+#' @return A list of three numeric vectors of length `n`: the weights of the
+#'   start point, the control point, and the end point at each sample.
+#' @noRd
+arc_weights <- function(n = 24) {
+  t <- seq(0, 1, length.out = n)
+  list(start = (1 - t)^2, ctrl = 2 * t * (1 - t), end = t^2)
+}
+
+#' Sample points along one drawn curved edge
+#'
+#' The arithmetic of `sample_curved_edge()` for a single edge, returned as a
+#' list rather than a data frame, so that a loop tracing one arc at a time
+#' pays for neither the data frame nor the weights on every call. Each point
+#' is bit-identical to the one the data frame helper traces.
+#'
+#' @param x,y,xend,yend Scalar edge endpoint coordinates.
+#' @param curvature Scalar curvature in `(-1, 1)`.
+#' @param weights The weights `arc_weights()` gives for the number of points
+#'   to sample.
+#' @return A list of two numeric vectors, `x` and `y`.
+#' @noRd
+arc_trace <- function(x, y, xend, yend, curvature, weights = arc_weights()) {
+  dx <- xend - x
+  dy <- yend - y
+  len <- sqrt(dx^2 + dy^2)
+
+  if (len == 0) {
+    n <- length(weights$start)
+    return(list(x = rep(x, n), y = rep(y, n)))
+  }
+
+  offset <- curve_spline_depth_ratio * curvature * len
+  mx <- (x + xend) / 2
+  my <- (y + yend) / 2
+  through_x <- mx + offset * dy / len
+  through_y <- my - offset * dx / len
+  ctrl_x <- 2 * through_x - mx
+  ctrl_y <- 2 * through_y - my
+
+  list(
+    x = weights$start * x + weights$ctrl * ctrl_x + weights$end * xend,
+    y = weights$start * y + weights$ctrl * ctrl_y + weights$end * yend
+  )
+}
+
 #' Nodes closer to a traced arc than a clearance
 #'
 #' The distance from a node to an arc is the smallest of its distances to
@@ -1421,8 +1472,32 @@ arc_overlap_hits <- function(
   pts <- arc_points(x[u], y[u], x[v], y[v], trace_curvature)
 
   arc <- candidates$arc
-  wx <- x[candidates$w]
-  wy <- y[candidates$w]
+  node <- candidates$w
+  wx <- x[node]
+  wy <- y[node]
+
+  # A node at least the clearance away from the box around an arc's traced
+  # points is at least that far from every point, so only the pairs nearer
+  # than that are traced point by point. Rounding is monotone, so the
+  # distance to the box computed in floating point is never more than the
+  # distance to any point computed the same way, and a pair set aside here
+  # is one the full trace would not have reported.
+  lo_x <- hi_x <- pts$x[, 1]
+  lo_y <- hi_y <- pts$y[, 1]
+  for (j in seq_len(ncol(pts$x))[-1]) {
+    lo_x <- pmin(lo_x, pts$x[, j])
+    hi_x <- pmax(hi_x, pts$x[, j])
+    lo_y <- pmin(lo_y, pts$y[, j])
+    hi_y <- pmax(hi_y, pts$y[, j])
+  }
+  gap_x <- pmax(lo_x[arc] - wx, wx - hi_x[arc], 0)
+  gap_y <- pmax(lo_y[arc] - wy, wy - hi_y[arc], 0)
+  near <- which(sqrt(gap_x^2 + gap_y^2) < clearance)
+  arc <- arc[near]
+  node <- node[near]
+  wx <- wx[near]
+  wy <- wy[near]
+
   squared <- (wx - pts$x[arc, 1])^2 + (wy - pts$y[arc, 1])^2
   for (j in seq_len(ncol(pts$x))[-1]) {
     squared <- pmin(squared, (wx - pts$x[arc, j])^2 + (wy - pts$y[arc, j])^2)
@@ -1433,7 +1508,7 @@ arc_overlap_hits <- function(
   data.frame(
     edge_from = all_nodes[u[arc[hit]]],
     edge_to = all_nodes[v[arc[hit]]],
-    node = all_nodes[candidates$w[hit]],
+    node = all_nodes[node[hit]],
     dist = dist[hit],
     stringsAsFactors = FALSE
   )
@@ -1633,6 +1708,9 @@ greedy_post_correction <- function(
   arc_pairs <- arc_candidates(bidirected, names(positions$x))
   spanning_pairs <- arc_candidates(spanning, names(positions$x), layer_assign)
 
+  # The Bezier weights every traced arc is sampled at, computed once
+  weights <- arc_weights()
+
   # Enforce spacing first
   positions$y <- enforce_spacing(positions$y, layer_assign, min_spacing)
 
@@ -1684,75 +1762,78 @@ greedy_post_correction <- function(
       v <- fix_v[[oi]]
       w <- fix_w[[oi]]
 
-      # Recompute, because earlier fixes may have changed positions
-      result <- y_dist_to_edge(x[[w]], y[[w]], x[[u]], y[[u]], x[[v]], y[[v]])
-      if (result$dist >= target_clearance) {
+      # Recompute, because earlier fixes may have changed positions. This is
+      # the arithmetic of y_dist_to_edge(), written out because the call and
+      # the list it returns cost more than the arithmetic; an edge it would
+      # report as infinitely far is skipped
+      ax <- x[[u]]
+      ay <- y[[u]]
+      dx <- x[[v]] - ax
+      dy <- y[[v]] - ay
+      len2 <- dx * dx + dy * dy
+      if (len2 < 1e-10) {
+        next
+      }
+      t <- ((x[[w]] - ax) * dx + (y[[w]] - ay) * dy) / len2
+      if (t < 0.005 || t > 0.995) {
+        next
+      }
+      proj_y <- ay + t * dy
+      dist <- abs(y[[w]] - proj_y)
+      if (dist >= target_clearance) {
         next
       }
 
-      needed <- target_clearance - result$dist + 2
-      direction <- if (y[[w]] >= result$proj_y) 1 else -1
-      t_safe <- max(0.1, min(0.9, result$t))
+      needed <- target_clearance - dist + 2
+      direction <- if (y[[w]] >= proj_y) 1 else -1
+      t_safe <- max(0.1, min(0.9, t))
 
       # Distribute: 55% to intermediate node, 45% to endpoints
       y[[w]] <- y[[w]] + direction * needed * 0.55
       y[[u]] <- y[[u]] - direction * needed * 0.45 * (1 - t_safe)
       y[[v]] <- y[[v]] - direction * needed * 0.45 * t_safe
     }
-    positions$y <- stats::setNames(y, y_names)
-
-    for (oi in seq_len(nrow(arc_overlaps))) {
-      u <- arc_overlaps$edge_from[oi]
-      v <- arc_overlaps$edge_to[oi]
-      w <- arc_overlaps$node[oi]
+    # The arcs are fixed one hit at a time, each against the positions the
+    # fixes before it left, on the same bare vectors
+    arc_u <- match(arc_overlaps$edge_from, y_names)
+    arc_v <- match(arc_overlaps$edge_to, y_names)
+    arc_w <- match(arc_overlaps$node, y_names)
+    for (oi in seq_along(arc_w)) {
+      u <- arc_u[[oi]]
+      v <- arc_v[[oi]]
+      w <- arc_w[[oi]]
 
       # Recompute against the current arc, because earlier fixes may have
       # moved nodes
-      traced <- arc_points(
-        positions$x[[u]],
-        positions$y[[u]],
-        positions$x[[v]],
-        positions$y[[v]],
-        trace_curvature
-      )
-      pts <- list(x = traced$x[1, ], y = traced$y[1, ])
-      dists <- sqrt(
-        (positions$x[[w]] - pts$x)^2 + (positions$y[[w]] - pts$y)^2
-      )
+      pts <- arc_trace(x[[u]], y[[u]], x[[v]], y[[v]], trace_curvature, weights)
+      dists <- sqrt((x[[w]] - pts$x)^2 + (y[[w]] - pts$y)^2)
       nearest <- which.min(dists)
       if (dists[[nearest]] >= target_clearance) {
         next
       }
 
       needed <- target_clearance - dists[[nearest]] + 2
-      direction <- if (positions$y[[w]] >= pts$y[[nearest]]) 1 else -1
+      direction <- if (y[[w]] >= pts$y[[nearest]]) 1 else -1
       t_safe <- max(0.1, min(0.9, (nearest - 1) / (length(pts$x) - 1)))
 
       # Same displacement split as the straight-line correction above
-      positions$y[[w]] <- positions$y[[w]] + direction * needed * 0.55
-      positions$y[[u]] <- positions$y[[u]] -
-        direction * needed * 0.45 * (1 - t_safe)
-      positions$y[[v]] <- positions$y[[v]] - direction * needed * 0.45 * t_safe
+      y[[w]] <- y[[w]] + direction * needed * 0.55
+      y[[u]] <- y[[u]] - direction * needed * 0.45 * (1 - t_safe)
+      y[[v]] <- y[[v]] - direction * needed * 0.45 * t_safe
     }
 
-    for (oi in seq_len(nrow(spanning_overlaps))) {
-      u <- spanning_overlaps$edge_from[oi]
-      v <- spanning_overlaps$edge_to[oi]
-      w <- spanning_overlaps$node[oi]
+    span_u <- match(spanning_overlaps$edge_from, y_names)
+    span_v <- match(spanning_overlaps$edge_to, y_names)
+    span_w <- match(spanning_overlaps$node, y_names)
+    for (oi in seq_along(span_w)) {
+      u <- span_u[[oi]]
+      v <- span_v[[oi]]
+      w <- span_w[[oi]]
 
       # Recompute against the current arc, because earlier fixes may have
       # moved nodes
-      traced <- arc_points(
-        positions$x[[u]],
-        positions$y[[u]],
-        positions$x[[v]],
-        positions$y[[v]],
-        trace_curvature
-      )
-      pts <- list(x = traced$x[1, ], y = traced$y[1, ])
-      dists <- sqrt(
-        (positions$x[[w]] - pts$x)^2 + (positions$y[[w]] - pts$y)^2
-      )
+      pts <- arc_trace(x[[u]], y[[u]], x[[v]], y[[v]], trace_curvature, weights)
+      dists <- sqrt((x[[w]] - pts$x)^2 + (y[[w]] - pts$y)^2)
       if (min(dists) >= target_clearance) {
         next
       }
@@ -1760,14 +1841,10 @@ greedy_post_correction <- function(
       # Displace the node outward on the side of the straight chord it
       # already occupies, past the arc's extent near the node's x, so one
       # move clears the whole bow rather than chasing its nearest point.
-      chord_y <- positions$y[[u]] +
-        (positions$x[[w]] - positions$x[[u]]) /
-          (positions$x[[v]] - positions$x[[u]]) *
-          (positions$y[[v]] - positions$y[[u]])
-      side <- if (positions$y[[w]] >= chord_y) 1 else -1
-      near <- which(
-        abs(pts$x - positions$x[[w]]) < 2 * node_radius + 24
-      )
+      chord_y <- y[[u]] +
+        (x[[w]] - x[[u]]) / (x[[v]] - x[[u]]) * (y[[v]] - y[[u]])
+      side <- if (y[[w]] >= chord_y) 1 else -1
+      near <- which(abs(pts$x - x[[w]]) < 2 * node_radius + 24)
       # The window is twice the clearance, so any point close enough to have
       # triggered this correction falls inside it. The guard keeps the extent
       # below well defined should that relationship ever change.
@@ -1775,8 +1852,9 @@ greedy_post_correction <- function(
         next
       }
       arc_extent <- if (side > 0) max(pts$y[near]) else min(pts$y[near])
-      positions$y[[w]] <- arc_extent + side * target_clearance
+      y[[w]] <- arc_extent + side * target_clearance
     }
+    positions$y <- stats::setNames(y, y_names)
 
     # Re-enforce spacing
     positions$y <- enforce_spacing(positions$y, layer_assign, min_spacing)
@@ -2001,14 +2079,14 @@ prefer_spread_grid <- function(
 # Size guard -------------------------------------------------------------------
 
 # The most work, as `layout_work()` weighs it, that the force simulation and
-# the greedy correction take on. Measured on random, saturated, and complete
-# DAGs with and without bidirected edges and traced arcs, a layout took about
-# 45 microseconds per unit of work, so a DAG at this limit is refined in about
-# a second and a half. Of those measured below it, most took under two
-# seconds and none more than three and a half, even on a heavily loaded
-# machine. A 150-node DAG with 360 edges weighs about 11,000, and a 300-node
-# DAG with 700 edges about 42,000, or about 82,000 when its spanning edges
-# are drawn as arcs.
+# the greedy correction take on. Measured against a saturated DAG of 11 time
+# points of 5 nodes, which weighs about 28,600 and is refined in about a
+# second and a half, on random, saturated, layered, and chain DAGs with and
+# without bidirected edges and traced arcs: every DAG measured below this
+# limit was refined in under 1.4 times as long as that reference, and every
+# DAG that took twice as long or more weighs above 39,000. A 150-node DAG
+# with 360 edges weighs about 16,000, a 300-node DAG with 550 edges about
+# 36,000, and a chain of 1,200 nodes about 41,000.
 max_layout_work <- 35000
 
 #' Count the (edge, node) pairs the geometry stages visit
@@ -2045,9 +2123,12 @@ count_span_pairs <- function(directed, layer_assign) {
 #' * under traced spanning arcs, the same pairs again, because each spanning
 #'   edge is also traced as its arc against the nodes it passes over;
 #' * every (bidirected edge, other node) pair, because a bidirected arc is
-#'   traced against every node, which costs about 0.6 of a straight pair;
-#' * the pairs of directed edges, which the comparison of the two candidate
-#'   layouts counts crossings over, at 1/200 of a straight pair each.
+#'   traced against every node, which costs about 0.65 of a straight pair;
+#' * the pairs of directed edges, which the layer ordering and the comparison
+#'   of the two candidate layouts count crossings over, at 1/300 of a
+#'   straight pair each;
+#' * every node, at 30 pairs each, because the force simulation pulls each
+#'   node towards its neighbors one node at a time on every iteration.
 #'
 #' The weights were fitted to the time each part takes. A node's pushes in
 #' the force simulation are accumulated in one vector operation, so the
@@ -2064,7 +2145,11 @@ layout_work <- function(directed, bidirected, layer_assign, spanning_arcs) {
   pairs <- count_span_pairs(directed, layer_assign)
   traced_spans <- if (isTRUE(spanning_arcs)) pairs else 0
   traced_bidirected <- nrow(bidirected) * max(length(layer_assign) - 2, 0)
-  pairs + traced_spans + 0.6 * traced_bidirected + nrow(directed)^2 / 200
+  pairs +
+    traced_spans +
+    0.65 * traced_bidirected +
+    nrow(directed)^2 / 300 +
+    30 * length(layer_assign)
 }
 
 # Orchestrator -----------------------------------------------------------------
@@ -2443,9 +2528,9 @@ compute_time_ordered_layout <- function(
     layer_nodes <- ordering$layer_nodes
 
     # Size guard: stages 3 and 4 spend their time on the pairs of long edges
-    # and the nodes those edges pass over, and on the arcs they trace, so a
-    # DAG with too much of that work takes the even spacing below instead of
-    # a refinement lasting many seconds
+    # and the nodes those edges pass over, on the arcs they trace, and on
+    # every node, so a DAG with too much of that work takes the even spacing
+    # below instead of a refinement lasting many seconds
     if (
       isTRUE(force_y) &&
         layout_work(
@@ -2546,6 +2631,14 @@ compute_time_ordered_layout <- function(
       median_result <- run_geometry(
         median_y_init(ordering$augmented, node_gap = 1.5 * node_gap)
       )
+      # Both the comparison and the symmetry override below read the
+      # crossings of the two candidates, which are counted once
+      even_coords <- position_coords(even_result)
+      median_coords <- position_coords(median_result)
+      crossings <- c(
+        count_edge_crossings(even_coords, edges_df),
+        count_edge_crossings(median_coords, edges_df)
+      )
       positions <- better_positions(
         even_result,
         median_result,
@@ -2553,7 +2646,8 @@ compute_time_ordered_layout <- function(
         node_radius,
         trace_curvature = trace_curvature,
         layer_assign = layer_assign,
-        spanning_arcs = spanning_arcs
+        spanning_arcs = spanning_arcs,
+        crossings = crossings
       )
 
       # Symmetry override: a mirror-symmetric DAG reads best drawn as a
@@ -2564,20 +2658,7 @@ compute_time_ordered_layout <- function(
       # advantage, on overlaps or stress alone, stands: overriding it would
       # trade real clearance for symmetry the crossings never paid for.
       if (!identical(positions, even_result)) {
-        even_coords <- data.frame(
-          name = names(even_result$x),
-          x = unname(even_result$x),
-          y = unname(even_result$y),
-          stringsAsFactors = FALSE
-        )
-        median_coords <- data.frame(
-          name = names(median_result$x),
-          x = unname(median_result$x),
-          y = unname(median_result$y),
-          stringsAsFactors = FALSE
-        )
-        crossing_gap <- count_edge_crossings(even_coords, edges_df) -
-          count_edge_crossings(median_coords, edges_df)
+        crossing_gap <- crossings[[1]] - crossings[[2]]
         if (
           (crossing_gap == 1L || crossing_gap == 2L) &&
             count_node_edge_overlaps(even_coords, edges_df, node_radius) ==
@@ -2725,6 +2806,21 @@ mirror_symmetric_positions <- function(positions, tol = 1) {
   TRUE
 }
 
+#' The coordinates the scoring helpers read from a position list
+#'
+#' @param positions List with `$x` and `$y` (named numeric vectors, in the
+#'   same order).
+#' @return Data frame with columns `name`, `x`, and `y`.
+#' @noRd
+position_coords <- function(positions) {
+  data.frame(
+    name = names(positions$x),
+    x = unname(positions$x),
+    y = unname(positions$y),
+    stringsAsFactors = FALSE
+  )
+}
+
 #' Choose the better of two candidate position sets
 #'
 #' Compares two stage 3/4 results computed on the same internal coordinate
@@ -2751,6 +2847,9 @@ mirror_symmetric_positions <- function(positions, tol = 1) {
 #' @param spanning_arcs If `TRUE`, directed edges spanning two or more
 #'   layers are scored as the arcs the `arc` and `diagonal` edge types draw
 #'   them with rather than as straight chords.
+#' @param crossings Optional integer vector of the edge crossings of `a`
+#'   and `b`, as `count_edge_crossings()` counts them, for a caller that
+#'   counted them already. `NULL` counts them here.
 #' @return Either `a` or `b`.
 #' @noRd
 better_positions <- function(
@@ -2760,7 +2859,8 @@ better_positions <- function(
   node_radius,
   trace_curvature,
   layer_assign = NULL,
-  spanning_arcs = FALSE
+  spanning_arcs = FALSE,
+  crossings = NULL
 ) {
   curvature <- edge_trace_curvature(
     edges_df,
@@ -2769,15 +2869,10 @@ better_positions <- function(
     spanning_arcs = spanning_arcs
   )
 
-  score <- function(positions) {
-    coords <- data.frame(
-      name = names(positions$x),
-      x = unname(positions$x),
-      y = unname(positions$y),
-      stringsAsFactors = FALSE
-    )
+  score <- function(positions, crossing_count) {
+    coords <- position_coords(positions)
     c(
-      count_edge_crossings(coords, edges_df),
+      crossing_count %||% count_edge_crossings(coords, edges_df),
       count_node_edge_overlaps(
         coords,
         edges_df,
@@ -2788,8 +2883,8 @@ better_positions <- function(
     )
   }
 
-  score_a <- score(a)
-  score_b <- score(b)
+  score_a <- score(a, crossings[1])
+  score_b <- score(b, crossings[2])
   for (i in seq_along(score_a)) {
     tol <- 1e-9 * max(abs(score_a[[i]]), abs(score_b[[i]]))
     if (score_b[[i]] < score_a[[i]] - tol) {

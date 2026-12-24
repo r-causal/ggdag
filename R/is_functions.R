@@ -34,7 +34,50 @@ NULL
 #' @export
 is_acyclic <- function(.dag) {
   .dag <- pull_dag(.dag)
-  dagitty::isAcyclic(.dag)
+  if (dagitty::graphType(.dag) != "dag") {
+    return(dagitty::isAcyclic(.dag))
+  }
+  directed_edges_acyclic(.dag)
+}
+
+#' Whether the directed edges of a DAG form no cycle
+#'
+#' Peels off, round by round, every node no remaining directed edge points
+#' into, as a topological sort does; the edges form a cycle exactly when
+#' some nodes are never peeled off. The work grows with the nodes and edges,
+#' where `dagitty::isAcyclic()` can take more than a minute on a densely
+#' joined DAG of a few dozen nodes. Only directed edges can form a cycle, as
+#' for `dagitty::isAcyclic()`.
+#'
+#' @param .dag A `dagitty` object of graph type `"dag"`.
+#' @return `TRUE` or `FALSE`.
+#' @noRd
+directed_edges_acyclic <- function(.dag) {
+  dag_edges <- dagitty::edges(.dag)
+  directed <- dag_edges$e == "->"
+  if (!any(directed)) {
+    return(TRUE)
+  }
+
+  nodes <- names(.dag)
+  n <- length(nodes)
+  from <- match(as.character(dag_edges$v[directed]), nodes)
+  to <- match(as.character(dag_edges$w[directed]), nodes)
+  children <- split(to, factor(from, levels = seq_len(n)))
+
+  # Each node waits on the directed edges that point into it
+  waiting <- tabulate(to, n)
+  peeled <- logical(n)
+  repeat {
+    ready <- which(!peeled & waiting == 0L)
+    if (length(ready) == 0L) {
+      break
+    }
+    peeled[ready] <- TRUE
+    waiting <- waiting - tabulate(unlist(children[ready], use.names = FALSE), n)
+  }
+
+  all(peeled)
 }
 
 #' @rdname is_dag_properties

@@ -133,29 +133,43 @@ count_edge_crossings <- function(coords, edges_df) {
   xend <- coords$x[match(edges_df$to, coords$name)]
   yend <- coords$y[match(edges_df$to, coords$name)]
 
-  pairs <- which(upper.tri(diag(n)), arr.ind = TRUE)
-  i <- pairs[, 1]
-  j <- pairs[, 2]
+  # Every unordered pair of edges, i < j, as two index vectors
+  i <- rep.int(seq_len(n - 1L), (n - 1L):1L)
+  j <- sequence((n - 1L):1L, from = 2:n)
 
-  shared <- edges_df$name[i] == edges_df$name[j] |
-    edges_df$name[i] == edges_df$to[j] |
-    edges_df$to[i] == edges_df$name[j] |
-    edges_df$to[i] == edges_df$to[j]
+  # Endpoints compared as integer ids, which is the comparison of their
+  # names without the string comparisons
+  ids <- unique(c(edges_df$name, edges_df$to))
+  from_id <- match(edges_df$name, ids)
+  to_id <- match(edges_df$to, ids)
+  apart <- from_id[i] != from_id[j] &
+    from_id[i] != to_id[j] &
+    to_id[i] != from_id[j] &
+    to_id[i] != to_id[j]
+  i <- i[apart]
+  j <- j[apart]
 
   # Cross product of (b - a) with (p - a): the sign says which side of the
-  # directed line a-b the point p falls on.
-  side <- function(ax, ay, bx, by, px, py) {
-    (bx - ax) * (py - ay) - (by - ay) * (px - ax)
+  # directed line a-b the point p falls on. Each edge's own b - a is the
+  # same for every pair it is in, so it is computed once per edge.
+  ex <- xend - x
+  ey <- yend - y
+  side <- function(e, px, py) {
+    ex[e] * (py - y[e]) - ey[e] * (px - x[e])
   }
 
   # Segments properly cross when each one's endpoints straddle the line
-  # through the other.
-  d1 <- side(x[i], y[i], xend[i], yend[i], x[j], y[j])
-  d2 <- side(x[i], y[i], xend[i], yend[i], xend[j], yend[j])
-  d3 <- side(x[j], y[j], xend[j], yend[j], x[i], y[i])
-  d4 <- side(x[j], y[j], xend[j], yend[j], xend[i], yend[i])
+  # through the other. The second test is made only for the pairs that
+  # pass the first, since a pair crosses only when both hold.
+  d1 <- side(i, x[j], y[j])
+  d2 <- side(i, xend[j], yend[j])
+  straddle <- which(d1 * d2 < 0)
+  i <- i[straddle]
+  j <- j[straddle]
+  d3 <- side(j, x[i], y[i])
+  d4 <- side(j, xend[i], yend[i])
 
-  sum(!shared & d1 * d2 < 0 & d3 * d4 < 0)
+  sum(d3 * d4 < 0)
 }
 
 #' Count nodes that edges pass through

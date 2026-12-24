@@ -83,15 +83,7 @@ tidy_dagitty <- function(
     )
   }
 
-  if (dagitty::graphType(.dagitty) != "dag") {
-    abort(
-      c(
-        "{.arg .dagitty} must be of graph type {.val dag}.",
-        "x" = "Graph type is {.val {dagitty::graphType(.dagitty)}}."
-      ),
-      error_class = "ggdag_dag_error"
-    )
-  }
+  check_dag_graph_type(.dagitty)
 
   check_acyclic(.dagitty)
 
@@ -346,13 +338,29 @@ as_tidy_dagitty.data.frame <- function(
   # so a grid it leaves unused names no axis.
   rebuilding <- incomplete_coordinates(x)
 
+  # A layout ggdag resolves itself takes its own arguments, such as
+  # `force_y`, so those are split out of `...` here; the rest go on to
+  # `ggraph::create_layout()`.
+  dots <- split_layout_args(rlang::list2(...), layout)
+
   if (rebuilding && is.null(coords)) {
-    coords <- rebuilt_coordinates(dplyr::ungroup(x), layout, dag = NULL)$coords
+    coords <- rebuilt_coordinates(
+      dplyr::ungroup(x),
+      layout,
+      dag = NULL,
+      layout_args = dots$layout
+    )$coords
   }
 
   recorded_direction <- if (rebuilding) layout_direction(coords) else NULL
 
-  tidy_dag <- prep_dag_data(x, layout = layout, coords = coords, ...)
+  tidy_dag <- rlang::exec(
+    prep_dag_data,
+    x,
+    layout = layout,
+    coords = coords,
+    !!!dots$rest
+  )
   .dagitty <- compile_dag_from_df(x)
 
   if ("status" %in% names(tidy_dag)) {

@@ -218,6 +218,29 @@ count_crossings_bilayer <- function(left_order, right_order, edges_between) {
   left_pos <- match(edges$name, left_order)
   right_pos <- match(edges$to, right_order)
 
+  n_left <- max(left_pos)
+  n_right <- max(right_pos)
+  if (
+    as.numeric(n_left) * n_right * (n_left + n_right) <= 8 * as.numeric(n) * n
+  ) {
+    # The same count from the edges grouped by their two endpoints: the
+    # edges at [l, r] cross every edge at [l', r'] with l' > l and r' < r,
+    # and later[l, r] counts those. Every product and sum is a whole number
+    # far below 2^53, so the matrix arithmetic is exact and gives the count
+    # the pairwise comparison below gives.
+    counts <- matrix(
+      tabulate(left_pos + (right_pos - 1L) * n_left, nbins = n_left * n_right),
+      n_left,
+      n_right
+    )
+    left_rank <- seq_len(n_left)
+    right_rank <- seq_len(n_right)
+    later <- outer(left_rank, left_rank, "<") %*%
+      counts %*%
+      outer(right_rank, right_rank, "<")
+    return(as.integer(sum(counts * later)))
+  }
+
   left_diff <- outer(left_pos, left_pos, "-")
   right_diff <- outer(right_pos, right_pos, "-")
   # Every crossing pair appears twice in the full outer comparison, once in
@@ -460,6 +483,28 @@ order_layers <- function(
       # Ordered edge pairs whose fixed endpoints appear in descending
       # position: those cross exactly when the own endpoints are drawn in
       # ascending order
+      m <- max(fixed_pos)
+      if (as.numeric(k) * m * m <= 8 * as.numeric(n_e) * n_e) {
+        # The same count from the edges grouped by their two endpoints:
+        # counts[s, p] edges join own node s to fixed position p, and
+        # before[t, p] of node t's edges end before position p, so
+        # counts %*% t(before) counts the pairs at every position at once.
+        # Every product and sum is a whole number far below 2^53, so the
+        # matrix arithmetic is exact and gives the counts the pairwise
+        # comparison below gives.
+        counts <- matrix(
+          tabulate(own_idx + (fixed_pos - 1L) * k, nbins = k * m),
+          k,
+          m
+        )
+        before <- matrix(0, k, m)
+        if (m > 1L) {
+          ahead <- seq_len(m - 1L)
+          before[, -1L] <- counts[, -m, drop = FALSE] %*%
+            outer(ahead, ahead, "<=")
+        }
+        return(contrib + as.integer(counts %*% t(before)))
+      }
       hit <- which(outer(fixed_pos, fixed_pos, ">"))
       if (length(hit) == 0L) {
         return(contrib)

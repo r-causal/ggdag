@@ -134,11 +134,13 @@ pull_dag_data.dagitty <- function(x, ...) {
 #' @param value The incoming data.
 #' @param layout The layout the data will be laid out with.
 #' @param dag The `dagitty` object the data belongs to.
+#' @param layout_args A named list of arguments for a layout named by string,
+#'   which the caller split out of its own `...`.
 #' @return A list of whether the layout is being rebuilt at all and, if it is,
 #'   the coordinates it gives, which are `NULL` when ggraph is to lay the DAG
 #'   out.
 #' @noRd
-rebuilt_coordinates <- function(value, layout, dag) {
+rebuilt_coordinates <- function(value, layout, dag, layout_args = list()) {
   # data that does not name its nodes is rejected by `prep_dag_data()`, which
   # is left to report it rather than laying the DAG out first
   rebuilding <- all(c("name", "to") %in% names(value)) &&
@@ -148,7 +150,10 @@ rebuilt_coordinates <- function(value, layout, dag) {
     return(list(rebuilding = FALSE, coords = NULL))
   }
 
-  list(rebuilding = TRUE, coords = layout_coordinates(value, layout, dag))
+  list(
+    rebuilding = TRUE,
+    coords = layout_coordinates(value, layout, dag, layout_args)
+  )
 }
 
 #' The axis the DAG's layers run along once the data is replaced
@@ -321,15 +326,28 @@ prep_dag_data <- function(
 #' @param layout A layout name, data frame, or function.
 #' @param dag The `dagitty` object the data came from, or `NULL` when there is
 #'   none, as when a DAG is first built from a data frame.
+#' @param layout_args A named list of arguments for a layout named by string,
+#'   which the caller split out of its own `...`.
 #' @return A list of `x` and `y`, or `NULL` if ggraph is to lay the DAG out.
 #' @noRd
-layout_coordinates <- function(value, layout, dag = NULL) {
+layout_coordinates <- function(
+  value,
+  layout,
+  dag = NULL,
+  layout_args = list()
+) {
   if (is.data.frame(layout)) {
     return(layout_coords_list(layout))
   }
 
   if (is.function(layout) || identical(layout, "time_ordered")) {
-    return(compute_layout_coords(layout, value, all_node_names(value), dag))
+    return(compute_layout_coords(
+      layout,
+      value,
+      all_node_names(value),
+      dag,
+      layout_args = layout_args
+    ))
   }
 
   NULL

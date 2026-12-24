@@ -47,9 +47,13 @@
 #'   when edges will be curved or auto-routed, where tight Y positioning is
 #'   less important. Used whenever a layout is computed, that is, in auto mode
 #'   (`.vars = NULL`) and when `.vars` is supplied with `optimize = TRUE`. A
-#'   DAG so large that the optimization would take more than a few seconds,
-#'   one with many edges passing over many nodes, skips it and is spaced
-#'   evenly, with a message saying so.
+#'   DAG so large that the optimization would take more than a few seconds
+#'   skips it and is spaced evenly, with a message saying so. The time is
+#'   judged from the number of nodes, the number of directed edges, the
+#'   nodes each edge passes over between its time points, and the nodes each
+#'   traced arc is checked against: every node for a bidirected edge, and,
+#'   under the `arc` and `diagonal` edge types, the nodes an edge spanning
+#'   several time points passes over.
 #' @param optimize If `TRUE` (default) and `.vars` is supplied, return a layout
 #'   function that routes your time periods through the layout engine. The
 #'   time period of every variable is honored exactly as given, including any

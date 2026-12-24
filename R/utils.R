@@ -608,6 +608,35 @@ resolve_single_endpoints <- function(
   endpoints
 }
 
+#' Check that a `dagitty` object is a DAG
+#'
+#' dagitty also holds PDAGs, MAGs, PAGs, and undirected and directed graphs,
+#' which the tidy DAG and its layouts do not describe.
+#'
+#' @param .dag A `dagitty` object.
+#' @param arg The name of the argument `.dag` came in as, for the message.
+#' @param call The calling environment, for the error message.
+#' @return `.dag`, invisibly.
+#' @noRd
+check_dag_graph_type <- function(
+  .dag,
+  arg = ".dagitty",
+  call = rlang::caller_env()
+) {
+  graph_type <- dagitty::graphType(.dag)
+  if (graph_type != "dag") {
+    abort(
+      c(
+        "{.arg {arg}} must be of graph type {.val dag}.",
+        "x" = "Graph type is {.val {graph_type}}."
+      ),
+      error_class = "ggdag_dag_error",
+      call = call
+    )
+  }
+  invisible(.dag)
+}
+
 #' Check if DAG is acyclic and warn if not
 #' @noRd
 check_acyclic <- function(.dag, call = rlang::caller_env()) {
