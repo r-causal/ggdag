@@ -1297,6 +1297,17 @@ check_label_stat_aes <- function(data, required, subject) {
   )
 }
 
+# The `label` aesthetic as text. The label stats add rows of their own that
+# carry character labels, so a mapped number, logical, date, or factor is
+# turned into the text it is drawn as before those rows are combined with it.
+# A missing value stays missing, so its node still draws no label.
+label_as_text <- function(label) {
+  if (is.character(label) || !is.atomic(label)) {
+    return(label)
+  }
+  as.character(label)
+}
+
 StatNodesRepel <- ggplot2::ggproto(
   "StatNodesRepel",
   ggplot2::Stat,
@@ -1311,6 +1322,7 @@ StatNodesRepel <- ggplot2::ggproto(
   ),
   compute_layer = function(self, data, params, layout) {
     check_label_stat_aes(data, self$required_aes, "The repel label geoms")
+    data$label <- label_as_text(data$label)
     # Falls back to the point geom's default size when no node layer is present
     node_size <- params$node_size %||% 16
     n_edge_points <- params$n_edge_points %||% 50

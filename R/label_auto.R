@@ -7,11 +7,16 @@
 # Clearance margins in mm between a candidate label box and each obstacle
 # class. A box closer than the margin to an obstacle counts as violating even
 # when it does not overlap it, so labels keep a visible gap from drawn ink.
-# The node margin stays below the default `gap` of place_dag_labels() so a
-# ring 1 candidate, whose clearance from its own node disc is exactly `gap`,
-# is never penalized against that disc. The edge margin stays small so labels
-# can settle beside edges in tight layouts; the arrow margin is larger
-# because arrowheads are drawn wider than the edge stroke.
+# The node margin is the hard minimum between a box and any node, and the
+# `gap` of place_dag_labels() only the clearance candidates are generated
+# at: a slid or off-grid box may sit nearer its node than `gap`, down to
+# this margin. The margin stays below the default `gap` so a ring 1
+# candidate, whose clearance from its own node disc is exactly `gap`, is
+# never penalized against that disc; a node drawn as a square is measured
+# as the square, whose corners reach past the disc, so a diagonal ring 1
+# candidate can violate against its own square node. The edge margin stays
+# small so labels can settle beside edges in tight layouts; the arrow margin
+# is larger because arrowheads are drawn wider than the edge stroke.
 label_node_clearance <- 0.5
 label_edge_clearance <- 1
 label_arrow_clearance <- 2
@@ -50,6 +55,15 @@ label_far_reach <- c(1.5, 2, 3)
 label_leader_ink_cost <- 4
 label_leader_disc_cost <- 4
 label_leader_box_cost <- 20
+
+# A leader that runs through another node or within the edge margin of
+# another label's box makes the label read as that node's, or hides behind
+# that label, so beyond its price such a candidate is raised this many
+# proximity bands: past every band a candidate can otherwise reach (an
+# occluding candidate beyond the occlusion gate that also pays the
+# ownership demotion sits in band 6), so it is taken only when the label has
+# no admissible spot whose leader crosses nothing.
+label_crossing_band <- 7
 
 # A box that covers only the mid-run of drawn edges, touching no node disc,
 # no arrowhead zone, no other label's box, and no panel border, is
@@ -173,7 +187,9 @@ label_anchor_sign_y <- c(1, 1, -1, -1, 1, -1, 0, 0)
 #' can slide inside instead of losing to a farther anchor.
 #'
 #' Scoring has two tiers. A candidate violates a hard constraint when its box
-#' penetrates a node disc's clearance margin, comes within the edge margin of
+#' penetrates a node's clearance margin (measured from the node's disc, or
+#' from the square a node marked `square` is drawn as, whose corners reach
+#' past the disc), comes within the edge margin of
 #' a sampled edge point, comes within the arrow margin of a point in an
 #' arrowhead zone (the last `label_arrow_zone` mm of each `edge_id`),
 #' overlaps another placed label, or lies partly outside `bounds`. Every
@@ -223,6 +239,17 @@ label_anchor_sign_y <- c(1, 1, -1, -1, 1, -1, 0, 0)
 #' violating for the repair stage's ejections, and a label placed on one is
 #' still reported by `label_box_overlap_counts()` as a box on the ink.
 #'
+#' A candidate whose leader runs through another node, or comes within the
+#' edge margin of another label's placed box, is raised
+#' `label_crossing_band` bands, past every band above, so it is taken only
+#' when every candidate of the label whose leader crosses nothing violates
+#' a constraint. Whether a leader crosses a node is known up front; whether
+#' it crosses a box depends on where the other labels sit, so that part of
+#' the band is formed against the current placement, like the overlap term.
+#' A label placed on such a candidate is reported by
+#' `label_box_overlap_counts()` when its drawn leader runs through a node or
+#' a box.
+#'
 #' Labels are assigned in order of the lowest band any of their admissible
 #' candidates falls in, so a label that can sit beside its node claims its
 #' spot before a label that has to go far; ties go to the most constrained
@@ -241,7 +268,11 @@ label_anchor_sign_y <- c(1, 1, -1, -1, 1, -1, 0, 0)
 #' offered the panel grid the same way, once, and settles on its best
 #' admissible candidate, a clear spot when the grid holds one within the
 #' gate; being admissible already, it neither ejects another label nor is
-#' moved to a least-bad spot. Each repair round ends with another set of
+#' moved to a least-bad spot. A label whose leader crosses another node or
+#' box tries the ejection instead, among the blocked spots whose leader
+#' crosses no node, keeping one only when its leader then crosses no box
+#' either; its blocker settles among the candidates it already holds. Each
+#' repair round ends with another set of
 #' sweeps, and repair stops after a round that changes nothing or after
 #' `label_max_repairs` rounds. A label no repair can clear keeps its
 #' least-bad candidate.
@@ -250,7 +281,9 @@ label_anchor_sign_y <- c(1, 1, -1, -1, 1, -1, 0, 0)
 #'   (node centers in mm), and `width`, `height` (label box extent in mm,
 #'   positive and finite).
 #' @param nodes Data frame with columns `x`, `y`, and `radius` (positive and
-#'   finite), one row per drawn node disc.
+#'   finite), one row per drawn node, and optionally `square` (whether the
+#'   node is drawn as an axis-aligned square) and `outline` (the half side of
+#'   that square in mm; the radius stands in where it is missing).
 #' @param edges Data frame with columns `edge_id`, `x`, and `y`: ordered
 #'   sampled points along each drawn edge, at least two per `edge_id`. The
 #'   points within `label_arrow_zone` mm of the last point of each `edge_id`
@@ -258,7 +291,10 @@ label_anchor_sign_y <- c(1, 1, -1, -1, 1, -1, 0, 0)
 #' @param bounds Numeric of length 4, `c(xmin, ymin, xmax, ymax)`, the panel
 #'   extent in mm; must be strictly ordered in each dimension.
 #' @param gap Clearance in mm between the node disc edge and the label box
-#'   edge at ring 1.
+#'   edge at ring 1, and the least clearance an off-grid or local grid
+#'   candidate is generated at. It is a preference, not a floor: a slid
+#'   candidate or one from the panel grid may sit nearer, down to
+#'   `label_node_clearance`, the hard minimum against every node.
 #' @param n_angles Number of anchors to use, taken from the front of the
 #'   preference order above.
 #' @param n_rings Number of rings of candidates per anchor.
@@ -324,6 +360,7 @@ place_dag_labels <- function(
     n_rays
   )
 
+  nodes <- label_node_shapes(nodes)
   ink <- label_ink_points(edges)
   radius <- nearest_node_radius(labels$x, labels$y, nodes)
   n <- nrow(labels)
@@ -684,18 +721,27 @@ place_dag_labels <- function(
   # `crossing_counts[[i]]` holds the number of other labels' placed boxes the
   # leader of each candidate would cross, priced like the ink and discs it
   # crosses.
+  #
+  # A candidate whose leader crosses a placed box is raised
+  # `label_crossing_band` bands, as one whose leader crosses another node
+  # already is in `band_static`, and the bands that result are returned
+  # with the totals.
   score_against_placed <- function(i) {
     refresh_columns(i)
     overlap <- placed_overlap(i)
     within <- within_static[[i]] +
       dist_weight * label_leader_box_cost * crossing_counts[[i]]
-    soft <- band_static[[i]] * (max(within) + 1) + within
+    band <- band_static[[i]]
+    crossed <- crossing_counts[[i]] > 0 & band < label_crossing_band
+    band[crossed] <- band[crossed] + label_crossing_band
+    soft <- band * (max(within) + 1) + within
     violating <- violating_static[[i]] | overlap > 0
     hard <- hard_static[[i]] + weights[["label"]] * overlap
     list(
       total = tiered_score(soft, hard, violating),
       violating = violating,
-      within = within
+      within = within,
+      band = band
     )
   }
 
@@ -716,17 +762,18 @@ place_dag_labels <- function(
   # rounding. A candidate of the same band differs from `best` only in
   # `within`, and rounding `band * M + within` can only reorder two such
   # candidates, or tie them, when their `within` scores differ by less than
-  # the rounding at that magnitude. Under any multiplier the totals are
-  # below `3 * m_upper`, so a difference of more than a few units in the
-  # last place at that magnitude survives rounding under both.
+  # the rounding at that magnitude. Under any multiplier the totals of band
+  # `b` are below `(b + 1) * m_upper`, so a difference of more than a few
+  # units in the last place at that magnitude, taken as at least
+  # `3 * m_upper`, survives rounding under both.
   deferred_pricing_unsafe <- function(i, best, scored) {
-    band <- band_static[[i]]
+    band <- scored$band
     if (band[best] == 0) {
       return(FALSE)
     }
     within <- scored$within
     m_upper <- max(within) + price_bound + 1
-    tolerance <- 4 * .Machine$double.eps * 3 * m_upper
+    tolerance <- 4 * .Machine$double.eps * max(3, band[best] + 1) * m_upper
     same_band <- !scored$violating & band == band[best]
     delta <- abs(within[same_band] - within[best])
     any(delta > 0 & delta <= tolerance)
@@ -931,7 +978,12 @@ place_dag_labels <- function(
     record_box(i)
     TRUE
   }
-  eject <- function(i) {
+  # `clear_leader` asks for an ejection that leaves label `i` with a leader
+  # crossing nothing: only the blocked spots whose leader crosses no other
+  # node are tried, one is kept only when, once its blocker has moved, the
+  # leader crosses no placed box either, and the blocker settles among the
+  # candidates it already holds rather than being offered the panel grid.
+  eject <- function(i, clear_leader = FALSE) {
     cand <- candidates[[i]]
     # The blocked spots are ordered by their totals, which are exact only
     # under full pricing.
@@ -939,6 +991,9 @@ place_dag_labels <- function(
     scored <- evaluate(i)
     # the admissible spots of `i` that only other boxes block, best first
     blocked <- which(!violating_static[[i]] & scored$violating)
+    if (clear_leader) {
+      blocked <- blocked[band_static[[i]][blocked] < label_crossing_band]
+    }
     blocked <- blocked[order(scored$total[blocked])]
     blocked <- blocked[seq_len(min(length(blocked), label_max_ejections))]
     placed <- which(chosen > 0L)
@@ -962,10 +1017,16 @@ place_dag_labels <- function(
       previous <- chosen[i]
       chosen[i] <<- k
       record_box(i)
-      add_grid(j)
+      if (!clear_leader) {
+        add_grid(j)
+      }
       before <- chosen[j]
       if (settle(j)) {
-        return(TRUE)
+        if (!clear_leader || !crosses(i)) {
+          return(TRUE)
+        }
+        chosen[j] <<- before
+        record_box(j)
       }
       chosen[j] <<- before
       chosen[i] <<- previous
@@ -981,10 +1042,18 @@ place_dag_labels <- function(
   occluded <- function(i) {
     occluding_static[[i]][chosen[i]]
   }
+  # A label whose leader crosses another node or another label's box is
+  # admissible too, but sits there only because every candidate of it whose
+  # leader crosses nothing violates a constraint. It tries to take one of
+  # those that only another label's box blocks from the single label
+  # blocking it, as a violating label does, before it is left where it is.
+  crosses <- function(i) {
+    evaluate(i)$band[chosen[i]] >= label_crossing_band
+  }
   for (round in seq_len(label_max_repairs)) {
     stuck <- placement_order[vapply(
       placement_order,
-      function(i) chosen_violates(i) || occluded(i),
+      function(i) chosen_violates(i) || occluded(i) || crosses(i),
       logical(1)
     )]
     if (length(stuck) == 0) {
@@ -994,11 +1063,13 @@ place_dag_labels <- function(
     for (i in stuck) {
       if (!chosen_violates(i)) {
         before <- chosen[i]
-        if (add_grid(i, occlusion_window(i))) {
+        if (crosses(i)) {
+          eject(i, clear_leader = TRUE)
+        } else if (add_grid(i, occlusion_window(i))) {
           settle(i)
-          if (chosen[i] != before) {
-            changed <- TRUE
-          }
+        }
+        if (chosen[i] != before) {
+          changed <- TRUE
         }
         next
       }
@@ -1947,20 +2018,22 @@ score_label_candidates <- function(
   n_cand <- length(cand$x)
   dist_weight <- if ("dist" %in% names(weights)) weights[["dist"]] else 0
   own_weight <- if ("own" %in% names(weights)) weights[["own"]] else 0
+  nodes <- label_node_shapes(nodes)
+  own_index <- if (is.null(own) || nrow(nodes) == 0) {
+    0L
+  } else {
+    which.min((nodes$x - own$x)^2 + (nodes$y - own$y)^2)
+  }
 
-  # Node discs: total penetration depth past each disc's required clearance,
-  # plus the depth into the soft zone beyond every disc except the label's
-  # own node's, and the clearance from the nearest of those other discs,
-  # which the ownership term below reads.
+  # Nodes: total penetration depth past each node's required clearance,
+  # plus the depth into the soft zone beyond every node except the label's
+  # own, and the clearance from the nearest of those other nodes, which the
+  # ownership term below reads. A disc is measured from its center and
+  # radius, a square node as the square it is drawn as.
   node_penalty <- numeric(n_cand)
   soft_penalty <- numeric(n_cand)
   other_clearance <- rep(Inf, n_cand)
   if (nrow(nodes) > 0) {
-    own_index <- if (is.null(own)) {
-      0L
-    } else {
-      which.min((nodes$x - own$x)^2 + (nodes$y - own$y)^2)
-    }
     i <- rep(seq_len(n_cand), times = nrow(nodes))
     j <- rep(seq_len(nrow(nodes)), each = n_cand)
     dist <- rect_point_dist(
@@ -1971,16 +2044,30 @@ score_label_candidates <- function(
       nodes$x[j],
       nodes$y[j]
     )
+    clearance_all <- dist - nodes$radius[j]
     depth <- pmax(0, nodes$radius[j] + label_node_clearance - dist)
+    soft <- pmax(0, label_soft_margin - clearance_all)
+    square <- nodes$square[j]
+    if (any(square)) {
+      clearance_all[square] <- square_box_clearance(
+        cand$xmin[i[square]],
+        cand$ymin[i[square]],
+        cand$xmax[i[square]],
+        cand$ymax[i[square]],
+        nodes$x[j[square]],
+        nodes$y[j[square]],
+        nodes$half_side[j[square]]
+      )
+      depth[square] <- pmax(0, label_node_clearance - clearance_all[square])
+      soft[square] <- pmax(0, label_soft_margin - clearance_all[square])
+    }
     node_penalty <- rowSums(matrix(depth, nrow = n_cand))
-    soft <- pmax(0, label_soft_margin - (dist - nodes$radius[j]))
     soft[j == own_index] <- 0
     soft_penalty <- rowSums(matrix(soft, nrow = n_cand))
     if (own_index > 0L && nrow(nodes) > 1) {
-      # `dist` runs candidate-fastest, so the block for node `k` is one
-      # contiguous slice; a running elementwise minimum over the other
+      # `clearance_all` runs candidate-fastest, so the block for node `k` is
+      # one contiguous slice; a running elementwise minimum over the other
       # nodes' slices costs one pass per node and no reshaping.
-      clearance_all <- dist - nodes$radius[j]
       for (k in setdiff(seq_len(nrow(nodes)), own_index)) {
         slice <- (k - 1) * n_cand + seq_len(n_cand)
         other_clearance <- pmin(other_clearance, clearance_all[slice])
@@ -2095,6 +2182,17 @@ score_label_candidates <- function(
       price = price
     )
     leader_extra <- leaders$extra
+    # A leader through another node is raised past every other band, priced
+    # or not: whether it crosses needs no ink, so it is never deferred.
+    node_crossed <- leader_node_crossings(
+      leaders$x0,
+      leaders$y0,
+      leaders$x1,
+      leaders$y1,
+      nodes,
+      own_index
+    )
+    band <- band + label_crossing_band * (node_crossed > 0)
   }
   leader_extra <- leader_extra + occlusion_extra
 
@@ -2280,21 +2378,36 @@ leader_crossing_length <- function(
 
 #' Count what each placed label box still hits
 #'
-#' The count a label is judged against by `max.overlaps`: the node discs its
-#' box penetrates, the distinct drawn edges within the engine's margins, the
-#' other boxes it overlaps, and one more when it spills `bounds`. The count
-#' is zero exactly when the box violates no hard constraint, so a label the
-#' engine placed cleanly is never dropped.
+#' The count a label is judged against by `max.overlaps`: the nodes its box
+#' penetrates, the distinct drawn edges within the engine's margins, the
+#' other boxes it overlaps, and one more when it spills `bounds`, and, for a
+#' label drawn with a leader, every other node and every other label's box
+#' the leader runs through. A node is measured as the disc of its radius, or
+#' as the square it is drawn as when `square` marks it so. The count is zero
+#' exactly when the box violates no hard constraint and its leader crosses
+#' no node or box, so a label the engine placed cleanly is never dropped.
 #'
 #' @param boxes Data frame with columns `xmin`, `ymin`, `xmax`, `ymax`.
-#' @param nodes,edges,bounds As in `place_dag_labels()`.
+#' @param nodes,edges,bounds As in `place_dag_labels()`; `nodes` may carry
+#'   the `square` and `outline` columns the grob gives the engine.
+#' @param leaders `NULL`, for boxes drawn without leaders, or a data frame
+#'   with one row per box: the leader segment `x0`, `y0`, `x1`, `y1` (`NA`
+#'   for a box drawn without one) and `node`, the row of `nodes` the leader
+#'   starts from.
 #' @return Integer, one element per box.
 #' @noRd
-label_box_overlap_counts <- function(boxes, nodes, edges, bounds) {
+label_box_overlap_counts <- function(
+  boxes,
+  nodes,
+  edges,
+  bounds,
+  leaders = NULL
+) {
   n <- nrow(boxes)
   if (n == 0) {
     return(integer())
   }
+  nodes <- label_node_shapes(nodes)
 
   edge_hits <- ink_box_edge_hits(
     boxes$xmin,
@@ -2316,9 +2429,21 @@ label_box_overlap_counts <- function(boxes, nodes, edges, bounds) {
       nodes$x[j],
       nodes$y[j]
     )
-    node_hits <- rowSums(
-      matrix(dist < nodes$radius[j] + label_node_clearance, nrow = n)
-    )
+    hit <- dist < nodes$radius[j] + label_node_clearance
+    square <- nodes$square[j]
+    if (any(square)) {
+      hit[square] <- square_box_clearance(
+        boxes$xmin[i[square]],
+        boxes$ymin[i[square]],
+        boxes$xmax[i[square]],
+        boxes$ymax[i[square]],
+        nodes$x[j[square]],
+        nodes$y[j[square]],
+        nodes$half_side[j[square]]
+      ) <
+        label_node_clearance
+    }
+    node_hits <- rowSums(matrix(hit, nrow = n))
   }
 
   box_hits <- integer(n)
@@ -2344,7 +2469,169 @@ label_box_overlap_counts <- function(boxes, nodes, edges, bounds) {
     boxes$xmax > bounds[[3]] |
     boxes$ymax > bounds[[4]]
 
-  as.integer(edge_hits + node_hits + box_hits + outside)
+  leader_hits <- integer(n)
+  if (!is.null(leaders)) {
+    leader_hits <- leader_node_crossings(
+      leaders$x0,
+      leaders$y0,
+      leaders$x1,
+      leaders$y1,
+      nodes,
+      leaders$node
+    ) +
+      leader_box_crossings(leaders, boxes)
+  }
+
+  as.integer(edge_hits + node_hits + box_hits + outside + leader_hits)
+}
+
+#' The shape each node is drawn as
+#'
+#' The clearance tests measure a node as the disc of its `radius`, except a
+#' node the grob marks `square`, which is the axis-aligned square of half
+#' side its `outline`, or of its `radius` where the outline is unknown.
+#'
+#' @param nodes Data frame with columns `x`, `y`, and `radius`, and
+#'   optionally `square` and `outline`.
+#' @return `nodes`, with `square` as a logical column with no missing values
+#'   and `half_side`, the half side of each square node (`NA` for a disc).
+#' @noRd
+label_node_shapes <- function(nodes) {
+  n <- nrow(nodes)
+  square <- (nodes$square %||% logical(n)) %in% TRUE
+  outline <- as.numeric(nodes$outline %||% rep(NA_real_, n))
+  half_side <- ifelse(is.finite(outline), outline, nodes$radius)
+  nodes$square <- square
+  nodes$half_side <- ifelse(square, half_side, NA_real_)
+  nodes
+}
+
+#' Signed clearance from boxes to square nodes
+#'
+#' The distance between each box and the axis-aligned square of half side
+#' `half` centered at `(px, py)`, or, when the two overlap, minus the depth of
+#' the overlap along the axis it is shallowest on. All arguments recycle.
+#'
+#' @param xmin,ymin,xmax,ymax Box limits.
+#' @param px,py Square centers.
+#' @param half Half sides of the squares.
+#' @return Numeric vector of clearances in mm.
+#' @noRd
+square_box_clearance <- function(xmin, ymin, xmax, ymax, px, py, half) {
+  gap_x <- pmax.int(xmin - px, px - xmax, 0) - half
+  gap_y <- pmax.int(ymin - py, py - ymax, 0) - half
+  apart <- gap_x > 0 | gap_y > 0
+  ifelse(
+    apart,
+    sqrt(pmax.int(gap_x, 0)^2 + pmax.int(gap_y, 0)^2),
+    pmax.int(gap_x, gap_y)
+  )
+}
+
+#' Count the nodes each leader runs through
+#'
+#' A leader runs through a disc when it passes nearer its center than its
+#' radius, and through a square node when it enters the square. The node a
+#' leader starts from never counts.
+#'
+#' @param x0,y0,x1,y1 Leader segments, `NA` where a label has none.
+#' @param nodes Nodes as `label_node_shapes()` returns them.
+#' @param own The row of `nodes` each leader starts from, recycled.
+#' @return Integer, one count per segment.
+#' @noRd
+leader_node_crossings <- function(x0, y0, x1, y1, nodes, own) {
+  n <- length(x0)
+  crossed <- integer(n)
+  drawn <- which(!is.na(x0))
+  if (length(drawn) == 0 || nrow(nodes) == 0) {
+    return(crossed)
+  }
+  nodes <- label_node_shapes(nodes)
+  own <- rep_len(own, n)[drawn]
+  x0 <- x0[drawn]
+  y0 <- y0[drawn]
+  x1 <- x1[drawn]
+  y1 <- y1[drawn]
+  seg_xmin <- pmin.int(x0, x1)
+  seg_xmax <- pmax.int(x0, x1)
+  seg_ymin <- pmin.int(y0, y1)
+  seg_ymax <- pmax.int(y0, y1)
+  extent <- ifelse(nodes$square, nodes$half_side, nodes$radius)
+
+  hits <- integer(length(drawn))
+  for (k in seq_len(nrow(nodes))) {
+    # only a leader whose bounding box reaches the node's can cross it
+    near <- which(
+      own != k &
+        seg_xmin <= nodes$x[[k]] + extent[[k]] &
+        seg_xmax >= nodes$x[[k]] - extent[[k]] &
+        seg_ymin <= nodes$y[[k]] + extent[[k]] &
+        seg_ymax >= nodes$y[[k]] - extent[[k]]
+    )
+    if (length(near) == 0) {
+      next
+    }
+    hit <- if (nodes$square[[k]]) {
+      half <- nodes$half_side[[k]]
+      rect_segment_dist(
+        rep(nodes$x[[k]] - half, length(near)),
+        rep(nodes$y[[k]] - half, length(near)),
+        rep(nodes$x[[k]] + half, length(near)),
+        rep(nodes$y[[k]] + half, length(near)),
+        x0[near],
+        y0[near],
+        x1[near],
+        y1[near]
+      ) ==
+        0
+    } else {
+      dist_to_edge(
+        nodes$x[[k]],
+        nodes$y[[k]],
+        x0[near],
+        y0[near],
+        x1[near],
+        y1[near]
+      ) <
+        nodes$radius[[k]]
+    }
+    hits[near] <- hits[near] + hit
+  }
+  crossed[drawn] <- hits
+  crossed
+}
+
+#' Count the other labels' boxes each leader runs through
+#'
+#' @param leaders Leader segments `x0`, `y0`, `x1`, `y1`, one row per box,
+#'   `NA` where a label has none.
+#' @param boxes Data frame with columns `xmin`, `ymin`, `xmax`, `ymax`.
+#' @return Integer, one count per box: the boxes other than its own that its
+#'   leader intersects.
+#' @noRd
+leader_box_crossings <- function(leaders, boxes) {
+  n <- nrow(boxes)
+  crossed <- integer(n)
+  drawn <- which(!is.na(leaders$x0))
+  if (length(drawn) == 0 || n < 2) {
+    return(crossed)
+  }
+  i <- rep(drawn, times = n)
+  k <- rep(seq_len(n), each = length(drawn))
+  keep <- i != k
+  i <- i[keep]
+  k <- k[keep]
+  dist <- rect_segment_dist(
+    boxes$xmin[k],
+    boxes$ymin[k],
+    boxes$xmax[k],
+    boxes$ymax[k],
+    leaders$x0[i],
+    leaders$y0[i],
+    leaders$x1[i],
+    leaders$y1[i]
+  )
+  tabulate(i[dist == 0], nbins = n)
 }
 
 #' Radius of the node disc nearest each label's node center
@@ -2357,12 +2644,22 @@ nearest_node_radius <- function(x, y, nodes) {
   if (nrow(nodes) == 0) {
     return(rep(0, length(x)))
   }
+  nodes$radius[nearest_node_index(x, y, nodes)]
+}
+
+#' Row of the node nearest each label's node center
+#'
+#' @param x,y Numeric vectors of label node centers.
+#' @param nodes Data frame with columns `x` and `y`, with at least one row.
+#' @return Integer vector of rows of `nodes`.
+#' @noRd
+nearest_node_index <- function(x, y, nodes) {
   vapply(
     seq_along(x),
     function(i) {
-      nodes$radius[which.min((nodes$x - x[i])^2 + (nodes$y - y[i])^2)]
+      which.min((nodes$x - x[i])^2 + (nodes$y - y[i])^2)
     },
-    numeric(1)
+    integer(1)
   )
 }
 
@@ -2470,6 +2767,7 @@ StatNodesLabelAuto <- ggplot2::ggproto(
   ),
   compute_layer = function(self, data, params, layout) {
     check_label_stat_aes(data, self$required_aes, "The automatic label geoms")
+    data$label <- label_as_text(data$label)
     node_size <- params$node_size %||% ggdag_option("node_size", 16)
     n_edge_points <- params$n_edge_points %||% 20
     has_edges <- all(c("xend", "yend") %in% names(data))
@@ -2640,10 +2938,12 @@ GeomDagLabelAuto <- ggplot2::ggproto(
       coords$ggdag_role <- "label"
     }
 
+    # a label of white space alone would draw an empty box, so it is left
+    # out like an empty one
     labels <- coords[
       coords$ggdag_role == "label" &
         !is.na(coords$label) &
-        coords$label != "",
+        trimws(coords$label) != "",
       ,
       drop = FALSE
     ]
@@ -2851,6 +3151,60 @@ check_min_segment_length <- function(value, call = rlang::caller_env()) {
   invisible(value)
 }
 
+#' Check a label allowance
+#'
+#' `max.overlaps` is a count of the things a placed label may still hit, so
+#' it is a single number of at least 0, with `Inf` drawing every label.
+#'
+#' @param value The allowance to check.
+#' @param call The calling environment, for the error message.
+#' @return `value`, invisibly.
+#' @noRd
+check_max_overlaps <- function(value, call = rlang::caller_env()) {
+  ok <- is.numeric(value) && length(value) == 1 && !is.na(value) && value >= 0
+  if (!ok) {
+    abort(
+      c(
+        "{.arg max.overlaps} must be a single number of at least 0, or {.code Inf}.",
+        "x" = "You provided {.obj_type_friendly {value}}."
+      ),
+      error_class = "ggdag_type_error",
+      call = call
+    )
+  }
+
+  invisible(value)
+}
+
+#' Check a label clearance
+#'
+#' `gap` is a distance in the millimetres the placement works in, checked
+#' here so that a bad value fails when the layer is built rather than when
+#' the plot is drawn.
+#'
+#' @param value The clearance to check.
+#' @param call The calling environment, for the error message.
+#' @return `value`, invisibly.
+#' @noRd
+check_label_gap <- function(value, call = rlang::caller_env()) {
+  ok <- is.numeric(value) &&
+    length(value) == 1 &&
+    is.finite(value) &&
+    value >= 0
+  if (!ok) {
+    abort(
+      c(
+        "{.arg gap} must be a single finite number of millimetres, at least 0.",
+        "x" = "You provided {.obj_type_friendly {value}}."
+      ),
+      error_class = "ggdag_type_error",
+      call = call
+    )
+  }
+
+  invisible(value)
+}
+
 #' A tally of the labels one drawn layer could not place
 #'
 #' One warning belongs to one draw, not to one panel and not to one call of
@@ -2928,7 +3282,10 @@ report_unresolved_labels <- function(x) {
 #' @return `TRUE` if a warning was signalled, `FALSE` otherwise, invisibly.
 #' @noRd
 warn_unresolved_labels <- function(unresolved, dropped) {
-  if (length(unresolved) == 0 && length(dropped) == 0) {
+  # every dropped label is unresolved, so the first line names it even when
+  # a caller hands it in `dropped` alone
+  unresolved <- union(unresolved, dropped)
+  if (length(unresolved) == 0) {
     return(invisible(FALSE))
   }
   # A label the allowance kept is still sitting on the drawing, so the first
@@ -3037,6 +3394,15 @@ makeContent.dag_labels_auto <- function(x) {
     "mm",
     valueOnly = TRUE
   )
+  # A device too small to leave the panel any extent has no room for a
+  # label anywhere, so none is drawn; the panel still completes the layer's
+  # tally, with nothing to report.
+  if (!(panel_width > 0 && panel_height > 0)) {
+    x$unresolved <- character(0)
+    x$dropped <- character(0)
+    report_unresolved_labels(x)
+    return(grid::setChildren(x, grid::gList()))
+  }
 
   n <- nrow(labels)
   label_gp <- function(i) {
@@ -3140,16 +3506,33 @@ makeContent.dag_labels_auto <- function(x) {
     leader = par$min.segment.length
   )
 
+  placed_boxes <- data.frame(
+    xmin = placed$x - widths / 2,
+    ymin = placed$y - heights / 2,
+    xmax = placed$x + widths / 2,
+    ymax = placed$y + heights / 2
+  )
+  radius <- nearest_node_radius(label_input$x, label_input$y, node_input)
+  # the leaders as they are drawn, so a leader through another node or under
+  # another label counts against its label like a box on the drawing does
+  leaders <- label_leader_segments(
+    placed_boxes,
+    label_input$x,
+    label_input$y,
+    radius,
+    par$min.segment.length
+  )
+  leaders$node <- if (n_nodes > 0) {
+    nearest_node_index(label_input$x, label_input$y, node_input)
+  } else {
+    rep(NA_integer_, n)
+  }
   overlaps <- label_box_overlap_counts(
-    data.frame(
-      xmin = placed$x - widths / 2,
-      ymin = placed$y - heights / 2,
-      xmax = placed$x + widths / 2,
-      ymax = placed$y + heights / 2
-    ),
+    placed_boxes,
     node_input,
     edge_input,
-    bounds
+    bounds,
+    leaders
   )
   # `unresolved` is the engine's own result, whatever is drawn afterwards.
   # Dropping is post hoc: the labels over the allowance are left out of the
@@ -3160,9 +3543,7 @@ makeContent.dag_labels_auto <- function(x) {
   x$dropped <- as.character(labels$label[drop])
   report_unresolved_labels(x)
 
-  radius <- nearest_node_radius(label_input$x, label_input$y, node_input)
-
-  leaders <- list()
+  leader_grobs <- list()
   boxes <- list()
   texts <- list()
   for (i in seq_len(n)) {
@@ -3188,7 +3569,7 @@ makeContent.dag_labels_auto <- function(x) {
       par$segment.size
     )
     if (!is.null(leader)) {
-      leaders[[length(leaders) + 1]] <- leader
+      leader_grobs[[length(leader_grobs) + 1]] <- leader
     }
 
     if (par$boxed) {
@@ -3222,7 +3603,7 @@ makeContent.dag_labels_auto <- function(x) {
     )
   }
 
-  grid::setChildren(x, do.call(grid::gList, c(leaders, boxes, texts)))
+  grid::setChildren(x, do.call(grid::gList, c(leader_grobs, boxes, texts)))
 }
 
 #' Trace every edge drawn as an arc along that arc, in millimetres
@@ -3725,35 +4106,88 @@ label_leader_grob <- function(
   colour,
   size
 ) {
-  clearance <- rect_point_dist(
-    box[["xmin"]],
-    box[["ymin"]],
-    box[["xmax"]],
-    box[["ymax"]],
+  segment <- label_leader_segments(
+    data.frame(
+      xmin = box[["xmin"]],
+      ymin = box[["ymin"]],
+      xmax = box[["xmax"]],
+      ymax = box[["ymax"]]
+    ),
     node_x,
-    node_y
-  ) -
-    radius
-  if (clearance <= min_segment_length) {
-    return(NULL)
-  }
-
-  near_x <- min(max(node_x, box[["xmin"]]), box[["xmax"]])
-  near_y <- min(max(node_y, box[["ymin"]]), box[["ymax"]])
-  dx <- near_x - node_x
-  dy <- near_y - node_y
-  length <- sqrt(dx^2 + dy^2)
-  if (length <= radius) {
+    node_y,
+    radius,
+    min_segment_length
+  )
+  if (is.na(segment$x0)) {
     return(NULL)
   }
 
   grid::segmentsGrob(
-    x0 = grid::unit(node_x + radius * dx / length, "mm"),
-    y0 = grid::unit(node_y + radius * dy / length, "mm"),
-    x1 = grid::unit(near_x, "mm"),
-    y1 = grid::unit(near_y, "mm"),
+    x0 = grid::unit(segment$x0, "mm"),
+    y0 = grid::unit(segment$y0, "mm"),
+    x1 = grid::unit(segment$x1, "mm"),
+    y1 = grid::unit(segment$y1, "mm"),
     gp = grid::gpar(col = colour, lwd = size * ggplot2::.pt)
   )
+}
+
+#' Leader segments from node discs to their label boxes
+#'
+#' The segment `label_leader_grob()` draws for each box: from the disc edge
+#' to the nearest point of the box, for a box more than
+#' `min_segment_length` mm beyond its disc.
+#'
+#' @param boxes Data frame with columns `xmin`, `ymin`, `xmax`, `ymax`.
+#' @param node_x,node_y Node centers in mm, one per box.
+#' @param radius Node disc radii in mm, one per box.
+#' @param min_segment_length Distance from the disc past which a leader is
+#'   drawn, in mm.
+#' @return A data frame with columns `x0`, `y0`, `x1`, `y1`, one row per box,
+#'   `NA` for a box drawn without a leader.
+#' @noRd
+label_leader_segments <- function(
+  boxes,
+  node_x,
+  node_y,
+  radius,
+  min_segment_length
+) {
+  n <- nrow(boxes)
+  segments <- data.frame(
+    x0 = rep(NA_real_, n),
+    y0 = rep(NA_real_, n),
+    x1 = rep(NA_real_, n),
+    y1 = rep(NA_real_, n)
+  )
+  if (n == 0) {
+    return(segments)
+  }
+  clearance <- rect_point_dist(
+    boxes$xmin,
+    boxes$ymin,
+    boxes$xmax,
+    boxes$ymax,
+    node_x,
+    node_y
+  ) -
+    radius
+  near_x <- pmin(pmax(node_x, boxes$xmin), boxes$xmax)
+  near_y <- pmin(pmax(node_y, boxes$ymin), boxes$ymax)
+  dx <- near_x - node_x
+  dy <- near_y - node_y
+  length <- sqrt(dx^2 + dy^2)
+  drawn <- clearance > min_segment_length & length > radius
+  if (!any(drawn)) {
+    return(segments)
+  }
+
+  segments$x0[drawn] <- node_x[drawn] +
+    radius[drawn] * dx[drawn] / length[drawn]
+  segments$y0[drawn] <- node_y[drawn] +
+    radius[drawn] * dy[drawn] / length[drawn]
+  segments$x1[drawn] <- near_x[drawn]
+  segments$y1[drawn] <- near_y[drawn]
+  segments
 }
 
 # The ink model the labels are placed against, in mm. The panel is inset by
@@ -3883,7 +4317,10 @@ densify_polyline <- function(px, py, spacing) {
 #' the label's own node and clear of other nodes' discs, so each label reads
 #' as belonging to its node. Unlike
 #' [geom_dag_label_repel()], no simulation and no random numbers are
-#' involved, so the same plot always places its labels the same way.
+#' involved, so the same plot drawn on the same device at the same size
+#' always places its labels the same way. The boxes are measured with the
+#' device's font metrics, so a device whose fonts measure differently can
+#' place them differently.
 #' `geom_dag_label_auto()` draws each label in a white rounded box with a
 #' thin border in the text colour, as [geom_dag_label_repel()] does.
 #' `geom_dag_label_auto2()` draws the same box without a border, as
@@ -3908,7 +4345,9 @@ densify_polyline <- function(px, py, spacing) {
 #' label box is admissible when it clears every node disc, comes no closer
 #' than 1 mm to a drawn edge and 2 mm to the last 5 mm of one (where the
 #' arrowhead is), overlaps no other label box, and stays inside the panel by
-#' half a node radius, so no box is set down on the panel border. Among
+#' half a node radius, so no box is set down on the panel border. A node
+#' drawn as a square, such as an adjusted node in [ggdag_adjustment_set()],
+#' is cleared as the square, corners included. Among
 #' admissible boxes, a label sits within one and a half node radii of its
 #' own disc whenever such a spot exists, preferring the nearer and the
 #' anchor order NE, NW, SE, SW, N, S, E, W, and drifting away from other
@@ -3922,8 +4361,12 @@ densify_polyline <- function(px, py, spacing) {
 #' spot within one and a half node radii searches a fine grid around its
 #' own node before it goes farther, and a leader is priced by its length
 #' and by every edge or disc it crosses, so a longer leader over open space
-#' beats a shorter one across the ink. A label whose every clear spot lies
-#' more than seven and a half node radii from its disc sits on the drawn
+#' beats a shorter one across the ink. A leader that would run through
+#' another node or under another label's box makes the label read as the
+#' wrong node's, so such a spot is taken only when the label has no
+#' admissible spot whose leader crosses nothing, and the label is then
+#' reported as unresolved. A label whose every clear spot lies more than
+#' seven and a half node radii from its disc sits on the drawn
 #' edges near its node instead: a box that covers only the mid-run of edges,
 #' never a node disc, an arrowhead, another label, or the panel border, is
 #' admissible below every clear spot within that distance and above every
@@ -3934,7 +4377,9 @@ densify_polyline <- function(px, py, spacing) {
 #' position. Either way its text is recorded in the `unresolved` field of
 #' the drawn `dag_labels_auto` grob tree (`character(0)` when every box is
 #' clear), so a plot too crowded for its labels can be detected after
-#' drawing. Such a draw also warns once, naming the labels; `max.overlaps`
+#' drawing. Such a plot also warns, naming the labels, once each time it is
+#' printed: redrawing the grobs of a plot that has already warned, as a
+#' resized device window does, stays quiet. `max.overlaps`
 #' leaves them out of the picture instead of drawing them on the ink, and
 #' `wrap` gives a long label a smaller box to find room for.
 #'
@@ -3957,7 +4402,11 @@ densify_polyline <- function(px, py, spacing) {
 #'   shape of the node at each end, 2 mm beyond it, and otherwise uses the
 #'   `ggdag.edge_cap` option or, when that is unset, the cap of a circle node
 #'   of the node size the labels are placed around, 8 mm at the default size.
-#' @param gap Clearance in millimetres between a node disc and its label box.
+#' @param gap Clearance in millimetres between a node and its label box that
+#'   placement prefers, as a single number of at least 0. A box can sit
+#'   nearer its node when it has to, for instance when it is slid back inside
+#'   the panel, but never nearer than 0.5 mm, the least clearance any box
+#'   keeps from any node.
 #' @param label.padding Padding around the label text, as a [grid::unit()].
 #' @param label.r Radius of the label box corners, as a [grid::unit()].
 #' @param label.size Width of the label box border in millimetres. The border
@@ -3971,9 +4420,11 @@ densify_polyline <- function(px, py, spacing) {
 #' @param segment.colour,segment.size Colour and linewidth of the leader
 #'   lines.
 #' @param max.overlaps Maximum number of things a label's final box may still
-#'   hit and be drawn anyway: the node discs it penetrates, the drawn edges
-#'   within the placement margins, the other label boxes it overlaps, and the
-#'   panel bounds it spills. The default, `Inf`, draws every label. A finite
+#'   hit and be drawn anyway: the nodes it penetrates, the drawn edges within
+#'   the placement margins, the other label boxes it overlaps, the panel
+#'   bounds it spills, and the other nodes and label boxes its leader line
+#'   runs through. A single number of at least 0. The default, `Inf`, draws
+#'   every label. A finite
 #'   value leaves out, after placement and without running the engine again,
 #'   every label whose box hits more than that many things, so
 #'   `max.overlaps = 0` leaves out exactly the labels reported as
@@ -4036,6 +4487,8 @@ geom_dag_label_auto <- function(
 ) {
   check_label_wrap(wrap, arg = "wrap", allow_na = TRUE)
   check_min_segment_length(min.segment.length)
+  check_label_gap(gap)
+  check_max_overlaps(max.overlaps)
   dots <- keep_last_named(rlang::list2(...))
 
   layer <- ggplot2::layer(
@@ -4124,6 +4577,8 @@ geom_dag_text_auto <- function(
 ) {
   check_label_wrap(wrap, arg = "wrap", allow_na = TRUE)
   check_min_segment_length(min.segment.length)
+  check_label_gap(gap)
+  check_max_overlaps(max.overlaps)
   dots <- keep_last_named(rlang::list2(...))
 
   layer <- ggplot2::layer(

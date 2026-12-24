@@ -534,23 +534,23 @@ test_that("the wrapped 30-node scene keeps its labels near their nodes", {
   # The near field of this scene at 7 x 5 is genuinely full: 30 labels on a
   # 171 x 120 mm panel, with the discs 14.5 mm apart across and 12.5 mm apart
   # down. What the tier buys is that no label crosses the picture to find
-  # room. The measured placement is a 44.8 mm longest leader and a 20.2 mm
-  # mean, and the longest is inside the seven and a half node radii, 45 mm
-  # here, that the engine treats as the near field at all; the pins leave
-  # room around the mean and stop just past that bound. Alcohol and
-  # Depression are the two long ones: both used to come to rest on the ink,
-  # and both reach a clear spot once the arrivals crowding their nodes are
-  # separated, which is a longer leader in exchange for a label the reader
-  # can read.
+  # room. The measured placement is a 26.3 mm longest leader and a 15.9 mm
+  # mean, inside the seven and a half node radii, 45 mm here, that the
+  # engine treats as the near field at all; the pins leave room around the
+  # mean and stop just past that bound. The leaders used to be longer, a
+  # 44.8 mm longest and a 20.2 mm mean, while a leader that ran through
+  # another node or under another label's box was only priced; such a spot
+  # is now the last resort, and the labels that took one, Alcohol and
+  # Depression among them, sit on the ink beside their own nodes instead.
   expect_lt(max(leaders), 46)
-  expect_lt(abs(mean(leaders) - 20.2), 3)
+  expect_lt(abs(mean(leaders) - 15.9), 3)
 
   # Occupation is the label the cascade sent 73 mm to the bottom-left border
   # while a 9 mm spot beside its own node stood empty.
   expect_lt(measured$leader[measured$label == "Occupation"], 12)
 })
 
-test_that("the wrapped 30-node scene keeps every box off the ink at 10 x 6", {
+test_that("the wrapped 30-node scene leaves two boxes on the ink at 10 x 6", {
   skip_on_cran()
   skip_if_not_installed("ggarrow")
   skip_if_not_installed("ragg")
@@ -559,16 +559,26 @@ test_that("the wrapped 30-node scene keeps every box off the ink at 10 x 6", {
   # The tier gate is five reaches, not three, so that this scene keeps the
   # clear placement it already had wherever the panel has room for one. A
   # label reaches the tier only when its near field leaves it nothing else.
+  # Diabetes and Medication are the two whose near fields do once a leader
+  # through another node or under another label's box is the last resort:
+  # the clear spots they used to take had leaders through the Blood pressure
+  # and Insulin resistance nodes, which read as those nodes' labels. They
+  # sit on the ink beside their own nodes instead, and are reported for it.
+  # Every other label is clear, with no leader through a node or under a
+  # box.
   capture <- occlusion_capture(
     "very_big_wrapped",
     occlusion_very_big_dag,
     "spline",
     c(10, 6)
   )
-  expect_identical(capture$placement$unresolved, character(0))
+  expect_identical(capture$placement$unresolved, c("Diabetes", "Medication"))
 
+  # The longest leader, Child nutrition's at 40.5 mm, crosses no node and no
+  # box; the 27 mm leader it used to have crossed one. It stays inside the
+  # near field of seven and a half node radii, 45 mm here.
   measured <- occlusion_leaders(capture)
-  expect_lt(max(measured$leader), 30)
+  expect_lt(max(measured$leader), 45)
 })
 
 test_that("the fixture 30-node scene places no label far from its node", {
@@ -577,6 +587,21 @@ test_that("the fixture 30-node scene places no label far from its node", {
   skip_if_not_installed("ragg")
   skip_on_os(c("windows", "linux", "solaris"))
 
+  unresolved <- list(
+    spline = c(
+      "Adversity",
+      "Alcohol",
+      "Birth weight",
+      "Depression",
+      "Diabetes",
+      "Medication",
+      "Occupation",
+      "Parental SES",
+      "Smoking"
+    ),
+    straight = c("Heart disease", "Depression", "Diabetes", "Medication")
+  )
+
   # The unwrapped scene the placement fixture carries. Its `very_big`
   # entries are the ones the tier moves, and these are the properties the
   # regenerated fixture has to satisfy: test-label-auto-perf.R pins the
@@ -584,8 +609,9 @@ test_that("the fixture 30-node scene places no label far from its node", {
   # that failed them would fail there too.
   #
   # The rule's own bound on a leader is five reaches plus half the box
-  # diagonal, about 57 mm here; measured, the longest leader is 44.8 mm under
-  # spline and 44.5 mm under straight, against 73.8 and 56.5 before.
+  # diagonal, about 57 mm here; measured, the longest leader is 39.5 mm under
+  # spline and 42.5 mm under straight, against 73.8 and 56.5 before the
+  # tier.
   for (route in c("spline", "straight")) {
     capture <- occlusion_capture(
       "very_big",
@@ -599,11 +625,16 @@ test_that("the fixture 30-node scene places no label far from its node", {
       50,
       label = paste(route, "longest leader")
     )
-    # One label of this scene comes to rest on the ink under either route,
-    # and it is reported as unresolved the way any other box on ink is.
+    # The labels of this scene that come to rest on the ink are reported as
+    # unresolved the way any other box on ink is, and so is a label whose
+    # leader runs through another node or under another label's box. Under
+    # straight routing Depression, Diabetes, and Medication sit on the ink
+    # and Heart disease keeps a leader through a node, its last resort;
+    # under spline routing the nine named sit on the ink and no leader
+    # crosses anything.
     expect_identical(
       capture$placement$unresolved,
-      "Heart disease",
+      unresolved[[route]],
       label = paste(route, "unresolved labels")
     )
   }
@@ -617,10 +648,9 @@ test_that("a draw names the labels the engine placed on the ink", {
 
   # A box in the tier is still a box on the drawing, so it is still
   # unresolved and still named: one warning per draw, of the same class the
-  # rest of the overlap policy uses. Adversity is the one label of this
-  # scene the engine cannot place clear; Alcohol and Depression were named
-  # here too until the arrivals at their nodes were separated and the boxes
-  # they had been pushed onto came free.
+  # rest of the overlap policy uses. Depression is one of the labels of this
+  # scene the engine sets down on the ink beside its node, rather than at a
+  # clear spot whose leader would run through another node.
   warnings <- occlusion_warnings(perf_dag_capture(
     occlusion_very_big_dag(),
     "spline",
@@ -630,7 +660,7 @@ test_that("a draw names the labels the engine placed on the ink", {
   expect_s3_class(warnings[[1]], "ggdag_label_unresolved_warning")
 
   message <- conditionMessage(warnings[[1]])
-  expect_true(grepl("Adversity", message, fixed = TRUE))
+  expect_true(grepl("Depression", message, fixed = TRUE))
 })
 
 # Placements that must not move -------------------------------------------------
