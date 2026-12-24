@@ -163,3 +163,27 @@ test_that("place_dag_labels() allocates modestly on a 30-node labelled scene", {
     )
   )
 })
+
+test_that("a 200-node labelled DAG is drawn in bounded time", {
+  skip_unless_perf()
+  skip_if_not_installed("ragg")
+
+  tidy <- withr::with_seed(
+    200,
+    tidy_dagitty(label_budget_dense_dag(200), layout = "nicely")
+  )
+  plot <- ggdag(tidy, use_labels = TRUE) + theme_dag()
+  file <- withr::local_tempfile(fileext = ".png")
+  open_test_ragg(file, 7, 5, res = 150)
+  withr::defer(grDevices::dev.off())
+
+  # Before the work budget this draw took 45 s; the budget keeps it to a few
+  # seconds, and the limit leaves room for a loaded machine.
+  elapsed <- system.time(
+    withCallingHandlers(
+      print(plot),
+      ggdag_label_unresolved_warning = function(cnd) rlang::cnd_muffle(cnd)
+    )
+  )[["elapsed"]]
+  expect_lt(elapsed, 20)
+})

@@ -1096,6 +1096,35 @@ test_that("a single labelled node renders", {
   expect_contains(grobs$label, "Lone node")
 })
 
+test_that("labels are placed around nodes drawn at size 0", {
+  dag <- dagify(
+    y ~ x + z,
+    x ~ z,
+    labels = c(x = "Exposure", y = "Outcome", z = "Confounder")
+  )
+  p <- ggplot(dag, aes_dag()) +
+    geom_dag_edges() +
+    geom_dag_point(size = 0) +
+    geom_dag_label_auto() +
+    theme_dag()
+
+  grobs <- rendered_text_grobs(p)
+  expect_contains(grobs$label, c("Exposure", "Outcome", "Confounder"))
+})
+
+test_that("place_dag_labels() rejects a node radius that is not positive", {
+  labels <- data.frame(id = "a", x = 0, y = 0, width = 10, height = 5)
+  bounds <- c(-30, -30, 30, 30)
+
+  for (radius in list(0, c(3, 0, -1))) {
+    nodes <- data.frame(x = seq_along(radius) * 5, y = 0, radius = radius)
+    expect_error(
+      place_dag_labels(labels, nodes, no_edges, bounds),
+      class = "ggdag_type_error"
+    )
+  }
+})
+
 test_that("use_labels with no label column is a silent no-op for the auto geom", {
   dag <- dagify(y ~ x)
   p <- ggdag(dag, use_labels = TRUE, label_geom = geom_dag_label_auto)

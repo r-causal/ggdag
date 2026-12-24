@@ -41,3 +41,87 @@ test_that("a label left unresolved is drawn off the nodes when it can be", {
     expect_false(any(faults$any & !unresolved), label = name)
   }
 })
+
+# The least distance from the leaders of the labels `from` to the boxes of the
+# labels `onto`, a label's own box aside, in what `label_fuzz_faults()`
+# returns.
+fuzz_leader_box_dist <- function(faults, from, onto) {
+  from <- from[!is.na(faults$leaders$x0[from])]
+  pairs <- expand.grid(leader = from, box = onto)
+  pairs <- pairs[pairs$leader != pairs$box, , drop = FALSE]
+  if (nrow(pairs) == 0) {
+    return(Inf)
+  }
+  boxes <- faults$boxes[pairs$box, ]
+  leaders <- faults$leaders[pairs$leader, ]
+  min(rect_segment_dist(
+    boxes$xmin,
+    boxes$ymin,
+    boxes$xmax,
+    boxes$ymax,
+    leaders$x0,
+    leaders$y0,
+    leaders$x1,
+    leaders$y1
+  ))
+}
+
+test_that("moving a label off the nodes leaves every resolved label as it is", {
+  # synthetic problems that leave labels over nodes beside labels placed
+  # clear, where a move of the first could disturb the second; in some the
+  # fallback finds no spot that disturbs nothing, and moves nothing
+  no_edges <- data.frame(edge_id = character(), x = numeric(), y = numeric())
+  for (seed in c(16, 29, 39, 122, 980)) {
+    scene <- label_fuzz_scene(seed)
+    name <- sprintf("fuzz seed %d", seed)
+    kept <- place_fuzz_scene(scene, budget = Inf, fallback = FALSE)
+    placed <- place_fuzz_scene(scene, budget = Inf)
+    before <- label_fuzz_faults(scene, kept)
+    after <- label_fuzz_faults(scene, placed)
+    resolved <- before$counts == 0
+    moved <- which(placed$x != kept$x | placed$y != kept$y)
+    expect_true(any(resolved) && !all(resolved), label = name)
+
+    # the resolved labels stay where they were, and still hit nothing
+    expect_identical(placed[resolved, ], kept[resolved, ], label = name)
+    expect_identical(after$counts[resolved], before$counts[resolved])
+
+    # each moved label covers no node and stays inside the panel, which a box
+    # slid against the panel edge and rebuilt from its center may miss by a
+    # rounding error
+    bounds <- scene$bounds + c(-1, -1, 1, 1) * 1e-9
+    for (k in moved) {
+      expect_identical(
+        label_box_overlap_counts(
+          after$boxes[k, ],
+          scene$nodes,
+          no_edges,
+          bounds
+        ),
+        0L,
+        label = paste(name, "label", placed$id[k])
+      )
+    }
+
+    # no moved label's leader runs through a resolved box, and no moved box
+    # comes within the edge clearance of a resolved leader
+    expect_gt(fuzz_leader_box_dist(after, moved, which(resolved)), 0)
+    expect_gte(
+      fuzz_leader_box_dist(after, which(resolved), moved),
+      label_edge_clearance
+    )
+  }
+})
+
+test_that("the fallback moves each label to its best spot off the nodes", {
+  # the placements of the same problems, which each move a label to the
+  # least-bad of the spots it may take
+  expected <- readRDS(test_path("fixtures", "label-fuzz-fallback.rds"))
+  for (seed in names(expected)) {
+    placed <- place_fuzz_scene(label_fuzz_scene(as.numeric(seed)))
+    expect_identical(placed$id, expected[[seed]]$id, label = seed)
+    expect_identical(placed$anchor, expected[[seed]]$anchor, label = seed)
+    expect_equal(placed$x, expected[[seed]]$x, tolerance = 1e-9, label = seed)
+    expect_equal(placed$y, expected[[seed]]$y, tolerance = 1e-9, label = seed)
+  }
+})

@@ -2,70 +2,12 @@
 #
 # `place_dag_labels()` counts the elementwise pair evaluations of its
 # geometric primitives and stops searching once the count reaches its
-# budget: every label still gets its candidates and a row, a label not yet
-# placed takes its statically best candidate, a sweep finishes its pass, and
-# repair builds no further panel grids and tries no further ejections. The
-# budget grows with the number of labels and is calibrated so that it never
-# binds on the scenes in helper-label-budget.R.
-
-# A scene of `n` nodes scattered over a `width` x `height` mm panel with the
-# edges of the dense generator's graph sampled every half millimetre, in the
-# millimetres the engine works in.
-budget_engine_scene <- function(n, seed, width = 170, height = 120) {
-  withr::with_seed(seed, {
-    nodes <- data.frame(
-      x = stats::runif(n, 8, width - 8),
-      y = stats::runif(n, 8, height - 8),
-      radius = 4
-    )
-    labels <- data.frame(
-      id = sprintf("v%d", seq_len(n)),
-      x = nodes$x,
-      y = nodes$y,
-      width = stats::runif(n, 14, 34),
-      height = 5
-    )
-    pairs <- which(
-      upper.tri(matrix(0, n, n)) & stats::runif(n * n) < 3 / n,
-      arr.ind = TRUE
-    )
-  })
-  edges <- do.call(
-    rbind,
-    lapply(seq_len(nrow(pairs)), function(k) {
-      from <- pairs[k, 1]
-      to <- pairs[k, 2]
-      length <- sqrt(
-        (nodes$x[to] - nodes$x[from])^2 + (nodes$y[to] - nodes$y[from])^2
-      )
-      t <- seq(0, 1, length.out = max(2, ceiling(length / 0.5) + 1))
-      data.frame(
-        edge_id = sprintf("e%d", k),
-        x = nodes$x[from] + t * (nodes$x[to] - nodes$x[from]),
-        y = nodes$y[from] + t * (nodes$y[to] - nodes$y[from])
-      )
-    })
-  )
-  list(
-    labels = labels,
-    nodes = nodes,
-    edges = edges,
-    bounds = c(0, 0, width, height)
-  )
-}
-
-place_budget_scene <- function(scene, ...) {
-  place_dag_labels(
-    scene$labels,
-    scene$nodes,
-    scene$edges,
-    bounds = scene$bounds,
-    gap = 1.5,
-    reach = 6,
-    leader = 4,
-    ...
-  )
-}
+# budget: a label whose candidates are still to be scored is given its first
+# anchor alone, a label not yet placed takes its statically best candidate,
+# a sweep finishes its pass, repair builds no further panel grids and tries
+# no further ejections, and no further label is moved off the nodes. Every
+# label still gets a row. The budget grows with the number of labels and is
+# calibrated so that it never binds on the scenes in helper-label-budget.R.
 
 test_that("placement stops at its work budget and still places every label", {
   scene <- budget_engine_scene(40, 1)
@@ -90,8 +32,8 @@ test_that("a budget that is never reached leaves the placement as it is", {
   expect_identical(res, place_budget_scene(scene, budget = Inf))
 })
 
-test_that("with no budget left each label takes the spot it would take alone", {
-  # Three nodes close in a row, in an empty panel: alone, each label has an
+test_that("with no budget left each label takes its first anchor", {
+  # Three nodes close in a row, in an empty panel: each label has an
   # admissible spot beside its node, and the spots of neighbours collide.
   nodes <- data.frame(x = c(60, 68, 76), y = 50, radius = 4)
   labels <- data.frame(
@@ -116,15 +58,35 @@ test_that("with no budget left each label takes the spot it would take alone", {
     )
   }
 
-  alone <- do.call(
+  # the first anchor of each label, which no box here pushes out of the panel
+  first <- do.call(
     rbind,
-    lapply(seq_len(nrow(labels)), function(i) place(labels[i, ]))
+    lapply(seq_len(nrow(labels)), function(i) {
+      cand <- label_candidates(
+        labels$x[i],
+        labels$y[i],
+        4,
+        1.5,
+        20,
+        5,
+        8L,
+        3L,
+        bounds,
+        reach = 6,
+        leader = 4
+      )
+      data.frame(
+        id = labels$id[i],
+        x = cand$x[[1]],
+        y = cand$y[[1]],
+        anchor = cand$anchor[[1]]
+      )
+    })
   )
   stats <- new.env()
   spent <- place(labels, budget = 0, stats = stats)
   expect_true(stats$budget_reached)
-  columns <- c("id", "x", "y", "anchor")
-  expect_identical(as.list(spent[columns]), as.list(alone[columns]))
+  expect_identical(as.list(spent), as.list(first))
 
   # with the budget to search, the three labels sit apart
   searched <- place(labels)
@@ -165,6 +127,22 @@ test_that("the unresolved warning says when placement stopped at its budget", {
   )
   expect_length(messages, 1)
   expect_no_match(messages, "work budget")
+  expect_no_match(messages, "geom_dag_label_repel")
+})
+
+test_that("the hint of a draw stopped at its budget does not ask for a larger device", {
+  messages <- character()
+  withCallingHandlers(
+    warn_unresolved_labels("Age", character(), budget = TRUE),
+    ggdag_label_unresolved_warning = function(cnd) {
+      # jarl-ignore undesirable_operator: the handler records into the test's local state
+      messages <<- c(messages, conditionMessage(cnd))
+      rlang::cnd_muffle(cnd)
+    }
+  )
+  expect_match(messages, "geom_dag_label_repel")
+  expect_match(messages, "fewer")
+  expect_no_match(messages, "larger device")
 })
 
 test_that("a draw that stops at its budget says so in its warning", {
@@ -189,8 +167,10 @@ test_that("a draw that stops at its budget says so in its warning", {
 
 test_that("every calibration scene uses under half its work budget", {
   skip_on_cran()
-  skip_if_not_installed("ragg")
   skip_if_not_installed("ggarrow")
+  # the work a scene needs follows the size of its label boxes, which the
+  # calibration measured in Helvetica's metrics
+  skip_unless_reference_label_font()
 
   scenes <- label_budget_scenes()
   for (size in list(c(7, 5), c(4, 3))) {
@@ -210,29 +190,46 @@ test_that("every calibration scene uses under half its work budget", {
   }
 })
 
-test_that("a 200-node labelled DAG places its labels in bounded time", {
+test_that("the work done past the budget is a few boxes per label", {
   skip_on_cran()
-  skip_if_not_installed("ragg")
 
-  tidy <- withr::with_seed(
-    200,
-    tidy_dagitty(label_budget_dense_dag(200), layout = "nicely")
+  # Scoring every candidate of 200 labels takes far more work than this
+  # budget, so the budget is spent while candidates are still being scored,
+  # and the labels left are each scored at their first anchor alone.
+  scene <- budget_engine_scene(200, 5)
+  stats <- new.env()
+  res <- place_budget_scene(scene, budget = 5e6, stats = stats)
+  expect_true(stats$budget_reached)
+  expect_identical(res$id, scene$labels$id)
+  expect_lt(stats$work, 2 * stats$budget)
+
+  # with the default budget, which caps the largest graphs
+  stats <- new.env()
+  place_budget_scene(scene, stats = stats)
+  expect_lt(stats$work, 1.5 * stats$budget)
+})
+
+test_that("the budget stops placement at the same point however long it takes", {
+  scene <- budget_engine_scene(40, 1)
+  budget <- 2e6
+  stats <- new.env()
+  res <- place_budget_scene(scene, budget = budget, stats = stats)
+  expect_true(stats$budget_reached)
+  # some labels were searched and placed before the budget ran out
+  expect_false(identical(res, place_budget_scene(scene, budget = 0)))
+
+  # the same placement when every candidate set takes longer to build
+  candidates <- label_candidates
+  local_mocked_bindings(
+    label_candidates = function(...) {
+      Sys.sleep(0.01)
+      candidates(...)
+    }
   )
-  plot <- ggdag(tidy, use_labels = TRUE) + theme_dag()
-  file <- withr::local_tempfile(fileext = ".png")
-  open_test_ragg(file, 7, 5, res = 150)
-  withr::defer(grDevices::dev.off())
-
-  # Unbounded, this draw took 45 s; the budget keeps it to a few seconds,
-  # and the limit leaves room for a loaded machine.
-  setTimeLimit(elapsed = 20, transient = TRUE)
-  withr::defer(setTimeLimit(elapsed = Inf))
-  elapsed <- system.time(
-    withCallingHandlers(
-      print(plot),
-      ggdag_label_unresolved_warning = function(cnd) rlang::cnd_muffle(cnd)
-    )
-  )[["elapsed"]]
-  setTimeLimit(elapsed = Inf)
-  expect_lt(elapsed, 20)
+  slow <- new.env()
+  expect_identical(
+    place_budget_scene(scene, budget = budget, stats = slow),
+    res
+  )
+  expect_identical(slow$work, stats$work)
 })

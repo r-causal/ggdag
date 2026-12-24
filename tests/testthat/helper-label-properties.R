@@ -33,8 +33,8 @@ skip_unless_label_property_perf <- function() {
   )
 }
 
-# Whether the dense graphs with no work budget yet, of 200 and 1000 nodes,
-# run. They can take far longer than the other slow cases.
+# Whether the dense graphs of 200 and 1000 nodes run. The work budget stops
+# their placement, but they still take far longer than the other slow cases.
 skip_unless_heavy_label_tests <- function() {
   skip_if_not(
     identical(Sys.getenv("GGDAG_RUN_HEAVY_LABEL_TESTS"), "1"),

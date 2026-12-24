@@ -708,9 +708,9 @@ test_that("a single node and isolated nodes keep the label properties", {
   expect_identical(n_reported(drawn), 0)
 })
 
-# Dense graphs. The 200- and 1000-node cases have no work budget yet, so they
-# may take a long time: they run only when GGDAG_RUN_HEAVY_LABEL_TESTS is
-# "1", so that a run of the slow cases finishes. All three are checked for
+# Dense graphs. The 200- and 1000-node cases take far longer than the other
+# slow cases, even with the work budget stopping their placement, so they run
+# only when GGDAG_RUN_HEAVY_LABEL_TESTS is "1". All three are checked for
 # the properties only.
 dense_label_case <- function(n, size) {
   dag <- random_label_dag(n, n, p = 3 / n, style = "short")

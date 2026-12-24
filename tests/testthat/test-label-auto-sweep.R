@@ -28,3 +28,31 @@ test_that("a sweep caught in a cycle stops where the pass cap would", {
   expect_identical(longer$placed, capped$placed)
   expect_identical(longer$work, capped$work)
 })
+
+test_that("a sweep stopped at a cycle ends where the passes it skips would", {
+  # The sweeps of these synthetic scenes fall into cycles: the first under
+  # the default cap of passes, the second under a cap of 11, where the cycle
+  # stands at another of its placements when the cap is reached. Run without
+  # the detection, the sweep goes through every pass up to the cap, and the
+  # placement it ends on is the one the detection must jump to.
+  cases <- list(
+    list(n = 40, seed = 6, cap = label_max_sweeps),
+    list(n = 40, seed = 2, cap = 11L)
+  )
+  for (case in cases) {
+    local_mocked_bindings(label_max_sweeps = case$cap)
+    scene <- budget_engine_scene(case$n, case$seed)
+    name <- sprintf("seed %d at a cap of %d", case$seed, case$cap)
+    detected <- new.env()
+    stopped <- place_budget_scene(scene, budget = Inf, stats = detected)
+    passes <- new.env()
+    capped <- place_budget_scene(
+      scene,
+      budget = Inf,
+      stats = passes,
+      detect_cycles = FALSE
+    )
+    expect_identical(stopped, capped, label = name)
+    expect_lt(detected$work, passes$work, label = name)
+  }
+})

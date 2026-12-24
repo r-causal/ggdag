@@ -130,3 +130,62 @@ label_budget_work <- function(plot, size) {
     )
   )
 }
+
+# A scene of `n` nodes scattered over a `width` x `height` mm panel with the
+# edges of the dense generator's graph sampled every half millimetre, in the
+# millimetres the engine works in.
+budget_engine_scene <- function(n, seed, width = 170, height = 120) {
+  withr::with_seed(seed, {
+    nodes <- data.frame(
+      x = stats::runif(n, 8, width - 8),
+      y = stats::runif(n, 8, height - 8),
+      radius = 4
+    )
+    labels <- data.frame(
+      id = sprintf("v%d", seq_len(n)),
+      x = nodes$x,
+      y = nodes$y,
+      width = stats::runif(n, 14, 34),
+      height = 5
+    )
+    pairs <- which(
+      upper.tri(matrix(0, n, n)) & stats::runif(n * n) < 3 / n,
+      arr.ind = TRUE
+    )
+  })
+  edges <- do.call(
+    rbind,
+    lapply(seq_len(nrow(pairs)), function(k) {
+      from <- pairs[k, 1]
+      to <- pairs[k, 2]
+      length <- sqrt(
+        (nodes$x[to] - nodes$x[from])^2 + (nodes$y[to] - nodes$y[from])^2
+      )
+      t <- seq(0, 1, length.out = max(2, ceiling(length / 0.5) + 1))
+      data.frame(
+        edge_id = sprintf("e%d", k),
+        x = nodes$x[from] + t * (nodes$x[to] - nodes$x[from]),
+        y = nodes$y[from] + t * (nodes$y[to] - nodes$y[from])
+      )
+    })
+  )
+  list(
+    labels = labels,
+    nodes = nodes,
+    edges = edges,
+    bounds = c(0, 0, width, height)
+  )
+}
+
+place_budget_scene <- function(scene, ...) {
+  place_dag_labels(
+    scene$labels,
+    scene$nodes,
+    scene$edges,
+    bounds = scene$bounds,
+    gap = 1.5,
+    reach = 6,
+    leader = 4,
+    ...
+  )
+}
