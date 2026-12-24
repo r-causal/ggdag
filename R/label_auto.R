@@ -3268,17 +3268,24 @@ report_unresolved_labels <- function(x) {
   if (draw$warned || length(draw$panels) < draw$n_panels) {
     return(invisible(NULL))
   }
+  # one element per label, so two labels that share a text count twice
   collect <- function(field) {
-    as.character(unique(unlist(
+    as.character(unlist(
       lapply(draw$panels, `[[`, field),
       use.names = FALSE
-    )))
+    ))
   }
+  unresolved <- collect("unresolved")
+  dropped <- collect("dropped")
   # Completing the tally is not warning: a draw that placed everything says
   # nothing and leaves the next draw free to speak for its own picture.
+  # Every dropped label is unresolved, so a label was kept on the drawing
+  # exactly when more labels are unresolved than dropped, whether or not the
+  # kept one shares its text with a dropped one.
   draw$warned <- warn_unresolved_labels(
-    collect("unresolved"),
-    collect("dropped")
+    unique(unresolved),
+    unique(dropped),
+    kept_any = length(unresolved) > length(dropped)
   )
   invisible(NULL)
 }
@@ -3289,9 +3296,12 @@ report_unresolved_labels <- function(x) {
 #'   clear of the drawing.
 #' @param dropped Character vector of those that were left out of the picture
 #'   for exceeding `max.overlaps`, which is a subset of `unresolved`.
+#' @param kept_any Whether any unresolved label was kept on the drawing.
+#'   `NULL`, the default, reads it from the names, which is right unless two
+#'   labels share a text and only one of them was left out.
 #' @return `TRUE` if a warning was signalled, `FALSE` otherwise, invisibly.
 #' @noRd
-warn_unresolved_labels <- function(unresolved, dropped) {
+warn_unresolved_labels <- function(unresolved, dropped, kept_any = NULL) {
   # every dropped label is unresolved, so the first line names it even when
   # a caller hands it in `dropped` alone
   unresolved <- union(unresolved, dropped)
@@ -3301,7 +3311,15 @@ warn_unresolved_labels <- function(unresolved, dropped) {
   # A label the allowance kept is still sitting on the drawing, so the first
   # line names every label the engine could not place and the second says
   # which of them the allowance took out of the picture.
-  kept_any <- length(dropped) < length(unresolved)
+  kept_any <- kept_any %||% (length(dropped) < length(unresolved))
+  # Every label is named, however many there are: cli would otherwise
+  # shorten a long list, and a label left out of the picture would then be
+  # left out of the warning as well.
+  unresolved_names <- cli::cli_vec(
+    unresolved,
+    list("vec-trunc" = length(unresolved))
+  )
+  dropped_names <- cli::cli_vec(dropped, list("vec-trunc" = length(dropped)))
   hint <- if (kept_any) {
     "Draw the plot on a larger device, shorten the labels or wrap them with {.arg wrap}, or leave {cli::qty(length(unresolved))}{?it/them} out with {.code max.overlaps = 0}."
   } else {
@@ -3309,13 +3327,13 @@ warn_unresolved_labels <- function(unresolved, dropped) {
   }
   if (length(dropped) > 0) {
     detail <- if (kept_any) {
-      "{length(dropped)} of them {?was/were} left out for hitting more than {.arg max.overlaps} allows: {.val {dropped}}."
+      "{length(dropped)} of them {?was/were} left out for hitting more than {.arg max.overlaps} allows: {.val {dropped_names}}."
     } else {
       "{cli::qty(length(dropped))}{?It/They} {?was/were} left out for hitting more than {.arg max.overlaps} allows."
     }
     warn(
       c(
-        "{length(unresolved)} label{?s} could not be placed clear of the drawing: {.val {unresolved}}.",
+        "{length(unresolved)} label{?s} could not be placed clear of the drawing: {.val {unresolved_names}}.",
         "x" = detail,
         "i" = hint
       ),
@@ -3325,7 +3343,7 @@ warn_unresolved_labels <- function(unresolved, dropped) {
   }
   warn(
     c(
-      "{length(unresolved)} label{?s} could not be placed clear of the drawing: {.val {unresolved}}.",
+      "{length(unresolved)} label{?s} could not be placed clear of the drawing: {.val {unresolved_names}}.",
       "i" = hint
     ),
     warning_class = "ggdag_label_unresolved_warning"
