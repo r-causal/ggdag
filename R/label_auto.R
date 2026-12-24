@@ -2539,8 +2539,10 @@ square_box_clearance <- function(xmin, ymin, xmax, ymax, px, py, half) {
 #' Count the nodes each leader runs through
 #'
 #' A leader runs through a disc when it passes nearer its center than its
-#' radius, and through a square node when it enters the square. The node a
-#' leader starts from never counts.
+#' radius and `label_node_clearance`, and through a square node when it
+#' comes nearer the square than that clearance. The margin covers the
+#' outline stroke, which the drawn node carries a little past the radius it
+#' is modelled with. The node a leader starts from never counts.
 #'
 #' @param x0,y0,x1,y1 Leader segments, `NA` where a label has none.
 #' @param nodes Nodes as `label_node_shapes()` returns them.
@@ -2564,7 +2566,8 @@ leader_node_crossings <- function(x0, y0, x1, y1, nodes, own) {
   seg_xmax <- pmax.int(x0, x1)
   seg_ymin <- pmin.int(y0, y1)
   seg_ymax <- pmax.int(y0, y1)
-  extent <- ifelse(nodes$square, nodes$half_side, nodes$radius)
+  extent <- ifelse(nodes$square, nodes$half_side, nodes$radius) +
+    label_node_clearance
 
   hits <- integer(length(drawn))
   for (k in seq_len(nrow(nodes))) {
@@ -2590,8 +2593,8 @@ leader_node_crossings <- function(x0, y0, x1, y1, nodes, own) {
         y0[near],
         x1[near],
         y1[near]
-      ) ==
-        0
+      ) <
+        label_node_clearance
     } else {
       dist_to_edge(
         nodes$x[[k]],
@@ -2601,7 +2604,7 @@ leader_node_crossings <- function(x0, y0, x1, y1, nodes, own) {
         x1[near],
         y1[near]
       ) <
-        nodes$radius[[k]]
+        nodes$radius[[k]] + label_node_clearance
     }
     hits[near] <- hits[near] + hit
   }
