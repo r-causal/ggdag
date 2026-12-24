@@ -909,8 +909,10 @@ place_dag_labels <- function(
   }
 
   # The placed boxes of the other labels that can touch label `i`'s
-  # candidates or their leaders: those that meet its extent.
+  # candidates or their leaders: those that meet its extent. The test
+  # compares the extent with every box.
   relevant_boxes <- function(i) {
+    count_label_work(n)
     e <- label_extent[[i]]
     relevant <- which(
       chosen > 0L &
