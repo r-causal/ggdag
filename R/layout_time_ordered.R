@@ -917,12 +917,18 @@ close_empty_bands <- function(y, edge_lo, edge_hi, node_gap) {
 #' The candidates are tried in turn, and the first that crosses no more
 #' nodes than `positions` does is returned:
 #'
-#' 1. The bands no directed edge crosses closed to `node_gap`, then the
-#'    greedy correction rerun with the arcs where they now run.
-#' 2. The same close without the rerun.
+#' 1. The bands no directed edge crosses closed to `node_gap`. The greedy
+#'    correction is rerun on the close with the arcs where they now run, and
+#'    the rerun replaces the close only if it crosses strictly fewer nodes
+#'    and draws no more edge crossings, because the rerun spreads the nodes
+#'    the close brought together.
+#' 2. When the close crosses more nodes than `positions`, that rerun, if it
+#'    crosses no more nodes and draws no more edge crossings than
+#'    `positions`.
 #' 3. The bands no edge at all crosses closed to `node_gap`, and those only
-#'    bidirected arcs cross then narrowed to 1, 1.25 or 1.4 layer gaps, the
-#'    first of those widths that crosses no more nodes.
+#'    bidirected arcs cross then narrowed to 1, 1.25 or 1.4 layer gaps, or to
+#'    `node_gap` where that is wider, the first of those widths that crosses
+#'    no more nodes.
 #' 4. The bands no edge crosses closed and every other band held. Moving
 #'    parts no edge ties together leaves every drawn edge where it was
 #'    relative to its own part.
@@ -961,14 +967,19 @@ close_separating_bands <- function(
     pos$y <- close_empty_bands(pos$y, reach$lo, reach$hi, gap)
     pos
   }
-  nodes_on_edges <- function(pos) {
-    coords <- data.frame(
+  coords_of <- function(pos) {
+    data.frame(
       name = names(pos$x),
       x = unname(pos$x),
       y = unname(pos$y[names(pos$x)]),
       stringsAsFactors = FALSE
     )
-    count_node_edge_overlaps(coords, edges_df, node_radius, curvature)
+  }
+  nodes_on_edges <- function(pos) {
+    count_node_edge_overlaps(coords_of(pos), edges_df, node_radius, curvature)
+  }
+  edge_crossings <- function(pos) {
+    count_edge_crossings(coords_of(pos), edges_df)
   }
 
   closed <- close_held_by(positions, !bidirected)
@@ -978,14 +989,30 @@ close_separating_bands <- function(
   }
 
   limit <- nodes_on_edges(positions)
+  n_closed <- nodes_on_edges(closed)
   recorrected <- recorrect(closed)
-  if (nodes_on_edges(recorrected) <= limit) {
-    return(recorrected)
-  }
-  if (nodes_on_edges(closed) <= limit) {
+  # A close within the limit is kept unless the rerun clears more nodes, so
+  # the nodes it brought together are not spread for nothing
+  if (n_closed <= limit) {
+    if (
+      nodes_on_edges(recorrected) < n_closed &&
+        edge_crossings(recorrected) <= edge_crossings(closed)
+    ) {
+      return(recorrected)
+    }
     return(closed)
   }
-  for (width in c(1, 1.25, 1.4) * layer_gap) {
+  # Past the limit, the rerun can trade the nodes the close put on an arc
+  # for crossings, so it is taken only when it adds none
+  if (
+    nodes_on_edges(recorrected) <= limit &&
+      edge_crossings(recorrected) <= edge_crossings(positions)
+  ) {
+    return(recorrected)
+  }
+  # A band is never narrowed below the width a closed band is left with, so
+  # nodes drawn larger than a layer gap stay clear of one another
+  for (width in pmax(c(1, 1.25, 1.4) * layer_gap, node_gap)) {
     narrowed <- close_held_by(held, !bidirected, width)
     if (nodes_on_edges(narrowed) <= limit) {
       return(narrowed)

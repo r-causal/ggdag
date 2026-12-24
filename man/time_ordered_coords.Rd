@@ -18,7 +18,9 @@ time_ordered_coords(
 \arguments{
 \item{.vars}{A list of character vectors, where each vector represents a
 single time period. Alternatively, a data frame where the first column is
-the variable name and the second column is the time period.}
+the variable name and the second column is the time period. The time
+period column may be numeric, or a \code{Date} or \code{difftime} column, which is
+placed at its numeric value; every time must be finite and not missing.}
 
 \item{time_points}{A numeric vector of finite time points with no missing
 values, one element per time period in \code{.vars}. A \code{Date} or \code{difftime}
