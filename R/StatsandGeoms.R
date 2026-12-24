@@ -31,8 +31,7 @@ key_edge_engine <- function(params) {
 }
 
 key_draws_arrows <- function(params) {
-  identical(key_edge_engine(params), "ggarrow") &&
-    rlang::is_installed("ggarrow")
+  identical(key_edge_engine(params), "ggarrow")
 }
 
 # Wrap a key glyph so that it draws for a known engine rather than for whichever
@@ -47,7 +46,7 @@ dag_key_glyph <- function(key_fn, edge_engine) {
 }
 
 # Build an arrow grob for legend keys, engine-aware.
-# When edge_engine is "ggarrow" and ggarrow is installed, uses ggarrow::grob_arrow()
+# When edge_engine is "ggarrow", uses ggarrow::grob_arrow()
 # to match the actual plot edge rendering. Otherwise uses grid::segmentsGrob().
 build_key_arrow_grob <- function(
   x0,

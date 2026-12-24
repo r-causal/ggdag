@@ -193,10 +193,6 @@ ggdag_adjustment_set <- function(
 
   if (use_edges) {
     if (identical(edge_engine, "ggarrow")) {
-      rlang::check_installed(
-        "ggarrow",
-        reason = "to use edge_engine = \"ggarrow\"."
-      )
       resect <- single_edge_cap(edge_cap, node_size) * size
       arrow_head <- ggdag_option("arrow_head", NULL) %||%
         ggarrow::arrow_head_wings()
@@ -582,11 +578,6 @@ ggdag_adjust <- function(
 
   if (use_edges) {
     if (identical(edge_engine, "ggarrow")) {
-      rlang::check_installed(
-        "ggarrow",
-        reason = "to use edge_engine = \"ggarrow\"."
-      )
-
       p <- p +
         follow_nodes_when_unset(
           quick_plot_arrow_edges(

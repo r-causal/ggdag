@@ -1188,11 +1188,6 @@ ggarrow_dag_edges <- function(
   call = rlang::caller_env(),
   ...
 ) {
-  rlang::check_installed(
-    "ggarrow",
-    reason = "to use edge_engine = \"ggarrow\"."
-  )
-
   mapping <- mapped_caps_as_resects(mapping, resect_head, resect_fins)
   resect_head <- resect_head %||%
     cap_as_resect(end_cap, "end_cap", "resect_head", call) %||%
@@ -2000,11 +1995,6 @@ geom_dag_ggarrow_edges <- function(
   edge_route_options = ggdag_option("edge_route_options", NULL),
   call = rlang::caller_env()
 ) {
-  rlang::check_installed(
-    "ggarrow",
-    reason = "to use edge_engine = \"ggarrow\"."
-  )
-
   arrow_head <- ggdag_option("arrow_head", NULL) %||%
     ggarrow::arrow_head_wings()
   arrow_fins <- ggdag_option("arrow_fins", NULL)

@@ -2332,11 +2332,6 @@ geom_dag_routed_arrows <- function(
   inherit.aes = TRUE,
   ...
 ) {
-  rlang::check_installed(
-    "ggarrow",
-    reason = "to use `geom_dag_routed_arrows()`."
-  )
-
   route <- match.arg(route)
   layer_axis <- match.arg(layer_axis)
 

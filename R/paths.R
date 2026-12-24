@@ -397,10 +397,6 @@ ggdag_paths <- function(
     }
 
     if (identical(edge_engine, "ggarrow")) {
-      rlang::check_installed(
-        "ggarrow",
-        reason = "to use edge_engine = \"ggarrow\"."
-      )
       resect <- single_edge_cap(edge_cap, node_size) * size
       arrow_head <- ggdag_option("arrow_head", NULL) %||%
         ggarrow::arrow_head_wings()
@@ -564,11 +560,6 @@ ggdag_paths_fan <- function(
 
   if (use_edges) {
     if (identical(edge_engine, "ggarrow")) {
-      rlang::check_installed(
-        "ggarrow",
-        reason = "to use edge_engine = \"ggarrow\"."
-      )
-
       # The fan is the picture this plotter draws: one copy of every edge per
       # open path, spread by a curvature each. The router draws one path per
       # edge, so a routed fan is no fan at all, and the copies would coincide.
