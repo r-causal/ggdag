@@ -29,30 +29,34 @@ test_that("a sweep caught in a cycle stops where the pass cap would", {
   expect_identical(longer$work, capped$work)
 })
 
-test_that("a sweep stopped at a cycle ends where the passes it skips would", {
-  # The sweeps of these synthetic scenes fall into cycles: the first under
-  # the default cap of passes, the second under a cap of 11, where the cycle
-  # stands at another of its placements when the cap is reached. Run without
-  # the detection, the sweep goes through every pass up to the cap, and the
-  # placement it ends on is the one the detection must jump to.
-  cases <- list(
-    list(n = 40, seed = 6, cap = label_max_sweeps),
-    list(n = 40, seed = 2, cap = 11L)
+# Place `scene` with and without the cycle detection, under a cap of `cap`
+# sweep passes, and expect the same placement for less work.
+expect_cycle_stop <- function(scene, cap, name) {
+  local_mocked_bindings(label_max_sweeps = cap, .package = "ggdag")
+  detected <- new.env()
+  stopped <- place_budget_scene(scene, budget = Inf, stats = detected)
+  passes <- new.env()
+  capped <- place_budget_scene(
+    scene,
+    budget = Inf,
+    stats = passes,
+    detect_cycles = FALSE
   )
-  for (case in cases) {
-    local_mocked_bindings(label_max_sweeps = case$cap)
-    scene <- budget_engine_scene(case$n, case$seed)
-    name <- sprintf("seed %d at a cap of %d", case$seed, case$cap)
-    detected <- new.env()
-    stopped <- place_budget_scene(scene, budget = Inf, stats = detected)
-    passes <- new.env()
-    capped <- place_budget_scene(
-      scene,
-      budget = Inf,
-      stats = passes,
-      detect_cycles = FALSE
-    )
-    expect_identical(stopped, capped, label = name)
-    expect_lt(detected$work, passes$work, label = name)
-  }
+  expect_identical(stopped, capped, label = name)
+  expect_lt(detected$work, passes$work, label = name)
+}
+
+test_that("a sweep stopped at a cycle ends where the passes it skips would", {
+  # The sweep of this synthetic scene falls into a cycle under the default
+  # cap of passes. Run without the detection, the sweep goes through every
+  # pass up to the cap, and the placement it ends on is the one the
+  # detection must jump to.
+  expect_cycle_stop(budget_engine_scene(40, 6), label_max_sweeps, "seed 6")
+})
+
+test_that("a sweep stopped at a cycle ends on the placement the cap falls on", {
+  skip_on_cran()
+  # Under a cap of 11 passes the cycle of this scene stands at another of its
+  # placements when the cap is reached.
+  expect_cycle_stop(budget_engine_scene(40, 2), 11L, "seed 2 at a cap of 11")
 })

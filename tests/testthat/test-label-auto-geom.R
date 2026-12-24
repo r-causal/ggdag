@@ -1110,6 +1110,17 @@ test_that("labels are placed around nodes drawn at size 0", {
 
   grobs <- rendered_text_grobs(p)
   expect_contains(grobs$label, c("Exposure", "Outcome", "Confounder"))
+
+  # each node is placed around as a disc of 1 mm, and the panel inset and the
+  # reach, measured in node radii, are those of a 1 mm node
+  skip_if_not_installed("ragg")
+  inputs <- withCallingHandlers(
+    perf_traced_render(p, c(5, 4), function(tree) NULL)$inputs,
+    ggdag_label_unresolved_warning = function(cnd) rlang::cnd_muffle(cnd)
+  )
+  expect_identical(inputs$nodes$radius, c(1, 1, 1))
+  expect_identical(inputs$reach, 1.5)
+  expect_identical(inputs$bounds[1:2], c(0.5, 0.5))
 })
 
 test_that("place_dag_labels() rejects a node radius that is not positive", {

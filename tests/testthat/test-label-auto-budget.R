@@ -108,6 +108,73 @@ test_that("the budget grows with the label count and is capped", {
   expect_true(all(diff(budgets) >= 0))
   expect_true(all(is.finite(budgets) & budgets > 0))
   expect_identical(budgets[[7]], budgets[[6]])
+
+  # the floor is twice the work of the calibration scenes but one, and the
+  # cap is what a quiet machine spends about a minute on
+  expect_identical(budgets[1:3], rep(2.7e7, 3))
+  expect_identical(budgets[[7]], 2.5e8)
+})
+
+test_that("a label stopped by the budget can still slide back into the panel", {
+  # these boxes are wide for the panel, so many first anchors spill it and
+  # the budget, spent from the start, leaves each label its first anchor
+  # and the slid variant of it
+  scene <- budget_engine_scene(60, 3, 100, 70)
+  stats <- new.env()
+  spent <- place_budget_scene(scene, budget = 0, stats = stats)
+  expect_true(stats$budget_reached)
+
+  bounds <- scene$bounds
+  for (i in seq_len(nrow(scene$labels))) {
+    cand <- label_candidates(
+      scene$labels$x[i],
+      scene$labels$y[i],
+      4,
+      1.5,
+      scene$labels$width[i],
+      scene$labels$height[i],
+      8L,
+      3L,
+      bounds,
+      reach = 6,
+      leader = 4
+    )
+    first <- cand$rank < 1
+    expect_true(
+      spent$anchor[i] %in% cand$anchor[first],
+      label = paste(spent$id[i], "anchor")
+    )
+  }
+  slid <- grepl("[*]$", spent$anchor)
+  expect_gt(sum(slid), 0)
+})
+
+test_that("a budget spent by the end of repair moves no label off the nodes", {
+  # synthetic problems that the fallback changes when there is budget for it;
+  # given exactly the work done up to the end of repair, it changes nothing
+  for (seed in c(4, 9)) {
+    scene <- label_fuzz_scene(seed)
+    name <- sprintf("fuzz seed %d", seed)
+    stats <- new.env()
+    kept <- place_fuzz_scene(
+      scene,
+      budget = Inf,
+      fallback = FALSE,
+      stats = stats
+    )
+    expect_false(
+      identical(place_fuzz_scene(scene, budget = Inf), kept),
+      label = name
+    )
+
+    stopped <- new.env()
+    expect_identical(
+      place_fuzz_scene(scene, budget = stats$work, stats = stopped),
+      kept,
+      label = name
+    )
+    expect_true(stopped$budget_reached, label = name)
+  }
 })
 
 test_that("the unresolved warning says when placement stopped at its budget", {
@@ -165,7 +232,7 @@ test_that("a draw that stops at its budget says so in its warning", {
   expect_match(messages, "work budget")
 })
 
-test_that("every calibration scene uses under half its work budget", {
+test_that("every calibration scene leaves much of its work budget spare", {
   skip_on_cran()
   skip_if_not_installed("ggarrow")
   # the work a scene needs follows the size of its label boxes, which the
@@ -178,8 +245,13 @@ test_that("every calibration scene uses under half its work budget", {
       used <- label_budget_work(scenes[[name]](), size)
       key <- sprintf("%s at %g x %g", name, size[[1]], size[[2]])
       expect_false(any(used$reached), label = paste(key, "reached its budget"))
+      # The floor is set from every scene but the 30-node spline scene at
+      # 4 x 3, which needs twice the work of any other: setting it from that
+      # one doubled the cost of every crowded plot the budget stops. That
+      # scene keeps a tenth of its budget spare instead of half.
+      share <- if (key == "fixture|very_big|spline at 4 x 3") 0.9 else 0.5
       expect_true(
-        all(used$work < used$budget / 2),
+        all(used$work < used$budget * share),
         label = sprintf(
           "%s used %s of its budget",
           key,
