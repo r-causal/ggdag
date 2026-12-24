@@ -187,3 +187,36 @@ test_that("ggdag_canonical() carries the standard quick-plotter defaults", {
     formals(ggdag_status)$edge_type
   )
 })
+
+test_that("node_canonical() takes only DAGs, without laying the input out", {
+  # dagitty canonicalizes a MAG and fails on the other graph types with an
+  # error of its own; the check that tidying the input made has to stay
+  local_mocked_bindings(
+    tidy_dagitty = function(...) stop("the input was laid out")
+  )
+  graphs <- c(
+    pdag = "pdag { x -- y ; y -> z }",
+    pag = "pag { x @-> y ; y -> z }",
+    graph = "graph { x -- y ; y -- z }",
+    digraph = "digraph { x -> y ; y -> z }",
+    mag = "mag { x -- y ; y -> z }"
+  )
+  for (graph_type in names(graphs)) {
+    graph <- dagitty::dagitty(graphs[[graph_type]])
+    expect_identical(dagitty::graphType(graph), graph_type)
+    expect_error(
+      node_canonical(graph),
+      "graph type",
+      class = "ggdag_dag_error"
+    )
+    expect_error(
+      ggdag_canonical(graph),
+      "graph type",
+      class = "ggdag_dag_error"
+    )
+  }
+})
+
+test_that("node_canonical() names the argument a graph of the wrong type came in", {
+  expect_ggdag_error(node_canonical(dagitty::dagitty("pdag { x -- y }")))
+})

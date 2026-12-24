@@ -156,6 +156,206 @@ test_that("arc_points() traces every arc as sample_curved_edge() does", {
   }
 })
 
+# The (arc, node) pairs closer than `clearance`, found one arc and one node
+# at a time with the scalar tracer: every node but the arc's endpoints, or,
+# with `layer_assign`, every node on a layer strictly between them.
+scalar_arc_hits <- function(
+  positions,
+  arcs,
+  clearance,
+  curvature,
+  layer_assign = NULL
+) {
+  nodes <- names(positions$x)
+  hits <- list()
+  for (a in seq_len(nrow(arcs))) {
+    u <- arcs$name[[a]]
+    v <- arcs$to[[a]]
+    traced <- sample_curved_edge(
+      positions$x[[u]],
+      positions$y[[u]],
+      positions$x[[v]],
+      positions$y[[v]],
+      curvature
+    )
+    for (w in setdiff(nodes, c(u, v))) {
+      if (!is.null(layer_assign)) {
+        ends <- layer_assign[c(u, v)]
+        if (layer_assign[[w]] <= min(ends) || layer_assign[[w]] >= max(ends)) {
+          next
+        }
+      }
+      dist <- min(sqrt(
+        (positions$x[[w]] - traced$x)^2 + (positions$y[[w]] - traced$y)^2
+      ))
+      if (dist < clearance) {
+        hits[[length(hits) + 1L]] <- data.frame(
+          edge_from = u,
+          edge_to = v,
+          node = w,
+          dist = dist,
+          stringsAsFactors = FALSE
+        )
+      }
+    }
+  }
+  if (length(hits) == 0L) {
+    return(data.frame(
+      edge_from = character(0),
+      edge_to = character(0),
+      node = character(0),
+      dist = numeric(0),
+      stringsAsFactors = FALSE
+    ))
+  }
+  out <- do.call(rbind, hits)
+  rownames(out) <- NULL
+  out
+}
+
+# Six nodes on each of five layers, close enough together that the traced
+# arcs pass near many of them, on the internal scale of the layout.
+arc_scene <- function(seed) {
+  layer_assign <- stats::setNames(rep(0:4, each = 6), paste0("n", 1:30))
+  y <- withr::with_seed(seed, stats::runif(30, -160, 160))
+  list(
+    positions = list(
+      x = stats::setNames(layer_assign * 180, names(layer_assign)),
+      y = stats::setNames(y, names(layer_assign))
+    ),
+    layer_assign = layer_assign
+  )
+}
+
+test_that("find_arc_overlaps() finds what the scalar tracer finds", {
+  for (seed in 1:4) {
+    scene <- arc_scene(seed)
+    nodes <- names(scene$positions$x)
+    ends <- withr::with_seed(seed + 10, replicate(12, sample(nodes, 2)))
+    # same-layer pairs too, whose arcs bow into the neighbouring layers
+    bidirected <- data.frame(
+      name = c(ends[1, ], "n1", "n13"),
+      to = c(ends[2, ], "n2", "n15"),
+      stringsAsFactors = FALSE
+    )
+    for (curvature in c(-0.34, 0.3, 0.8)) {
+      found <- find_arc_overlaps(scene$positions, bidirected, 26, curvature)
+      expected <- scalar_arc_hits(scene$positions, bidirected, 34, curvature)
+      expect_gt(nrow(expected), 0L)
+      expect_identical(found, expected)
+    }
+  }
+
+  # A bidirected arc is checked against every node, not only those on the
+  # layers between its ends
+  scene <- arc_scene(1)
+  bidirected <- data.frame(name = "n1", to = "n2")
+  found <- find_arc_overlaps(scene$positions, bidirected, 26, 0.8)
+  expect_identical(
+    found,
+    scalar_arc_hits(scene$positions, bidirected, 34, 0.8)
+  )
+})
+
+test_that("find_spanning_arc_overlaps() finds what the scalar tracer finds", {
+  for (seed in 1:4) {
+    scene <- arc_scene(seed)
+    nodes <- names(scene$positions$x)
+    la <- scene$layer_assign
+    pairs <- withr::with_seed(seed + 20, replicate(40, sample(nodes, 2)))
+    spans <- abs(la[pairs[2, ]] - la[pairs[1, ]]) >= 2
+    from <- ifelse(la[pairs[1, ]] < la[pairs[2, ]], pairs[1, ], pairs[2, ])
+    to <- ifelse(la[pairs[1, ]] < la[pairs[2, ]], pairs[2, ], pairs[1, ])
+    spanning <- unique(data.frame(
+      name = from[spans],
+      to = to[spans],
+      stringsAsFactors = FALSE
+    ))
+    for (curvature in c(-0.34, 0.3, 0.8)) {
+      found <- find_spanning_arc_overlaps(
+        scene$positions,
+        spanning,
+        la,
+        26,
+        curvature
+      )
+      expected <- scalar_arc_hits(scene$positions, spanning, 34, curvature, la)
+      expect_gt(nrow(expected), 0L)
+      expect_identical(found, expected)
+      # nodes outside the layers an arc spans would have been hits as well,
+      # so the restriction to those layers is what the comparison checks
+      expect_gt(
+        nrow(scalar_arc_hits(scene$positions, spanning, 34, curvature)),
+        nrow(expected)
+      )
+    }
+  }
+})
+
+test_that("find_arc_overlaps() finds a node just inside the clearance past the bow's apex", {
+  # The arc between two nodes of one layer bows furthest from the chord at
+  # its middle, so a node just inside the clearance beyond that point is
+  # nearer to it than to any other traced point
+  positions <- list(
+    x = c(a = 0, b = 0, w = 0),
+    y = c(a = -300, b = 300, w = 0)
+  )
+  arc <- sample_curved_edge(0, -300, 0, 300, 0.8)
+  apex <- which.max(abs(arc$x))
+  positions$x[["w"]] <- arc$x[[apex]] + sign(arc$x[[apex]]) * 33
+  positions$y[["w"]] <- arc$y[[apex]]
+  bidirected <- data.frame(name = "a", to = "b")
+
+  expected <- scalar_arc_hits(positions, bidirected, 34, 0.8)
+  expect_identical(nrow(expected), 1L)
+  expect_identical(
+    find_arc_overlaps(positions, bidirected, 26, 0.8),
+    expected
+  )
+})
+
+test_that("the greedy correction traces each kind of arc against its own nodes", {
+  # Bidirected arcs are checked against every other node, and the arcs of
+  # spanning edges only against the nodes on the layers they span
+  scene <- arc_scene(2)
+  edges <- data.frame(
+    name = c("n1", "n2", "n7", "n1", "n3"),
+    to = c("n25", "n14", "n20", "n2", "n27"),
+    direction = c("->", "->", "->", "<->", "<->")
+  )
+  parts <- split_edge_types(edges)
+  nodes <- names(scene$positions$x)
+  seen <- new.env()
+  find_arcs <- find_arc_overlaps
+  find_spans <- find_spanning_arc_overlaps
+  local_mocked_bindings(
+    find_arc_overlaps = function(..., candidates) {
+      seen$bidirected <- candidates
+      find_arcs(..., candidates = candidates)
+    },
+    find_spanning_arc_overlaps = function(..., candidates) {
+      seen$spanning <- candidates
+      find_spans(..., candidates = candidates)
+    }
+  )
+  greedy_post_correction(
+    scene$positions,
+    edges,
+    scene$layer_assign,
+    check_bidirected = TRUE,
+    trace_curvature = 0.3,
+    spanning_arcs = TRUE
+  )
+  expect_identical(
+    seen$bidirected,
+    arc_candidates(parts$bidirected, nodes)
+  )
+  expect_identical(
+    seen$spanning,
+    arc_candidates(parts$directed, nodes, scene$layer_assign)
+  )
+})
+
 # Size guard -------------------------------------------------------------------
 
 # Every pair i < j of `tiers` sets of `size` nodes is joined from the earlier
@@ -321,14 +521,59 @@ test_that("the size guard weighs every pair the geometry stages trace", {
   expect_identical(traced_bidirected, 2L * (length(all_nodes) - 2L))
   expect_equal(
     layout_work(directed, bidirected, layer_assign, spanning_arcs = FALSE),
-    straight + 0.6 * traced_bidirected + nrow(directed)^2 / 200
+    straight +
+      0.65 * traced_bidirected +
+      nrow(directed)^2 / 300 +
+      30 * length(all_nodes)
   )
   expect_equal(
     layout_work(directed, bidirected, layer_assign, spanning_arcs = TRUE),
     straight +
       traced_spans +
-      0.6 * traced_bidirected +
-      nrow(directed)^2 / 200
+      0.65 * traced_bidirected +
+      nrow(directed)^2 / 300 +
+      30 * length(all_nodes)
+  )
+})
+
+test_that("the size guard weighs every node", {
+  # A chain has no edge that passes over a node, but the force simulation
+  # pulls each node towards its neighbors one at a time on every iteration:
+  # 900 nodes are refined in about as long as a saturated DAG of 11 time
+  # points of 5, and 1,500 take about two and a half times as long
+  chain <- function(n) {
+    nodes <- paste0("c", seq_len(n))
+    data.frame(name = nodes, to = c(nodes[-1], NA_character_))
+  }
+  expect_lt(guard_work(chain(900)), max_layout_work)
+  expect_gt(guard_work(chain(1500)), max_layout_work)
+
+  guarded <- expect_guarded_layout(chain(1500))
+  expect_identical(
+    guarded,
+    compute_time_ordered_layout(chain(1500), force_y = FALSE)
+  )
+})
+
+test_that("a few hundred bidirected arcs over 200 nodes count towards the guard", {
+  # 200 nodes with about 200 directed edges are refined in a fraction of a
+  # second; with 255 bidirected edges more, the arcs and the extra correction
+  # that pulls apart time points joined only by bidirected edges take about
+  # twice as long as a saturated DAG of 11 time points of 5
+  edges <- random_layout_edges(200, 0.01, seed = 7)
+  edges$direction <- ifelse(is.na(edges$to), NA_character_, "->")
+  ends <- withr::with_seed(8, replicate(255, sample(paste0("x", 1:200), 2)))
+  with_bidirected <- rbind(
+    edges,
+    data.frame(name = ends[1, ], to = ends[2, ], direction = "<->")
+  )
+  expect_lt(guard_work(edges), max_layout_work)
+  expect_gt(guard_work(with_bidirected), max_layout_work)
+
+  guarded <- expect_guarded_layout(with_bidirected)
+  expect_identical(
+    guarded,
+    compute_time_ordered_layout(with_bidirected, force_y = FALSE)
   )
 })
 
@@ -413,6 +658,42 @@ test_that("compute_time_ordered_layout refines a 150-node DAG within 3 seconds",
   skip_if_not_installed("bench")
 
   edges <- random_layout_edges(150, 0.03, seed = 1)
+  expect_no_message(
+    compute_time_ordered_layout(edges),
+    class = "ggdag_layout_size_guard"
+  )
+
+  timing <- bench::mark(
+    compute_time_ordered_layout(edges),
+    iterations = 3,
+    filter_gc = FALSE,
+    memory = FALSE
+  )
+  expect_lt(as.numeric(timing$median), 3)
+})
+
+test_that("compute_time_ordered_layout refines two time points of 60 joined by 2,400 edges within 3 seconds", {
+  skip_on_cran()
+  skip_on_ci()
+  # Opt-in pin; see the header comment for the GGDAG_RUN_PERF_TESTS contract.
+  skip_if(
+    Sys.getenv("GGDAG_RUN_PERF_TESTS") == "",
+    "GGDAG_RUN_PERF_TESTS is not set"
+  )
+  skip_if_not_installed("bench")
+
+  # No edge passes over a node, so the time goes to ordering the two time
+  # points and to counting the crossings of the edges between them
+  pairs <- expand.grid(
+    name = paste0("a", 1:60),
+    to = paste0("b", 1:60),
+    stringsAsFactors = FALSE
+  )
+  edges <- pairs[withr::with_seed(27, sample(nrow(pairs), 2400)), ]
+  edges <- rbind(
+    edges,
+    data.frame(name = paste0("b", 1:60), to = NA_character_)
+  )
   expect_no_message(
     compute_time_ordered_layout(edges),
     class = "ggdag_layout_size_guard"

@@ -715,3 +715,47 @@ test_that("as_tidy_dagitty() keeps supported direction values in sync", {
   )
   expect_equal(n_edges(node_only), 1)
 })
+
+test_that("as_tidy_dagitty() passes the time-ordered layout's own arguments on", {
+  # The size guard tells the reader to set `force_y = FALSE`, so every entry
+  # point that lays a DAG out time-ordered takes it
+  time_points <- list(c("a", "b"), c("c", "d", "e"), "f")
+  evenly <- tidy_node_coords(as_tidy_dagitty(time_points, force_y = FALSE))
+  expect_false(identical(
+    evenly,
+    tidy_node_coords(as_tidy_dagitty(time_points))
+  ))
+  expect_identical(
+    evenly,
+    tidy_node_coords(
+      as_tidy_dagitty(
+        time_points,
+        layout = time_ordered_coords(force_y = FALSE)
+      )
+    )
+  )
+
+  edges <- data.frame(name = c("a", "a", "b"), to = c("b", "c", "c"))
+  evenly <- tidy_node_coords(as_tidy_dagitty(edges, force_y = FALSE))
+  expect_false(identical(evenly, tidy_node_coords(as_tidy_dagitty(edges))))
+  expect_identical(
+    evenly,
+    tidy_node_coords(
+      as_tidy_dagitty(edges, layout = time_ordered_coords(force_y = FALSE))
+    )
+  )
+})
+
+test_that("force_y = FALSE silences the size guard in as_tidy_dagitty()", {
+  # 22 time points of 3, saturated, is too large to refine
+  time_points <- lapply(1:22, function(i) paste0("t", i, "_", 1:3))
+  expect_message(
+    as_tidy_dagitty(time_points),
+    "force_y = FALSE",
+    class = "ggdag_layout_size_guard"
+  )
+  expect_no_message(
+    as_tidy_dagitty(time_points, force_y = FALSE),
+    class = "ggdag_layout_size_guard"
+  )
+})

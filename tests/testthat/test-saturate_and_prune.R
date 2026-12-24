@@ -617,3 +617,26 @@ test_that("dag_prune() rejects an edges specification that names no edge", {
     class = "ggdag_type_error"
   )
 })
+
+test_that("dag_saturate() passes the time-ordered layout's own arguments on", {
+  # The size guard tells the reader to set `force_y = FALSE`, so every entry
+  # point that lays a DAG out time-ordered takes it
+  dag <- dagify(y ~ x + z, x ~ z, w ~ y)
+  evenly <- tidy_node_coords(dag_saturate(dag, force_y = FALSE))
+  expect_false(identical(evenly, tidy_node_coords(dag_saturate(dag))))
+  expect_identical(
+    evenly,
+    tidy_node_coords(
+      dag_saturate(dag, layout = time_ordered_coords(force_y = FALSE))
+    )
+  )
+  expect_identical(
+    tidy_node_coords(dag_saturate(dag, adjust_exposure_outcome = FALSE)),
+    tidy_node_coords(
+      dag_saturate(
+        dag,
+        layout = time_ordered_coords(adjust_exposure_outcome = FALSE)
+      )
+    )
+  )
+})
