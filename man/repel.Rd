@@ -181,9 +181,11 @@ the simulation. A simulation cut short by \code{max.time} stops wherever the
 clock runs out, which depends on the speed and load of the machine.}
 
 \item{max.iter}{Maximum number of iterations to try to resolve overlaps.
-Defaults to 3000, which draws a DAG of 40 labelled nodes in about 2 to
-4 seconds and one of 60 in about 5 to 9. Raise it to let the labels of a
-large DAG settle more fully, at a proportional cost in drawing time.}
+Defaults to 3000, which draws a DAG of 40 labeled nodes in about 2 to
+4 seconds and one of 60 in about 5 to 9. The drawing time grows in
+proportion to \code{max.iter}, so on a large DAG a lower value draws faster,
+with labels that have had less time to settle; a higher one lets them
+settle more fully.}
 
 \item{max.overlaps}{Exclude a label when it overlaps too many other things.
 Defaults to \code{Inf}, so every label is drawn.}

@@ -151,11 +151,11 @@ default_repel_plot <- function() {
     theme_dag()
 }
 
-# A DAG of 24 labelled nodes, each with one or two parents among the few nodes
+# A DAG of 24 labeled nodes, each with one or two parents among the few nodes
 # before it, tidied once so that every plot built from it shares one layout.
 # At this size the repel simulation runs long enough that a wall-clock cap
 # near a second would end it before the iteration cap does.
-large_labelled_dag <- function(n = 24) {
+large_labeled_dag <- function(n = 24) {
   names <- sprintf("v%02d", seq_len(n))
   words <- c(
     "Smoking",
@@ -317,7 +317,7 @@ test_that("default repel labels on a large DAG reproduce and ignore the clock", 
   # The iteration cap, not the wall clock, must end the default simulation,
   # so two draws agree however loaded the machine is, and a much longer time
   # allowance changes nothing.
-  dag <- large_labelled_dag()
+  dag <- large_labeled_dag()
 
   withr::local_seed(4321)
 
