@@ -42,8 +42,12 @@ node_canonical <- function(.dag, ...) {
     )
   }
 
-  .dag <- if_not_tidy_daggity(.dag)
-  canonical_dag <- dagitty::canonicalize(pull_dag(.dag))$g
+  # Only the DAG and its labels are read here, so a dagitty object is used as
+  # it is: tidying it would lay out a graph whose coordinates are thrown away
+  if (!inherits(.dag, "dagitty")) {
+    .dag <- pull_dag(if_not_tidy_daggity(.dag))
+  }
+  canonical_dag <- dagitty::canonicalize(.dag)$g
 
   # dagitty builds the canonical graph from scratch, so carry the labels of the
   # input DAG over to the nodes that survive; the latent variables it
