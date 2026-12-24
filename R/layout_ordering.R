@@ -191,6 +191,18 @@ permutations_of <- function(x) {
   do.call(rbind, blocks)
 }
 
+#' A count of whole items, as an integer where one can hold it
+#'
+#' Counts are summed in double, which is exact up to 2^53, so a count past
+#' the largest integer is returned as the double it is rather than lost.
+#'
+#' @param x A single non-negative whole number.
+#' @return `x` as an integer when it fits, otherwise `x`.
+#' @noRd
+whole_count <- function(x) {
+  if (x <= .Machine$integer.max) as.integer(x) else x
+}
+
 #' Count crossings between two adjacent layers
 #'
 #' Two edges cross when their endpoints appear in opposite relative order in
@@ -202,7 +214,8 @@ permutations_of <- function(x) {
 #' @param edges_between Data frame with `name` (left) and `to` (right)
 #'   columns. Rows with `to = NA` or naming nodes absent from either order
 #'   are ignored.
-#' @return Integer count of crossing pairs.
+#' @return Count of crossing pairs: an integer, or a double past the integer
+#'   range.
 #' @noRd
 count_crossings_bilayer <- function(left_order, right_order, edges_between) {
   keep <- !is.na(edges_between$to) &
@@ -227,7 +240,9 @@ count_crossings_bilayer <- function(left_order, right_order, edges_between) {
     # edges at [l, r] cross every edge at [l', r'] with l' > l and r' < r,
     # and later[l, r] counts those. Every product and sum is a whole number
     # far below 2^53, so the matrix arithmetic is exact and gives the count
-    # the pairwise comparison below gives.
+    # the pairwise comparison below gives. The count is kept in double, as
+    # two complete layers of a few hundred nodes cross more often than an
+    # integer can hold.
     counts <- matrix(
       tabulate(left_pos + (right_pos - 1L) * n_left, nbins = n_left * n_right),
       n_left,
@@ -238,7 +253,7 @@ count_crossings_bilayer <- function(left_order, right_order, edges_between) {
     later <- outer(left_rank, left_rank, "<") %*%
       counts %*%
       outer(right_rank, right_rank, "<")
-    return(as.integer(sum(counts * later)))
+    return(whole_count(sum(counts * later)))
   }
 
   left_diff <- outer(left_pos, left_pos, "-")

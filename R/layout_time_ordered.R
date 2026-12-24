@@ -693,7 +693,9 @@ count_crossings <- function(layer_nodes, edges_df, layer_assign) {
   from_layer <- layer_assign[directed$name]
   to_layer <- layer_assign[directed$to]
 
-  crossings <- 0L
+  # Summed in double, as one pair of dense layers can cross more often than
+  # an integer holds
+  crossings <- 0
   for (li in seq_len(length(layer_nodes) - 1L)) {
     # Edges between this layer and next
     between <- which(from_layer == li - 1L & to_layer == li)
@@ -708,7 +710,7 @@ count_crossings <- function(layer_nodes, edges_df, layer_assign) {
       )
   }
 
-  crossings
+  whole_count(crossings)
 }
 
 #' Reorder nodes within layers to minimize edge crossings
@@ -921,7 +923,8 @@ close_empty_bands <- function(y, edge_lo, edge_hi, node_gap) {
 #'    correction is rerun on the close with the arcs where they now run, and
 #'    the rerun replaces the close only if it crosses strictly fewer nodes
 #'    and draws no more edge crossings, because the rerun spreads the nodes
-#'    the close brought together.
+#'    the close brought together. A close that crosses no node at all is
+#'    returned without the rerun.
 #' 2. When the close crosses more nodes than `positions`, that rerun, if it
 #'    crosses no more nodes and draws no more edge crossings than
 #'    `positions`.
@@ -990,10 +993,15 @@ close_separating_bands <- function(
 
   limit <- nodes_on_edges(positions)
   n_closed <- nodes_on_edges(closed)
-  recorrected <- recorrect(closed)
   # A close within the limit is kept unless the rerun clears more nodes, so
-  # the nodes it brought together are not spread for nothing
+  # the nodes it brought together are not spread for nothing. A close that
+  # leaves no node on an edge cannot be bettered, and is kept without the
+  # rerun.
   if (n_closed <= limit) {
+    if (n_closed == 0) {
+      return(closed)
+    }
+    recorrected <- recorrect(closed)
     if (
       nodes_on_edges(recorrected) < n_closed &&
         edge_crossings(recorrected) <= edge_crossings(closed)
@@ -1004,6 +1012,7 @@ close_separating_bands <- function(
   }
   # Past the limit, the rerun can trade the nodes the close put on an arc
   # for crossings, so it is taken only when it adds none
+  recorrected <- recorrect(closed)
   if (
     nodes_on_edges(recorrected) <= limit &&
       edge_crossings(recorrected) <= edge_crossings(positions)
@@ -2110,10 +2119,12 @@ prefer_spread_grid <- function(
 # points of 5 nodes, which weighs about 28,600 and is refined in about a
 # second and a half, on random, saturated, layered, and chain DAGs with and
 # without bidirected edges and traced arcs: every DAG measured below this
-# limit was refined in under 1.4 times as long as that reference, and every
-# DAG that took twice as long or more weighs above 39,000. A 150-node DAG
+# limit was refined in under 1.5 times as long as that reference, and every
+# DAG that took twice as long or more weighs above 50,000. A 150-node DAG
 # with 360 edges weighs about 16,000, a 300-node DAG with 550 edges about
-# 36,000, and a chain of 1,200 nodes about 41,000.
+# 36,000, a chain of 1,200 nodes about 41,000, and 50 nodes joined by 35
+# directed and 1,057 bidirected edges, which reruns the correction, about
+# 67,500.
 max_layout_work <- 35000
 
 #' Count the (edge, node) pairs the geometry stages visit
@@ -2155,7 +2166,11 @@ count_span_pairs <- function(directed, layer_assign) {
 #'   of the two candidate layouts count crossings over, at 1/300 of a
 #'   straight pair each;
 #' * every node, at 30 pairs each, because the force simulation pulls each
-#'   node towards its neighbors one node at a time on every iteration.
+#'   node towards its neighbors one node at a time on every iteration;
+#' * when `correction_can_rerun()` says closing the bands between the parts
+#'   of the DAG can rerun the greedy correction, the traced bidirected pairs
+#'   again and 0.4 of the straight and spanning pairs, because the rerun
+#'   repeats the correction for each candidate layout.
 #'
 #' The weights were fitted to the time each part takes. A node's pushes in
 #' the force simulation are accumulated in one vector operation, so the
@@ -2172,11 +2187,51 @@ layout_work <- function(directed, bidirected, layer_assign, spanning_arcs) {
   pairs <- count_span_pairs(directed, layer_assign)
   traced_spans <- if (isTRUE(spanning_arcs)) pairs else 0
   traced_bidirected <- nrow(bidirected) * max(length(layer_assign) - 2, 0)
+  # The rerun repeats the correction's passes over the traced arcs and a
+  # part of its passes over the straight pairs
+  rerun <- if (
+    correction_can_rerun(directed, bidirected, names(layer_assign))
+  ) {
+    0.65 * traced_bidirected + 0.4 * (pairs + traced_spans)
+  } else {
+    0
+  }
   pairs +
     traced_spans +
     0.65 * traced_bidirected +
     nrow(directed)^2 / 300 +
-    30 * length(layer_assign)
+    30 * length(layer_assign) +
+    rerun
+}
+
+#' Whether closing the bands can rerun the greedy correction
+#'
+#' `close_separating_bands()` reruns the correction only when a band that no
+#' directed edge crosses is held open by a bidirected arc. Such a band has
+#' nodes on either side that no path of directed edges joins, so it needs a
+#' bidirected edge and the directed edges falling into more than one part.
+#' A DAG whose directed edges join every node into one part never reruns it.
+#'
+#' @param directed Data frame of directed edges with `name` and `to`.
+#' @param bidirected Data frame of the bidirected edges traced as arcs.
+#' @param nodes Character vector of every node laid out.
+#' @return `TRUE` or `FALSE`.
+#' @noRd
+correction_can_rerun <- function(directed, bidirected, nodes) {
+  if (nrow(bidirected) == 0 || length(nodes) < 2) {
+    return(FALSE)
+  }
+  joined <- !is.na(directed$to)
+  parts <- igraph::components(igraph::graph_from_data_frame(
+    data.frame(
+      from = directed$name[joined],
+      to = directed$to[joined],
+      stringsAsFactors = FALSE
+    ),
+    directed = FALSE,
+    vertices = data.frame(name = nodes, stringsAsFactors = FALSE)
+  ))
+  parts$no > 1
 }
 
 # Orchestrator -----------------------------------------------------------------
@@ -2568,12 +2623,17 @@ compute_time_ordered_layout <- function(
         ) >
           max_layout_work
     ) {
+      option_route <- paste(
+        "ggdag_options_set(layout =",
+        "time_ordered_coords(force_y = FALSE))"
+      )
       cli::cli_inform(
         c(
           "This DAG is too large for the time-ordered layout to refine, so
            nodes are spaced evenly within each time point.",
           "i" = "Set {.code force_y = FALSE} to space them evenly without this
-                 message."
+                 message, or, where a call takes no layout arguments, set
+                 {.code {option_route}}."
         ),
         class = c("ggdag_layout_size_guard", "ggdag_message")
       )

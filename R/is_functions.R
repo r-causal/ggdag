@@ -42,9 +42,10 @@ is_acyclic <- function(.dag) {
 
 #' Whether the directed edges of a DAG form no cycle
 #'
-#' Peels off, round by round, every node no remaining directed edge points
-#' into, as a topological sort does; the edges form a cycle exactly when
-#' some nodes are never peeled off. The work grows with the nodes and edges,
+#' Kahn's topological sort: a queue holds the nodes no remaining directed
+#' edge points into, and taking a node off it removes the edges it sends,
+#' which can free its children. The edges form a cycle exactly when some
+#' nodes never reach the queue. Every node and every edge is handled once,
 #' where `dagitty::isAcyclic()` can take more than a minute on a densely
 #' joined DAG of a few dozen nodes. Only directed edges can form a cycle, as
 #' for `dagitty::isAcyclic()`.
@@ -65,19 +66,28 @@ directed_edges_acyclic <- function(.dag) {
   to <- match(as.character(dag_edges$w[directed]), nodes)
   children <- split(to, factor(from, levels = seq_len(n)))
 
-  # Each node waits on the directed edges that point into it
+  # Each node waits on the directed edges that point into it. dagitty holds
+  # an edge between two nodes once, so removing a node's edges below takes
+  # one from each child's count
   waiting <- tabulate(to, n)
-  peeled <- logical(n)
-  repeat {
-    ready <- which(!peeled & waiting == 0L)
-    if (length(ready) == 0L) {
-      break
+  queue <- integer(n)
+  ready <- which(waiting == 0L)
+  queue[seq_along(ready)] <- ready
+  tail <- length(ready)
+  head <- 0L
+  while (head < tail) {
+    head <- head + 1L
+    kids <- children[[queue[[head]]]]
+    if (length(kids) == 0L) {
+      next
     }
-    peeled[ready] <- TRUE
-    waiting <- waiting - tabulate(unlist(children[ready], use.names = FALSE), n)
+    waiting[kids] <- waiting[kids] - 1L
+    freed <- kids[waiting[kids] == 0L]
+    queue[tail + seq_along(freed)] <- freed
+    tail <- tail + length(freed)
   }
 
-  all(peeled)
+  tail == n
 }
 
 #' @rdname is_dag_properties
