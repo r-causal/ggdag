@@ -1246,7 +1246,15 @@ place_dag_labels <- function(
   # out a cycle: two labels whose boxes sit on each other's leaders can each
   # improve by moving in turn, which is why the passes are capped at
   # `label_max_sweeps`.
+  #
+  # A pass starts from the placement the pass before it ended on and depends
+  # on nothing else, since the candidate sets stay fixed through a sweep and
+  # `evaluate()` returns what full pricing would whatever has been priced so
+  # far. So once a pass ends on a placement an earlier pass ended on, the
+  # passes after it repeat the passes in between, and the sweep goes straight
+  # to the placement the pass cap would have stopped it on.
   sweep <- function() {
+    ended <- list()
     for (pass in seq_len(label_max_sweeps)) {
       if (spent()) {
         break
@@ -1264,6 +1272,17 @@ place_dag_labels <- function(
       if (!moved) {
         break
       }
+      first <- Position(function(state) identical(state, chosen), ended)
+      if (!is.na(first)) {
+        period <- pass - first
+        last <- ended[[first + (label_max_sweeps - first) %% period]]
+        for (j in which(last != chosen)) {
+          chosen[j] <<- last[j]
+          record_box(j)
+        }
+        break
+      }
+      ended[[pass]] <- chosen
     }
   }
   sweep()
