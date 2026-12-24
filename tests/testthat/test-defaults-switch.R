@@ -526,10 +526,12 @@ drawing_conditions <- function(plot, size = c(10, 8)) {
       print(plot)
     },
     warning = function(cnd) {
+      # jarl-ignore undesirable_operator: the handler records into the test's local state
       conditions <<- c(conditions, list(cnd))
       invokeRestart("muffleWarning")
     },
     message = function(cnd) {
+      # jarl-ignore undesirable_operator: the handler records into the test's local state
       conditions <<- c(conditions, list(cnd))
       invokeRestart("muffleMessage")
     }

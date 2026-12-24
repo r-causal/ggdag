@@ -161,6 +161,7 @@ unresolved_warnings <- function(expr) {
   withCallingHandlers(
     expr,
     ggdag_label_unresolved_warning = function(cnd) {
+      # jarl-ignore undesirable_operator: the handler records into the test's local state
       seen[[length(seen) + 1]] <<- cnd
       rlang::cnd_muffle(cnd)
     }

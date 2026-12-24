@@ -42,6 +42,7 @@ collect_warnings <- function(expr) {
   value <- withCallingHandlers(
     expr,
     warning = function(w) {
+      # jarl-ignore undesirable_operator: the handler records into the test's local state
       seen[[length(seen) + 1]] <<- w
       invokeRestart("muffleWarning")
     }

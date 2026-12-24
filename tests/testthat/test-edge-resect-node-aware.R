@@ -291,6 +291,7 @@ router_node_frames <- function(plot) {
   route_edges_mm <- get("route_edges_mm", envir = asNamespace("ggdag"))
   frames <- list()
   record <- function(nodes, ...) {
+    # jarl-ignore undesirable_operator: the handler records into the test's local state
     frames[[length(frames) + 1L]] <<- nodes
     route_edges_mm(nodes, ...)
   }
@@ -312,6 +313,7 @@ router_routes <- function(plot) {
   record <- function(nodes, edges, ...) {
     caller <- paste(deparse(sys.call(-1)[[1]]), collapse = "")
     routed <- route_edges_mm(nodes, edges, ...)
+    # jarl-ignore undesirable_operator: the handler records into the test's local state
     routes[[length(routes) + 1L]] <<- list(
       grob = if (grepl("route_label_obstacles", caller)) "labels" else "edges",
       nodes = nodes,

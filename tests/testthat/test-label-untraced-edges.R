@@ -40,6 +40,7 @@ untraced_warnings <- function(plot) {
   withCallingHandlers(
     invisible(ggplot2::ggplot_build(plot)),
     warning = function(w) {
+      # jarl-ignore undesirable_operator: the handler records into the test's local state
       collected[[length(collected) + 1L]] <<- w
       invokeRestart("muffleWarning")
     }

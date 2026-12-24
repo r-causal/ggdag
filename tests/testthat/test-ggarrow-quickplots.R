@@ -348,6 +348,7 @@ guide_grob_classes <- function(plot) {
   gtable <- ggplot2::ggplotGrob(plot)
   classes <- character()
   collect <- function(grob) {
+    # jarl-ignore undesirable_operator: the handler records into the test's local state
     classes <<- c(classes, class(grob)[1])
     if (!is.null(grob$children)) {
       invisible(lapply(grob$children, collect))

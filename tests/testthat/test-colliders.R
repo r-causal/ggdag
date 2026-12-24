@@ -339,6 +339,7 @@ test_that("the path limit warning survives the public entry points", {
   withCallingHandlers(
     control_for(dense, "x8"),
     ggdag_path_limit_warning = function(w) {
+      # jarl-ignore undesirable_operator: the handler records into the test's local state
       warnings <<- c(warnings, conditionMessage(w))
       rlang::cnd_muffle(w)
     }

@@ -1,3 +1,5 @@
+# jarl-ignore-file undesirable_operator: place_dag_labels() keeps its search state in closures that update it with `<<-`
+
 # Deterministic placement engine for DAG node labels. All functions are pure:
 # they take plain coordinate data frames in mm and return values without
 # touching tidy_dagitty objects, graphics devices, or the RNG.

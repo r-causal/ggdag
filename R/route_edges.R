@@ -6474,6 +6474,7 @@ route_scene_mm <- function(
                 drawn_sagitta(r) <
                   drawn_sagitta(shallowest) - opts$verify_tol / fr$Lc
             ) {
+              # jarl-ignore undesirable_operator: the verify closure records the shallowest arc seen so far
               shallowest <<- r
             }
             invisible(NULL)

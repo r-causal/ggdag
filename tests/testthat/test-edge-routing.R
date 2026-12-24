@@ -1786,6 +1786,7 @@ test_that("the object reaches route_edges_mm() from every entry point", {
     local_mocked_bindings(
       route_edges_mm = function(...) {
         args <- list(...)
+        # jarl-ignore undesirable_operator: the handler records into the test's local state
         captured[[length(captured) + 1L]] <<- args$opts
         do.call(original, args)
       }
@@ -2119,6 +2120,7 @@ test_that("the layer axis reaches route_edges_mm()", {
     local_mocked_bindings(
       route_edges_mm = function(...) {
         args <- list(...)
+        # jarl-ignore undesirable_operator: the handler records into the test's local state
         captured[[length(captured) + 1L]] <<- args$opts$layer_axis
         do.call(original, args)
       }
@@ -2420,6 +2422,7 @@ routing_warnings <- function(code) {
   withCallingHandlers(
     force(code),
     warning = function(w) {
+      # jarl-ignore undesirable_operator: the handler records into the test's local state
       collected[[length(collected) + 1L]] <<- w
       invokeRestart("muffleWarning")
     }

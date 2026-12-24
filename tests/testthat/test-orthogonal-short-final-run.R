@@ -483,6 +483,7 @@ test_that("the label engine routes the orthogonal layers of a plot as they are d
     record <- function(nodes, edges, ...) {
       caller <- paste(deparse(sys.call(-1)[[1]]), collapse = "")
       routed <- router(nodes, edges, ...)
+      # jarl-ignore undesirable_operator: the handler records into the test's local state
       calls[[length(calls) + 1L]] <<- list(
         grob = if (grepl("route_label_obstacles", caller)) {
           "labels"

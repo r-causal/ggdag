@@ -568,6 +568,7 @@ routed_router_inputs <- function(plot, width = 7, height = 5) {
   record <- function(nodes, edges, bounds, cap, mode, opts) {
     caller <- paste(deparse(sys.call(-1)[[1]]), collapse = "")
     if (!grepl("route_label_obstacles", caller)) {
+      # jarl-ignore undesirable_operator: the handler records into the test's local state
       calls[[length(calls) + 1L]] <<- list(
         nodes = nodes,
         edges = edges,
@@ -598,6 +599,7 @@ drawn_and_traced_router_inputs <- function(plot, width = 7, height = 5) {
   record <- function(nodes, edges, bounds, cap, mode, opts) {
     caller <- paste(deparse(sys.call(-1)[[1]]), collapse = "")
     grob <- if (grepl("route_label_obstacles", caller)) "traced" else "drawn"
+    # jarl-ignore undesirable_operator: the handler records into the test's local state
     calls[[grob]][[length(calls[[grob]]) + 1L]] <<- list(
       panel = viewport_panel(unclass(grid::current.vpPath())$path),
       nodes = nodes,
@@ -794,6 +796,7 @@ label_route_deviations <- function(plot, width = 7, height = 5) {
   traced <- list()
   record <- function(edges, cap, ...) {
     vp <- unclass(grid::current.vpPath())
+    # jarl-ignore undesirable_operator: the handler records into the test's local state
     traced[[viewport_panel(vp$path)]] <<- edges
     real_ink(edges, cap, ...)
   }

@@ -51,6 +51,7 @@ test_that("automatic label placement matches the pinned 7 x 5 fixture", {
     placed <- withCallingHandlers(
       perf_scene_placement(parts[[1]], parts[[2]]),
       ggdag_label_unresolved_warning = function(cnd) {
+        # jarl-ignore undesirable_operator: the handler records into the test's local state
         warned <<- warned + 1L
         rlang::cnd_muffle(cnd)
       }

@@ -728,6 +728,7 @@ with_traced_labels <- function(plot, code, width = 7, height = 5) {
   label_ink <- get("label_ink", envir = asNamespace("ggdag"))
   traced <- list()
   record <- function(edges, cap, ...) {
+    # jarl-ignore undesirable_operator: the handler records into the test's local state
     traced[[length(traced) + 1L]] <<- edges
     label_ink(edges, cap, ...)
   }
@@ -783,6 +784,7 @@ drawn_and_traced_panel_ends <- function(plot, width = 7, height = 5) {
   traced <- list()
   record <- function(edges, cap, ...) {
     viewport <- viewport_panel(unclass(grid::current.vpPath())$path)
+    # jarl-ignore undesirable_operator: the handler records into the test's local state
     traced[[viewport]] <<- edges
     label_ink(edges, cap, ...)
   }

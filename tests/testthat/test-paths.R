@@ -1048,6 +1048,7 @@ fan_routing_warnings <- function(code) {
   withCallingHandlers(
     force(code),
     warning = function(w) {
+      # jarl-ignore undesirable_operator: the handler records into the test's local state
       collected[[length(collected) + 1L]] <<- w
       invokeRestart("muffleWarning")
     }
