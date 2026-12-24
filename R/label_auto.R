@@ -98,6 +98,45 @@ label_max_sweeps <- 10L
 label_max_repairs <- 5L
 label_max_ejections <- 50L
 
+# The work the placement engine does is counted as the elementwise pair
+# evaluations of its geometric primitives (a box against a point, a box
+# against a box, a segment against a point or a box, and a cell probe of a
+# spatial index), each weighted by its cost: a segment against a box costs
+# seven. The count depends on the inputs alone, so stopping at a budget of it
+# is deterministic, and it follows the engine's time closely, at about a
+# tenth of a microsecond per evaluation.
+label_work <- new.env(parent = emptyenv())
+label_work$pairs <- 0
+
+count_label_work <- function(pairs) {
+  label_work$pairs <- label_work$pairs + pairs
+  invisible()
+}
+
+# The budget grows with the label count as `label_work_rate * n^1.43`, the
+# rate the work of the saturated scenes grows at, and is never less than
+# twice the most work any calibration scene in helper-label-budget.R needs
+# (the pinned fixture scenes, the canonical DAGs, and the labelled quick
+# plots, at 7 x 5 and 4 x 3 inches), so it never binds on them, nor more
+# than the cap, which bounds the very largest graphs.
+label_work_fixture <- 2.4e7
+label_work_rate <- 2e4
+label_work_power <- 1.43
+label_work_cap <- 3.5e8
+
+#' The work budget of the label placement engine
+#'
+#' @param n Number of labels.
+#' @return Numeric, the budget for each `n`, in the pair evaluations
+#'   `label_work` counts.
+#' @noRd
+label_work_budget <- function(n) {
+  pmin(
+    pmax(2 * label_work_fixture, label_work_rate * n^label_work_power),
+    label_work_cap
+  )
+}
+
 # Spacing in mm of the fallback candidate grid over the panel, built only
 # for a label whose rays all end on obstacles or other labels.
 label_grid_spacing <- 2
@@ -355,6 +394,14 @@ label_anchor_sign_y <- c(1, 1, -1, -1, 1, -1, 0, 0)
 #'   beyond it. `Inf`, the default, adds no such preference.
 #' @param n_rays Number of evenly spaced rays the off-grid candidates are
 #'   placed on when `reach` is finite.
+#' @param budget The work budget, in the pair evaluations `label_work`
+#'   counts, or `NULL`, the default, for `label_work_budget()` of the label
+#'   count. Once the engine has done this much work it stops searching at the
+#'   next point it can: a label not yet placed takes its statically best
+#'   candidate, a sweep ends with its pass, and repair builds no further
+#'   panel grid and tries no further ejection. `Inf` never stops it.
+#' @param stats `NULL`, or an environment the engine sets `work` (the work
+#'   it did), `budget`, and `budget_reached` in.
 #' @return A data frame with one row per label in input order and columns
 #'   `id`, `x`, `y` (box centers), `anchor` (a `*` suffix marks a slid
 #'   variant), and `score`, the chosen candidate's total under the final
@@ -387,7 +434,9 @@ place_dag_labels <- function(
   ),
   reach = Inf,
   leader = Inf,
-  n_rays = 36L
+  n_rays = 36L,
+  budget = NULL,
+  stats = NULL
 ) {
   validate_label_placement_inputs(
     labels,
@@ -402,11 +451,46 @@ place_dag_labels <- function(
     leader,
     n_rays
   )
+  if (
+    !is.null(budget) &&
+      !(length(budget) == 1 &&
+        is.numeric(budget) &&
+        !is.na(budget) &&
+        budget >= 0)
+  ) {
+    abort(
+      "{.arg budget} must be a single non-negative number or {.code Inf}.",
+      error_class = "ggdag_type_error"
+    )
+  }
+  if (!is.null(stats) && !is.environment(stats)) {
+    abort(
+      "{.arg stats} must be an environment.",
+      error_class = "ggdag_type_error"
+    )
+  }
 
   nodes <- label_node_shapes(nodes)
   ink <- label_ink_points(edges)
   radius <- nearest_node_radius(labels$x, labels$y, nodes)
   n <- nrow(labels)
+
+  # The work budget, in the pair evaluations `label_work` counts. Once it is
+  # spent the search stops at the next point it can stop at: a label not yet
+  # placed takes its statically best candidate, a sweep ends with the pass
+  # it is in, and repair builds no further panel grid and tries no further
+  # ejection. Candidate generation and the final scores always complete, so
+  # every label still gets its candidates and a row.
+  budget <- budget %||% label_work_budget(n)
+  work_start <- label_work$pairs
+  budget_reached <- FALSE
+  spent <- function() {
+    if (label_work$pairs - work_start < budget) {
+      return(FALSE)
+    }
+    budget_reached <<- TRUE
+    TRUE
+  }
 
   # Per-label candidate state, kept as plain vectors so the assignment loops
   # avoid data frame subsetting: the candidates themselves, their static
@@ -1104,6 +1188,18 @@ place_dag_labels <- function(
     scored
   }
 
+  # The candidate label `i` would take alone: among its statically
+  # admissible candidates the one of the lowest band with the least
+  # `within`, priced as far as that needs, and failing any the one of least
+  # weighted static violation. Placing a label this way scores it against
+  # no other label, so it costs its own candidates and nothing more.
+  static_best <- function(i) {
+    if (all(violating_static[[i]])) {
+      return(which.min(hard_static[[i]]))
+    }
+    which.min(certify_pricing(i, static_scores(i), static_scores)$total)
+  }
+
   # Whether the candidate label `i` currently sits on violates a hard
   # constraint. This is `evaluate(i)$violating[chosen[i]]` for that one
   # candidate: its static violations, or any overlap with a placed box. The
@@ -1134,7 +1230,7 @@ place_dag_labels <- function(
   }
 
   for (i in placement_order) {
-    chosen[i] <- which.min(evaluate(i)$total)
+    chosen[i] <- if (spent()) static_best(i) else which.min(evaluate(i)$total)
     record_box(i)
   }
 
@@ -1147,6 +1243,9 @@ place_dag_labels <- function(
   # `label_max_sweeps`.
   sweep <- function() {
     for (pass in seq_len(label_max_sweeps)) {
+      if (spent()) {
+        break
+      }
       moved <- FALSE
       for (i in placement_order) {
         totals <- evaluate(i)$total
@@ -1261,6 +1360,9 @@ place_dag_labels <- function(
     placed <- which(chosen > 0L)
     placed <- placed[placed != i]
     for (k in blocked) {
+      if (spent()) {
+        break
+      }
       overlap <- rect_overlap_area(
         cand$xmin[k],
         cand$ymin[k],
@@ -1313,6 +1415,9 @@ place_dag_labels <- function(
     evaluate(i)$band[chosen[i]] >= label_crossing_band
   }
   for (round in seq_len(label_max_repairs)) {
+    if (spent()) {
+      break
+    }
     stuck <- placement_order[vapply(
       placement_order,
       function(i) chosen_violates(i) || occluded(i) || crosses(i),
@@ -1323,6 +1428,9 @@ place_dag_labels <- function(
     }
     changed <- FALSE
     for (i in stuck) {
+      if (spent()) {
+        break
+      }
       if (!chosen_violates(i)) {
         before <- chosen[i]
         if (crosses(i)) {
@@ -1369,6 +1477,12 @@ place_dag_labels <- function(
     },
     numeric(1)
   )
+
+  if (!is.null(stats)) {
+    stats$work <- label_work$pairs - work_start
+    stats$budget <- budget
+    stats$budget_reached <- budget_reached
+  }
 
   data.frame(
     id = labels$id,
@@ -2222,6 +2336,7 @@ label_cell_pairs <- function(index, xmin, ymin, xmax, ymax) {
     row_from[box] +
     k %% n_row[box]
 
+  count_label_work(length(id))
   first <- findInterval(id, index$sorted_cell, left.open = TRUE) + 1L
   last <- findInterval(id, index$sorted_cell)
   count <- pmax(0L, last - first + 1L)
@@ -2370,6 +2485,7 @@ label_row_index <- function(x, y, height) {
 label_row_run <- function(index, row, lo, hi) {
   base <- row * index$span
   span <- index$span
+  count_label_work(2 * length(row))
   list(
     first = findInterval(
       base + pmin(pmax(lo - index$x0, 0), span),
@@ -2525,6 +2641,7 @@ row_segment_counts <- function(index, x0, y0, x1, y1, margin, px, py) {
   points <- label_run_points(index, s, run$first, run$last)
   q <- points$query
   p <- points$point
+  count_label_work(length(p))
   dist <- dist_to_edge(px[p], py[p], x0[q], y0[q], x1[q], y1[q])
   tabulate(q[dist < margin], nbins = n)
 }
@@ -3033,6 +3150,7 @@ leader_crossing_length <- function(
       keep <- near$point != own_index
       ci <- near$box[keep]
       nj <- near$point[keep]
+      count_label_work(length(nj))
       dist <- dist_to_edge(
         nodes$x[nj],
         nodes$y[nj],
@@ -3193,6 +3311,7 @@ label_node_shapes <- function(nodes) {
 #' @return Numeric vector of clearances in mm.
 #' @noRd
 square_box_clearance <- function(xmin, ymin, xmax, ymax, px, py, half) {
+  count_label_work(max(length(xmin), length(px)))
   gap_x <- pmax.int(xmin - px, px - xmax, 0) - half
   gap_y <- pmax.int(ymin - py, py - ymax, 0) - half
   apart <- gap_x > 0 | gap_y > 0
@@ -3290,6 +3409,7 @@ leader_node_crossings <- function(
   }
   if (!all(square)) {
     disc <- which(!square)
+    count_label_work(length(disc))
     hit[disc] <- dist_to_edge(
       nodes$x[k[disc]],
       nodes$y[k[disc]],
@@ -3376,6 +3496,7 @@ nearest_node_index <- function(x, y, nodes) {
 #' @return Numeric vector of distances.
 #' @noRd
 rect_point_dist <- function(xmin, ymin, xmax, ymax, px, py) {
+  count_label_work(max(length(xmin), length(px)))
   dx <- pmax.int(xmin - px, px - xmax, 0)
   dy <- pmax.int(ymin - py, py - ymax, 0)
   sqrt(dx^2 + dy^2)
@@ -3398,6 +3519,7 @@ rect_overlap_area <- function(
   bxmax,
   bymax
 ) {
+  count_label_work(max(length(axmin), length(bxmin)))
   overlap_w <- pmax.int(0, pmin.int(axmax, bxmax) - pmax.int(axmin, bxmin))
   overlap_h <- pmax.int(0, pmin.int(aymax, bymax) - pmax.int(aymin, bymin))
   overlap_w * overlap_h
@@ -3420,6 +3542,7 @@ rect_segment_dist <- function(xmin, ymin, xmax, ymax, x1, y1, x2, y2) {
   n <- length(xmin)
   # the clipping and the four corner distances; the two endpoint distances
   # count themselves
+  count_label_work(5 * n)
 
   p <- list(x1 - x2, x2 - x1, y1 - y2, y2 - y1)
   q <- list(x1 - xmin, xmax - x1, y1 - ymin, ymax - y1)
@@ -4051,7 +4174,8 @@ report_unresolved_labels <- function(x) {
   draw$panels[[x$name]] <- list(
     unresolved = x$unresolved,
     dropped = x$dropped,
-    parse = isTRUE(x$params$parse)
+    parse = isTRUE(x$params$parse),
+    budget = isTRUE(x$budget_reached)
   )
   if (draw$warned || length(draw$panels) < draw$n_panels) {
     return(invisible(NULL))
@@ -4068,7 +4192,8 @@ report_unresolved_labels <- function(x) {
   draw$warned <- warn_unresolved_labels(
     collect("unresolved"),
     collect("dropped"),
-    parse = any(vapply(draw$panels, `[[`, logical(1), "parse"))
+    parse = any(vapply(draw$panels, `[[`, logical(1), "parse")),
+    budget = any(vapply(draw$panels, `[[`, logical(1), "budget"))
   )
   invisible(NULL)
 }
@@ -4086,12 +4211,16 @@ report_unresolved_labels <- function(x) {
 #'   subset of the rows of `unresolved`.
 #' @param parse Whether the labels were parsed as plotmath, which `wrap`
 #'   cannot break, so the hint does not offer it.
+#' @param budget Whether placement stopped at its work budget in some panel,
+#'   which the warning then says, since a label it did not finish searching
+#'   for may have had a clear spot.
 #' @return `TRUE` if a warning was signalled, `FALSE` otherwise, invisibly.
 #' @noRd
 warn_unresolved_labels <- function(
   unresolved,
   dropped,
-  parse = FALSE
+  parse = FALSE,
+  budget = FALSE
 ) {
   # every dropped label is unresolved, so the first line counts and names it
   # even when a caller hands it in `dropped` alone
@@ -4125,6 +4254,11 @@ warn_unresolved_labels <- function(
   } else {
     "Draw the plot on a larger device, or shorten the labels or wrap them with {.arg wrap}, to make room for {cli::qty(n_unresolved)}{?it/them}."
   }
+  stopped <- if (budget) {
+    c(
+      "!" = "Placement stopped at its work budget before it had searched every label's spots."
+    )
+  }
   if (n_dropped > 0) {
     detail <- if (kept_any) {
       "{n_dropped} of them {?was/were} left out for hitting more than {.arg max.overlaps} allows: {.val {dropped_names}}."
@@ -4135,6 +4269,7 @@ warn_unresolved_labels <- function(
       c(
         "{n_unresolved} label{?s} could not be placed clear of the drawing: {.val {unresolved_names}}.",
         "x" = detail,
+        stopped,
         "i" = hint
       ),
       warning_class = "ggdag_label_unresolved_warning"
@@ -4144,6 +4279,7 @@ warn_unresolved_labels <- function(
   warn(
     c(
       "{n_unresolved} label{?s} could not be placed clear of the drawing: {.val {unresolved_names}}.",
+      stopped,
       "i" = hint
     ),
     warning_class = "ggdag_label_unresolved_warning"
@@ -4328,6 +4464,7 @@ makeContent.dag_labels_auto <- function(x) {
   )
   bounds <- c(inset, inset, panel_width - inset, panel_height - inset)
 
+  stats <- new.env(parent = emptyenv())
   placed <- place_dag_labels(
     label_input,
     node_input,
@@ -4335,8 +4472,11 @@ makeContent.dag_labels_auto <- function(x) {
     bounds = bounds,
     gap = par$gap,
     reach = label_reach_radii * node_radius,
-    leader = par$min.segment.length
+    leader = par$min.segment.length,
+    stats = stats
   )
+  x$work <- c(work = stats$work, budget = stats$budget)
+  x$budget_reached <- stats$budget_reached
 
   placed_boxes <- data.frame(
     xmin = placed$x - widths / 2,
