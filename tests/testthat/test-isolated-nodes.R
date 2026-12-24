@@ -646,3 +646,182 @@ test_that("close_separating_bands() never crosses more nodes than it was given",
   expect_gt(closes$checked, 0L)
   expect_identical(closes$raised, 0L)
 })
+
+# How the time-ordered layout of `dag` draws: the nodes on its drawn edges,
+# its edge crossings, and its extent along the within-layer axis
+drawn_layout_scores <- function(
+  dag,
+  ...,
+  engine = "ggraph",
+  curvature = 0.3,
+  node_size = 16
+) {
+  withr::local_options(
+    ggdag.edge_engine = engine,
+    ggdag.curvature = curvature,
+    ggdag.node_size = node_size
+  )
+  tidied <- tidy_dagitty(dag, layout = "time_ordered", ...)
+  coords <- as.data.frame(unique(pull_dag_data(tidied)[, c("name", "x", "y")]))
+  dag_edges <- dagitty::edges(dag)
+  edges <- data.frame(
+    name = as.character(dag_edges$v),
+    to = as.character(dag_edges$w)
+  )
+  traced <- engine_trace_curvature(curvature, engine)
+  c(
+    on_edges = count_node_edge_overlaps(
+      coords,
+      edges,
+      node_radius_data(node_size),
+      ifelse(dag_edges$e == "<->", traced, 0)
+    ),
+    crossings = count_edge_crossings(coords, edges),
+    extent = diff(range(coords$y))
+  )
+}
+
+test_that("closing the bands keeps a close that is already clear of the nodes", {
+  # Rerunning the correction after a close that put no node on an edge
+  # spread these layouts out, and drew more crossings, for no fewer nodes on
+  # the edges. Each is held to what the close alone drew.
+  mixed <- dagitty::dagitty(
+    "dag { v1 v2 v3 v4 v5 v6 v7 v8 v9 v10 v11 v12 v5 [exposure] v9 [outcome]
+      v4 -> v8 v1 -> v2 v1 <-> v12 v8 -> v12 v1 -> v3 v3 -> v8 v3 <-> v12
+      v5 -> v6 v8 -> v10 v5 <-> v9 v3 -> v10 v7 -> v11 v3 <-> v7 v8 <-> v9 }"
+  )
+  scores <- drawn_layout_scores(mixed)
+  expect_lte(scores[["on_edges"]], 1)
+  expect_lte(scores[["crossings"]], 8)
+  expect_lte(scores[["extent"]], 2.25)
+
+  tiered <- dagitty::dagitty(
+    "dag { v1 v2 v3 v4 v5 v6 v7 v8 v9 v10 v11 v12 v11 [exposure] v6 [outcome]
+      v5 -> v11 v2 -> v11 v9 <-> v10 v3 <-> v5 v2 <-> v8 v3 <-> v6
+      v6 <-> v10 v4 -> v6 v5 <-> v8 v2 -> v9 v3 <-> v11 v10 <-> v11 v1 -> v6
+      v5 <-> v10 v2 <-> v4 v8 -> v10 v5 <-> v7 v2 <-> v10 v3 <-> v10
+      v9 <-> v12 v4 -> v9 v1 <-> v3 v3 -> v7 v7 -> v11 v1 <-> v7 v6 <-> v11
+      v1 -> v2 v4 <-> v12 v11 <-> v12 v7 -> v10 v3 <-> v9 v4 <-> v10
+      v9 -> v11 v2 <-> v12 v2 <-> v5 v6 -> v9 }"
+  )
+  expect_warning(
+    scores <- drawn_layout_scores(
+      tiered,
+      engine = "ggarrow",
+      .vars = list(
+        c("v1", "v2", "v3"),
+        c("v4", "v5", "v6", "v7"),
+        c("v8", "v9", "v10", "v11"),
+        "v12"
+      )
+    ),
+    class = "ggdag_tier_violation_warning"
+  )
+  expect_lte(scores[["on_edges"]], 7)
+  expect_lte(scores[["crossings"]], 68)
+  expect_lte(scores[["extent"]], 3.55)
+
+  large <- dagitty::dagitty(
+    "dag { v1 v2 v3 v4 v5 v6 v7 v8 v4 [exposure] v6 [outcome] v3 -> v4
+      v2 <-> v5 v2 <-> v6 v5 -> v7 v5 <-> v8 v1 <-> v8 v2 <-> v7 v3 <-> v8
+      v3 <-> v6 v2 <-> v3 v4 <-> v5 v7 <-> v8 v1 <-> v6 }"
+  )
+  scores <- drawn_layout_scores(large, node_size = 64, curvature = 0.6)
+  expect_lte(scores[["on_edges"]], 1)
+  expect_lte(scores[["crossings"]], 2)
+  expect_lte(scores[["extent"]], 6.88)
+})
+
+test_that("closing the bands spreads a layout further only to clear nodes", {
+  withr::local_seed(1234)
+  real_close <- close_separating_bands
+  closes <- new.env(parent = emptyenv())
+  closes$checked <- 0L
+  closes$wider <- 0L
+  on_edges <- function(positions, edges_df, curvature, node_radius) {
+    coords <- data.frame(
+      name = names(positions$x),
+      x = unname(positions$x),
+      y = unname(positions$y[names(positions$x)])
+    )
+    count_node_edge_overlaps(coords, edges_df, node_radius, curvature)
+  }
+  local_mocked_bindings(
+    close_separating_bands = function(
+      positions,
+      edges_df,
+      curvature,
+      bidirected,
+      node_radius,
+      node_gap,
+      ...
+    ) {
+      out <- real_close(
+        positions,
+        edges_df,
+        curvature,
+        bidirected,
+        node_radius,
+        node_gap,
+        ...
+      )
+      # The close of every band no directed edge crosses, which the other
+      # answers are measured against
+      reach <- drawn_edge_extent(
+        positions,
+        edges_df[!bidirected, , drop = FALSE],
+        curvature[!bidirected]
+      )
+      plain <- positions
+      plain$y <- close_empty_bands(positions$y, reach$lo, reach$hi, node_gap)
+      closes$checked <- closes$checked + 1L
+      if (
+        diff(range(out$y)) > diff(range(plain$y)) + 1e-9 &&
+          on_edges(out, edges_df, curvature, node_radius) >=
+            on_edges(plain, edges_df, curvature, node_radius)
+      ) {
+        closes$wider <- closes$wider + 1L
+      }
+      out
+    }
+  )
+
+  for (seed in 1:40) {
+    quiet_within_layer_coords(
+      seeded_mixed_dag(1000 + seed, sizes = 5:12, p_bidirected = 0.25)
+    )
+  }
+
+  expect_gt(closes$checked, 0L)
+  expect_identical(closes$wider, 0L)
+})
+
+test_that("closing the bands leaves large nodes a node gap apart", {
+  # Nodes drawn four times the default size are spaced wider than the gap
+  # between time points, so a band narrowed to a layer gap would draw the
+  # two chains' nodes into one another
+  positions <- list(
+    x = c(a1 = 0, a2 = 180, a3 = 360, b1 = 0, b2 = 180, b3 = 360),
+    y = c(a1 = 0, a2 = 11.496, a3 = 0.186, b1 = 700, b2 = 556.96, b3 = 785.993)
+  )
+  edges <- data.frame(
+    name = c("a1", "a2", "b1", "b2", "a3", "a3", "a2"),
+    to = c("a2", "a3", "b2", "b3", "b3", "b2", "b1"),
+    direction = c("->", "->", "->", "->", "<->", "<->", "<->")
+  )
+  bidirected <- edges$direction == "<->"
+  closed <- close_separating_bands(
+    positions,
+    edges,
+    curvature = ifelse(bidirected, engine_trace_curvature(0.3, "ggraph"), 0),
+    bidirected = bidirected,
+    node_radius = 104,
+    node_gap = 241,
+    layer_gap = 180,
+    recorrect = identity
+  )
+
+  band <- min(closed$y[c("b1", "b2", "b3")]) -
+    max(closed$y[c("a1", "a2", "a3")])
+  expect_gte(band, 241 - 1e-9)
+})
