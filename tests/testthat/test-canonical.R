@@ -75,6 +75,32 @@ test_that("node_canonical() keeps the labels of the original DAG", {
   expect_doppelganger("ggdag_canonical() keeps labels", p)
 })
 
+test_that("ggdag_canonical() lays out only the canonical DAG", {
+  # A DAG too large for the time-ordered layout to refine, so each layout of
+  # it says so once: the input is not laid out before it is canonicalized
+  nodes <- paste0("x", seq_len(300))
+  joined <- withr::with_seed(
+    1,
+    upper.tri(diag(300)) & matrix(stats::runif(300 * 300) < 0.03, 300, 300)
+  )
+  pairs <- which(joined, arr.ind = TRUE)
+  dag <- dagitty::dagitty(paste0(
+    "dag { ",
+    paste(nodes[pairs[, 1]], "->", nodes[pairs[, 2]], collapse = "; "),
+    " }"
+  ))
+
+  guarded <- 0L
+  withCallingHandlers(
+    ggdag_canonical(dag),
+    ggdag_layout_size_guard = function(cnd) {
+      guarded <<- guarded + 1L
+      invokeRestart("muffleMessage")
+    }
+  )
+  expect_identical(guarded, 1L)
+})
+
 test_that("ggdag_canonical() returns a ggplot", {
   dag <- dagify(y ~ x + z, x ~ ~z)
   expect_s3_class(ggdag_canonical(dag), "ggplot")

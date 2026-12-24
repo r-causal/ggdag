@@ -695,14 +695,16 @@ test_that("order_layers: wide layers fall back deterministically", {
 test_that("order_layers: wide-layer refinement keeps its pinned result", {
   # Two layers of 20 nodes, well past exact_max, with a same-layer bidirected
   # pair in each, so the transposition fallback and its adjacency penalty both
-  # run. The pinned orders are the ones the fallback produced when it
-  # recounted every candidate's crossings from scratch; it now updates the
+  # run. Three edges leave each left node, enough that the fallback's
+  # ordering draws fewer crossings than a plain barycenter sort and is the
+  # one returned. The pinned orders are the ones the fallback produced when
+  # it recounted every candidate's crossings from scratch; it now updates the
   # count by the one pair each swap reverses, which must not change a result.
   left <- paste0("s", seq_len(20))
   right <- paste0("t", seq_len(20))
   edges <- unique(data.frame(
-    name = rep(left, each = 2),
-    to = withr::with_seed(7, sample(right, 40, replace = TRUE)),
+    name = rep(left, each = 3),
+    to = withr::with_seed(21, sample(right, 60, replace = TRUE)),
     stringsAsFactors = FALSE
   ))
   layer_assign <- stats::setNames(rep(0:1, each = 20), c(left, right))
@@ -715,16 +717,21 @@ test_that("order_layers: wide-layer refinement keeps its pinned result", {
     bidirected_pairs = bidirected
   )
 
+  # The refined ordering, not the barycenter fallback, is what comes back
+  barycenter <- barycenter_sort(list(left, right), edges, 40L)
+  expect_identical(count_crossings(barycenter, edges, layer_assign), 265L)
+  expect_identical(count_crossings(out$layer_nodes, edges, layer_assign), 253L)
+
   expect_identical(
     out$layer_nodes,
     list(
       paste0(
         "s",
-        c(1, 6, 8, 20, 19, 2, 7, 3, 5, 4, 11, 18, 13, 9, 17, 15, 12, 10, 16, 14)
+        c(9, 14, 5, 10, 1, 6, 3, 2, 4, 20, 7, 11, 12, 8, 19, 15, 18, 16, 17, 13)
       ),
       paste0(
         "t",
-        c(1, 19, 10, 18, 12, 7, 20, 2, 15, 8, 5, 3, 16, 6, 11, 9, 4, 13, 14, 17)
+        c(2, 3, 17, 14, 4, 16, 15, 6, 19, 1, 10, 11, 8, 7, 20, 12, 9, 5, 13, 18)
       )
     )
   )
