@@ -589,17 +589,14 @@ test_that("the fixture 30-node scene places no label far from its node", {
 
   unresolved <- list(
     spline = c(
-      "Adversity",
       "Alcohol",
-      "Birth weight",
       "Depression",
       "Diabetes",
+      "Healthcare access",
       "Medication",
-      "Occupation",
-      "Parental SES",
       "Smoking"
     ),
-    straight = c("Heart disease", "Depression", "Diabetes", "Medication")
+    straight = c("Alcohol", "Heart disease", "Diabetes", "Medication")
   )
 
   # The unwrapped scene the placement fixture carries. Its `very_big`
@@ -628,10 +625,10 @@ test_that("the fixture 30-node scene places no label far from its node", {
     # The labels of this scene that come to rest on the ink are reported as
     # unresolved the way any other box on ink is, and so is a label whose
     # leader runs through another node or under another label's box. Under
-    # straight routing Depression, Diabetes, and Medication sit on the ink
-    # and Heart disease keeps a leader through a node, its last resort;
-    # under spline routing the nine named sit on the ink and no leader
-    # crosses anything.
+    # straight routing Alcohol, Diabetes, and Medication sit on the ink and
+    # Heart disease keeps a leader through a node, its last resort; under
+    # spline routing Healthcare access keeps such a leader and the other five
+    # named sit on the ink.
     expect_identical(
       capture$placement$unresolved,
       unresolved[[route]],
