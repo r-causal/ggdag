@@ -764,17 +764,25 @@ barycenter_sort <- function(layer_nodes, edges_df, sweeps = 40L) {
 #' minimum gap. Because the dummy chains route multi-layer edges through
 #' every intermediate layer, long edges pull their endpoints together layer
 #' by layer instead of being invisible to the sweeps. Parts of the DAG that
-#' no edge joins are then brought back within `node_gap` of each other by
-#' `close_empty_bands()`. The dummies are dropped at the end, so the real
-#' nodes' positions can seed `force_directed_y()`.
+#' no edge joins, directed or bidirected, are then brought back within
+#' `node_gap` of each other by `close_empty_bands()`. The dummies are dropped
+#' at the end, so the real nodes' positions can seed `force_directed_y()`.
 #'
 #' @param augmented The `augmented` element of an `order_layers()` result:
 #'   a list with `layer_nodes`, `layer_assign`, and `edges`.
 #' @param node_gap Vertical spacing unit between same-layer nodes.
 #' @param sweeps Number of forward-plus-backward sweep iterations.
+#' @param bidirected Data frame of bidirected edges with `name` and `to`. They
+#'   take no part in the sweeps, but the two nodes of one are drawn joined,
+#'   so no band between them is closed.
 #' @return A named numeric vector of Y positions covering every real node.
 #' @noRd
-median_y_init <- function(augmented, node_gap = 85, sweeps = 4L) {
+median_y_init <- function(
+  augmented,
+  node_gap = 85,
+  sweeps = 4L,
+  bidirected = NULL
+) {
   aug_layers <- augmented$layer_nodes
   aug_edges <- augmented$edges[!is.na(augmented$edges$to), , drop = FALSE]
 
@@ -823,7 +831,11 @@ median_y_init <- function(augmented, node_gap = 85, sweeps = 4L) {
   # Restoring a gap pushes the later node of a pair upward, so each sweep
   # can carry a connected part of the DAG upward with it, while a node no
   # edge reaches never moves at all
-  reach <- drawn_edge_extent(list(y = y), aug_edges)
+  joined <- aug_edges[, c("name", "to")]
+  if (!is.null(bidirected) && nrow(bidirected) > 0) {
+    joined <- rbind(joined, bidirected[, c("name", "to")])
+  }
+  reach <- drawn_edge_extent(list(y = y), joined)
   y <- close_empty_bands(y, reach$lo, reach$hi, node_gap)
   y[!startsWith(names(y), dummy_node_prefix)]
 }
@@ -2179,7 +2191,11 @@ compute_time_ordered_layout <- function(
       # result.
       even_result <- run_geometry(NULL)
       median_result <- run_geometry(
-        median_y_init(ordering$augmented, node_gap = node_gap)
+        median_y_init(
+          ordering$augmented,
+          node_gap = node_gap,
+          bidirected = split_edge_types(edges_df)$bidirected
+        )
       )
       positions <- better_positions(
         even_result,
