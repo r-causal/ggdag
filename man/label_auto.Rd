@@ -100,9 +100,10 @@ placement prefers, as a single number of at least 0. A box can sit
 nearer its node when it has to, for instance when it is slid back inside
 the panel, but every position placement admits keeps at least 0.5 mm
 from every node. A label with no such position is drawn at its
-least-bad spot, which covers a node only when every spot clear of the
-nodes and inside the panel would disturb a placed label, and is named
-in the warning.}
+least-bad spot and named in the warning. That spot covers a node only
+when every spot clear of the nodes and inside the panel would disturb a
+placed label, or when the work budget (see Placement rules) was spent
+before such a spot was looked for.}
 
 \item{label.padding}{Padding around the label text, as a \code{\link[grid:unit]{grid::unit()}}.}
 
@@ -202,9 +203,11 @@ than 1 mm to a drawn edge and 2 mm to the last 5 mm of one (where the
 arrowhead is), overlaps no other label box, and stays inside the panel by
 half a node radius, so no box is set down on the panel border. A node
 drawn as a square, such as an adjusted node in \code{\link[=ggdag_adjustment_set]{ggdag_adjustment_set()}},
-is cleared as the square, corners included. Among
-admissible boxes, a label sits within one and a half node radii of its
-own disc whenever such a spot exists, preferring the nearer and the
+is cleared as the square, corners included. A node drawn with a radius
+under 1 mm, as one of \code{size = 0} is, is cleared as a disc of 1 mm, and
+every distance here given in node radii is then measured in radii of 1 mm.
+Among admissible boxes, a label sits within one and a half node radii of
+its own disc whenever such a spot exists, preferring the nearer and the
 anchor order NE, NW, SE, SW, N, S, E, W, and drifting away from other
 nodes' discs. A label also stays its own node's: a box nearer another
 node's disc than its own pays for the difference, and a box that would
@@ -245,13 +248,17 @@ leaves them out of the picture instead of drawing them on the ink, and
 
 The search has a work budget, counted in the geometric comparisons it
 makes, so it costs the same and places the same way on every run. The
-budget grows with the number of labels and is set well above what a plot
-of a few dozen nodes needs, so it changes no such plot. On a larger and
-crowded plot the search stops once the budget is spent: a label not yet
-searched is given its first anchor, a label not yet placed takes the spot
-it would take alone, and no further spot is tried. A plot that stops this
-way and leaves labels unresolved says so in its warning, which then
-suggests fewer or shorter labels, or \code{\link[=geom_dag_label_repel]{geom_dag_label_repel()}}.
+budget grows with the number of labels from a floor that the canonical
+DAGs, the labelled quick plots, and the scenes the package pins stay
+under, a 30-node DAG drawn at 4 x 3 inches among them. A crowded plot can reach it from about 30 labels: a dense random
+DAG of 30 to 50 nodes drawn at 7 x 5 inches does, and most such plots
+then place some labels elsewhere than an unbounded search would. Once the
+budget is spent the search stops: a label not yet searched is given its
+first anchor or the variant of it slid back inside the panel, a label not
+yet placed takes the spot it would take alone, and no further spot is
+tried. A plot that stops this way and leaves labels unresolved says so in
+its warning, which then suggests fewer or shorter labels, or
+\code{\link[=geom_dag_label_repel]{geom_dag_label_repel()}}.
 }
 
 \examples{
