@@ -144,6 +144,7 @@ ggdag_equivalent_dags <- function(
     edge_type <- ggdag_option("edge_type", "link_arc")
   }
   edge_engine <- match.arg(edge_engine, c("ggraph", "ggarrow"))
+  local_layout_edges(edge_type, edge_engine)
 
   # `node_equivalent_dags()` does the tidying so that `...` reaches
   # `tidy_dagitty()`; tidying here first would leave the dots with nothing to
@@ -270,6 +271,7 @@ ggdag_equivalent_class <- function(
   stylized = deprecated()
 ) {
   edge_engine <- match.arg(edge_engine, c("ggraph", "ggarrow"))
+  local_layout_edges(edge_engine = edge_engine)
 
   # `node_equivalent_class()` does the tidying so that `...` reaches
   # `tidy_dagitty()`; tidying here first would leave the dots with nothing to

@@ -38,7 +38,6 @@ geom_dag_arrow_arc(
   curvature = 0.3,
   angle = 90,
   ncp = 5,
-  unset = c("chord", "curvature"),
   arrow_head = ggarrow::arrow_head_wings(),
   arrow_fins = NULL,
   arrow_mid = NULL,
@@ -59,6 +58,7 @@ geom_dag_arrow_arc(
   na.rm = TRUE,
   show.legend = NA,
   inherit.aes = TRUE,
+  unset = c("chord", "curvature"),
   ...
 )
 

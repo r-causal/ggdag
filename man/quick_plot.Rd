@@ -99,14 +99,14 @@ ggdag_m_bias(
   use_text = ggdag_option("use_text", TRUE),
   use_labels = ggdag_option("use_labels", FALSE),
   label_geom = ggdag_option("label_geom", geom_dag_label_auto),
-  label_wrap = ggdag_option("label_wrap", NULL),
   edge_engine = ggdag_option("edge_engine", "ggraph"),
   unified_legend = TRUE,
   key_glyph = NULL,
   text = NULL,
   label = NULL,
   node = deprecated(),
-  stylized = deprecated()
+  stylized = deprecated(),
+  label_wrap = ggdag_option("label_wrap", NULL)
 )
 
 ggdag_butterfly_bias(
@@ -132,14 +132,14 @@ ggdag_butterfly_bias(
   use_text = ggdag_option("use_text", TRUE),
   use_labels = ggdag_option("use_labels", FALSE),
   label_geom = ggdag_option("label_geom", geom_dag_label_auto),
-  label_wrap = ggdag_option("label_wrap", NULL),
   edge_engine = ggdag_option("edge_engine", "ggraph"),
   unified_legend = TRUE,
   key_glyph = NULL,
   text = NULL,
   label = NULL,
   node = deprecated(),
-  stylized = deprecated()
+  stylized = deprecated(),
+  label_wrap = ggdag_option("label_wrap", NULL)
 )
 
 ggdag_confounder_triangle(
@@ -163,14 +163,14 @@ ggdag_confounder_triangle(
   use_text = ggdag_option("use_text", TRUE),
   use_labels = ggdag_option("use_labels", FALSE),
   label_geom = ggdag_option("label_geom", geom_dag_label_auto),
-  label_wrap = ggdag_option("label_wrap", NULL),
   edge_engine = ggdag_option("edge_engine", "ggraph"),
   unified_legend = TRUE,
   key_glyph = NULL,
   text = NULL,
   label = NULL,
   node = deprecated(),
-  stylized = deprecated()
+  stylized = deprecated(),
+  label_wrap = ggdag_option("label_wrap", NULL)
 )
 
 ggdag_collider_triangle(
@@ -194,14 +194,14 @@ ggdag_collider_triangle(
   use_text = ggdag_option("use_text", TRUE),
   use_labels = ggdag_option("use_labels", FALSE),
   label_geom = ggdag_option("label_geom", geom_dag_label_auto),
-  label_wrap = ggdag_option("label_wrap", NULL),
   edge_engine = ggdag_option("edge_engine", "ggraph"),
   unified_legend = TRUE,
   key_glyph = NULL,
   text = NULL,
   label = NULL,
   node = deprecated(),
-  stylized = deprecated()
+  stylized = deprecated(),
+  label_wrap = ggdag_option("label_wrap", NULL)
 )
 
 ggdag_mediation_triangle(
@@ -225,14 +225,14 @@ ggdag_mediation_triangle(
   use_text = ggdag_option("use_text", TRUE),
   use_labels = ggdag_option("use_labels", FALSE),
   label_geom = ggdag_option("label_geom", geom_dag_label_auto),
-  label_wrap = ggdag_option("label_wrap", NULL),
   edge_engine = ggdag_option("edge_engine", "ggraph"),
   unified_legend = TRUE,
   key_glyph = NULL,
   text = NULL,
   label = NULL,
   node = deprecated(),
-  stylized = deprecated()
+  stylized = deprecated(),
+  label_wrap = ggdag_option("label_wrap", NULL)
 )
 
 ggdag_quartet_collider(
@@ -256,12 +256,12 @@ ggdag_quartet_collider(
   use_text = ggdag_option("use_text", TRUE),
   use_labels = ggdag_option("use_labels", FALSE),
   label_geom = ggdag_option("label_geom", geom_dag_label_auto),
-  label_wrap = ggdag_option("label_wrap", NULL),
   edge_engine = ggdag_option("edge_engine", "ggraph"),
   unified_legend = TRUE,
   key_glyph = NULL,
   text = NULL,
-  label = NULL
+  label = NULL,
+  label_wrap = ggdag_option("label_wrap", NULL)
 )
 
 ggdag_quartet_confounder(
@@ -285,12 +285,12 @@ ggdag_quartet_confounder(
   use_text = ggdag_option("use_text", TRUE),
   use_labels = ggdag_option("use_labels", FALSE),
   label_geom = ggdag_option("label_geom", geom_dag_label_auto),
-  label_wrap = ggdag_option("label_wrap", NULL),
   edge_engine = ggdag_option("edge_engine", "ggraph"),
   unified_legend = TRUE,
   key_glyph = NULL,
   text = NULL,
-  label = NULL
+  label = NULL,
+  label_wrap = ggdag_option("label_wrap", NULL)
 )
 
 ggdag_quartet_mediator(
@@ -314,12 +314,12 @@ ggdag_quartet_mediator(
   use_text = ggdag_option("use_text", TRUE),
   use_labels = ggdag_option("use_labels", FALSE),
   label_geom = ggdag_option("label_geom", geom_dag_label_auto),
-  label_wrap = ggdag_option("label_wrap", NULL),
   edge_engine = ggdag_option("edge_engine", "ggraph"),
   unified_legend = TRUE,
   key_glyph = NULL,
   text = NULL,
-  label = NULL
+  label = NULL,
+  label_wrap = ggdag_option("label_wrap", NULL)
 )
 
 ggdag_quartet_m_bias(
@@ -345,12 +345,12 @@ ggdag_quartet_m_bias(
   use_text = ggdag_option("use_text", TRUE),
   use_labels = ggdag_option("use_labels", FALSE),
   label_geom = ggdag_option("label_geom", geom_dag_label_auto),
-  label_wrap = ggdag_option("label_wrap", NULL),
   edge_engine = ggdag_option("edge_engine", "ggraph"),
   unified_legend = TRUE,
   key_glyph = NULL,
   text = NULL,
-  label = NULL
+  label = NULL,
+  label_wrap = ggdag_option("label_wrap", NULL)
 )
 
 ggdag_quartet_time_collider(
@@ -380,12 +380,12 @@ ggdag_quartet_time_collider(
   use_text = ggdag_option("use_text", TRUE),
   use_labels = ggdag_option("use_labels", FALSE),
   label_geom = ggdag_option("label_geom", geom_dag_label_auto),
-  label_wrap = ggdag_option("label_wrap", NULL),
   edge_engine = ggdag_option("edge_engine", "ggraph"),
   unified_legend = TRUE,
   key_glyph = NULL,
   text = NULL,
-  label = NULL
+  label = NULL,
+  label_wrap = ggdag_option("label_wrap", NULL)
 )
 }
 \arguments{
@@ -462,12 +462,6 @@ value written last is the one the layer uses, so yours takes effect. The
 mirror shape, \code{function(...) geom_dag_label_auto(size = 4.6, ...)}, writes
 your value first and therefore loses to the value \code{geom_dag()} writes.}
 
-\item{label_wrap}{Width in characters to wrap the label text to. Only the
-automatic label geoms, \code{\link[=geom_dag_label_auto]{geom_dag_label_auto()}} and
-\code{\link[=geom_dag_text_auto]{geom_dag_text_auto()}}, wrap their text; the repel label geoms are not
-given it. \code{NULL}, the default, wraps nothing, and the \code{ggdag.label_wrap}
-option sets it for every plot.}
-
 \item{edge_engine}{The engine used to draw edges. Either \code{"ggraph"}
 (default) or \code{"ggarrow"}. When \code{"ggarrow"}, edges are drawn using
 \link[ggarrow:ggarrow-package]{ggarrow} geoms, which support additional
@@ -496,6 +490,12 @@ If \code{use_labels = TRUE}, the default is to use \code{label}.}
 \item{node}{Deprecated.}
 
 \item{stylized}{Deprecated.}
+
+\item{label_wrap}{Width in characters to wrap the label text to. Only the
+automatic label geoms, \code{\link[=geom_dag_label_auto]{geom_dag_label_auto()}} and
+\code{\link[=geom_dag_text_auto]{geom_dag_text_auto()}}, wrap their text; the repel label geoms are not
+given it. \code{NULL}, the default, wraps nothing, and the \code{ggdag.label_wrap}
+option sets it for every plot.}
 }
 \value{
 a DAG of class \code{dagitty} or a \code{ggplot}

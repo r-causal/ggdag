@@ -1086,9 +1086,6 @@ geom_dag_edges <- function(
   data_directed = filter_direction("->"),
   data_bidirected = filter_direction("<->"),
   curvature = ggdag_option("curvature"),
-  edge_engine = ggdag_option("edge_engine", "ggraph"),
-  edge_route = ggdag_option("edge_route", "straight"),
-  edge_route_options = ggdag_option("edge_route_options", NULL),
   arrow_directed = grid::arrow(length = grid::unit(5, "pt"), type = "closed"),
   arrow_bidirected = grid::arrow(
     length = grid::unit(5, "pt"),
@@ -1100,6 +1097,9 @@ geom_dag_edges <- function(
   show.legend = NA,
   inherit.aes = TRUE,
   fold = FALSE,
+  edge_engine = ggdag_option("edge_engine", "ggraph"),
+  edge_route = ggdag_option("edge_route", "straight"),
+  edge_route_options = ggdag_option("edge_route_options", NULL),
   ...
 ) {
   edge_engine <- match.arg(edge_engine, c("ggraph", "ggarrow"))
@@ -2295,8 +2295,6 @@ geom_dag <- function(
   size = 1,
   edge_type = c("link_arc", "link", "arc", "diagonal"),
   edge_engine = ggdag_option("edge_engine", "ggraph"),
-  edge_route = ggdag_option("edge_route", "straight"),
-  edge_route_options = ggdag_option("edge_route_options", NULL),
   node_size = ggdag_option("node_size", 16),
   text_size = ggdag_option("text_size", 3.88),
   label_size = ggdag_option("label_size", text_size),
@@ -2311,7 +2309,6 @@ geom_dag <- function(
   use_text = ggdag_option("use_text", TRUE),
   use_labels = ggdag_option("use_labels", FALSE),
   label_geom = ggdag_option("label_geom", geom_dag_label_auto),
-  label_wrap = ggdag_option("label_wrap", NULL),
   n_edge_points = NULL,
   n_node_points = NULL,
   unified_legend = TRUE,
@@ -2319,7 +2316,10 @@ geom_dag <- function(
   label = NULL,
   text = NULL,
   node = deprecated(),
-  stylized = deprecated()
+  stylized = deprecated(),
+  edge_route = ggdag_option("edge_route", "straight"),
+  edge_route_options = ggdag_option("edge_route_options", NULL),
+  label_wrap = ggdag_option("label_wrap", NULL)
 ) {
   use_nodes <- check_arg_node(node, use_nodes)
   use_stylized <- check_arg_stylized(stylized, use_stylized)

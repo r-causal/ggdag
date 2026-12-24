@@ -2,6 +2,14 @@
 #'
 #' `ggdag()` is a wrapper to quickly plot DAGs.
 #'
+#' @details
+#' When `ggdag()` lays the DAG out itself, the time-ordered layout keeps the
+#' nodes clear of the edges drawn with `edge_type` and `edge_engine`, as do
+#' the other quick plotting functions. A DAG tidied beforehand, or given
+#' coordinates in [dagify()], keeps the layout it already has, which was
+#' computed for the `edge_type` and `edge_engine` options in force at the time;
+#' see [tidy_dagitty()].
+#'
 #' @inheritParams dag_params
 #' @param ... additional arguments passed to `tidy_dagitty()`
 #' @inheritParams geom_dag
@@ -62,6 +70,7 @@ ggdag <- function(
   if (missing(edge_type)) {
     edge_type <- ggdag_option("edge_type", "link_arc")
   }
+  local_layout_edges(edge_type, edge_engine)
 
   # and the routing object is checked here, before `geom_dag()` sees it, so
   # that an object that is not one names the function the user called

@@ -340,6 +340,7 @@ ggdag_paths <- function(
   }
   edge_type <- check_edge_type(edge_type)
   edge_engine <- match.arg(edge_engine, c("ggraph", "ggarrow"))
+  local_layout_edges(edge_type, edge_engine)
 
   path_dag <- if_not_tidy_daggity(.tdy_dag, ...) |>
     dag_paths(
@@ -547,6 +548,7 @@ ggdag_paths_fan <- function(
   stylized = deprecated()
 ) {
   edge_engine <- match.arg(edge_engine, c("ggraph", "ggarrow"))
+  local_layout_edges(edge_engine = edge_engine)
 
   path_dag <- if_not_tidy_daggity(.tdy_dag, ...) |>
     dag_paths(

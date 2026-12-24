@@ -255,6 +255,7 @@ ggdag_children <- function(
   if (missing(edge_type)) {
     edge_type <- ggdag_option("edge_type", "link_arc")
   }
+  local_layout_edges(edge_type)
 
   p <- if_not_tidy_daggity(.tdy_dag, ...) |>
     node_children(.var) |>
@@ -324,6 +325,7 @@ ggdag_parents <- function(
   if (missing(edge_type)) {
     edge_type <- ggdag_option("edge_type", "link_arc")
   }
+  local_layout_edges(edge_type)
 
   p <- if_not_tidy_daggity(.tdy_dag, ...) |>
     node_parents(.var) |>
@@ -392,6 +394,7 @@ ggdag_ancestors <- function(
   if (missing(edge_type)) {
     edge_type <- ggdag_option("edge_type", "link_arc")
   }
+  local_layout_edges(edge_type)
 
   p <- if_not_tidy_daggity(.tdy_dag, ...) |>
     node_ancestors(.var) |>
@@ -461,6 +464,7 @@ ggdag_descendants <- function(
   if (missing(edge_type)) {
     edge_type <- ggdag_option("edge_type", "link_arc")
   }
+  local_layout_edges(edge_type)
 
   p <- if_not_tidy_daggity(.tdy_dag, ...) |>
     node_descendants(.var) |>
@@ -530,6 +534,7 @@ ggdag_markov_blanket <- function(
   if (missing(edge_type)) {
     edge_type <- ggdag_option("edge_type", "link_arc")
   }
+  local_layout_edges(edge_type)
 
   p <- if_not_tidy_daggity(.tdy_dag, ...) |>
     node_markov_blanket(.var) |>
@@ -599,6 +604,7 @@ ggdag_adjacent <- function(
   if (missing(edge_type)) {
     edge_type <- ggdag_option("edge_type", "link_arc")
   }
+  local_layout_edges(edge_type)
 
   p <- if_not_tidy_daggity(.tdy_dag, ...) |>
     node_adjacent(.var) |>

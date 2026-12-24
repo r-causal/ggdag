@@ -37,7 +37,7 @@ as_tidy_dagitty(x, ...)
   labels = NULL,
   coords = NULL,
   seed = NULL,
-  layout = ggdag_option("layout", "time_ordered"),
+  layout = "time_ordered",
   ...
 )
 }
@@ -55,14 +55,11 @@ argument is passed to \code{ggraph::create_layout()}.}
 
 \item{seed}{a numeric seed for reproducible layout generation}
 
-\item{layout}{the layout to use. The default, \code{"time_ordered"}, uses
-\code{time_ordered_coords()} to algorithmically sort the graph by time. The
-\code{layout} option of \code{\link[=ggdag_options_set]{ggdag_options_set()}} changes that default.
-Alternatively, name a layout available in \code{ggraph}, such as \code{"nicely"};
-see \code{\link[ggraph:create_layout]{ggraph::create_layout()}} for details. You can also pass the result of
-\code{time_ordered_coords()} directly: either the function returned when called
-with no arguments, or the coordinate tibble returned when called with
-arguments.}
+\item{layout}{the layout to use. For a \code{dagitty} object or a data frame,
+the default is the \code{layout} option of \code{\link[=ggdag_options_set]{ggdag_options_set()}}, which is
+\code{"time_ordered"} unless you set it. A list of time points is a time order,
+so it is laid out with \code{"time_ordered"} whatever the option says. See
+\code{\link[=tidy_dagitty]{tidy_dagitty()}} for the other layouts you can name or pass.}
 
 \item{exposure}{a character vector for the exposure (must be a variable name
 in the DAG)}

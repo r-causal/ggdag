@@ -32,6 +32,10 @@
 #'   with a `name` and a `to` column, which says the same thing, and an optional
 #'   `direction` column of `"->"`, `"<->"`, or `"--"`, which names one of the
 #'   edges a pair of nodes holds.
+#' @param layout the layout to use. The default, `"time_ordered"`, lays the
+#'   saturated DAG out in the time order it was saturated by, whatever the
+#'   `layout` option of [ggdag_options_set()] says. See [tidy_dagitty()] for
+#'   the other layouts you can name or pass.
 #' @inheritParams tidy_dagitty
 #'
 #' @return A `tidy_dagitty` object
@@ -40,19 +44,25 @@
 #' @examples
 #' # Example usage:
 #' dag <- dagify(y ~ x, x ~ z)
+#'
+#' # the layout keeps nodes clear of the edges as they will be drawn, so a DAG
+#' # to be drawn with arcs is saturated with the `edge_type` option set to arcs
+#' old <- ggdag_options_set(edge_type = "arc")
 #' saturated_dag <- dag_saturate(dag)
 #'
 #' saturated_dag |>
-#'   ggdag(edge_type = "arc")
+#'   ggdag()
 #'
 #' saturated_dag |>
 #'   dag_prune(c("x" = "y")) |>
-#'   ggdag(edge_type = "arc")
+#'   ggdag()
+#'
+#' do.call(ggdag_options_set, old)
 #' @seealso [as_tidy_dagitty.list()]
 dag_saturate <- function(
   .tdy_dag,
   use_existing_coords = FALSE,
-  layout = ggdag_option("layout", "time_ordered"),
+  layout = "time_ordered",
   seed = NULL,
   ...
 ) {

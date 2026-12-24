@@ -593,14 +593,14 @@ ggdag_m_bias <- function(
   use_text = ggdag_option("use_text", TRUE),
   use_labels = ggdag_option("use_labels", FALSE),
   label_geom = ggdag_option("label_geom", geom_dag_label_auto),
-  label_wrap = ggdag_option("label_wrap", NULL),
   edge_engine = ggdag_option("edge_engine", "ggraph"),
   unified_legend = TRUE,
   key_glyph = NULL,
   text = NULL,
   label = NULL,
   node = deprecated(),
-  stylized = deprecated()
+  stylized = deprecated(),
+  label_wrap = ggdag_option("label_wrap", NULL)
 ) {
   ggdag(
     m_bias(x, y, a, b, m, x_y_associated),
@@ -656,14 +656,14 @@ ggdag_butterfly_bias <- function(
   use_text = ggdag_option("use_text", TRUE),
   use_labels = ggdag_option("use_labels", FALSE),
   label_geom = ggdag_option("label_geom", geom_dag_label_auto),
-  label_wrap = ggdag_option("label_wrap", NULL),
   edge_engine = ggdag_option("edge_engine", "ggraph"),
   unified_legend = TRUE,
   key_glyph = NULL,
   text = NULL,
   label = NULL,
   node = deprecated(),
-  stylized = deprecated()
+  stylized = deprecated(),
+  label_wrap = ggdag_option("label_wrap", NULL)
 ) {
   ggdag(
     butterfly_bias(x, y, a, b, m, x_y_associated),
@@ -717,14 +717,14 @@ ggdag_confounder_triangle <- function(
   use_text = ggdag_option("use_text", TRUE),
   use_labels = ggdag_option("use_labels", FALSE),
   label_geom = ggdag_option("label_geom", geom_dag_label_auto),
-  label_wrap = ggdag_option("label_wrap", NULL),
   edge_engine = ggdag_option("edge_engine", "ggraph"),
   unified_legend = TRUE,
   key_glyph = NULL,
   text = NULL,
   label = NULL,
   node = deprecated(),
-  stylized = deprecated()
+  stylized = deprecated(),
+  label_wrap = ggdag_option("label_wrap", NULL)
 ) {
   ggdag(
     confounder_triangle(x, y, z, x_y_associated),
@@ -778,14 +778,14 @@ ggdag_collider_triangle <- function(
   use_text = ggdag_option("use_text", TRUE),
   use_labels = ggdag_option("use_labels", FALSE),
   label_geom = ggdag_option("label_geom", geom_dag_label_auto),
-  label_wrap = ggdag_option("label_wrap", NULL),
   edge_engine = ggdag_option("edge_engine", "ggraph"),
   unified_legend = TRUE,
   key_glyph = NULL,
   text = NULL,
   label = NULL,
   node = deprecated(),
-  stylized = deprecated()
+  stylized = deprecated(),
+  label_wrap = ggdag_option("label_wrap", NULL)
 ) {
   ggdag(
     collider_triangle(x, y, m, x_y_associated),
@@ -839,14 +839,14 @@ ggdag_mediation_triangle <- function(
   use_text = ggdag_option("use_text", TRUE),
   use_labels = ggdag_option("use_labels", FALSE),
   label_geom = ggdag_option("label_geom", geom_dag_label_auto),
-  label_wrap = ggdag_option("label_wrap", NULL),
   edge_engine = ggdag_option("edge_engine", "ggraph"),
   unified_legend = TRUE,
   key_glyph = NULL,
   text = NULL,
   label = NULL,
   node = deprecated(),
-  stylized = deprecated()
+  stylized = deprecated(),
+  label_wrap = ggdag_option("label_wrap", NULL)
 ) {
   ggdag(
     mediation_triangle(x, y, m, x_y_associated),
@@ -900,12 +900,12 @@ ggdag_quartet_collider <- function(
   use_text = ggdag_option("use_text", TRUE),
   use_labels = ggdag_option("use_labels", FALSE),
   label_geom = ggdag_option("label_geom", geom_dag_label_auto),
-  label_wrap = ggdag_option("label_wrap", NULL),
   edge_engine = ggdag_option("edge_engine", "ggraph"),
   unified_legend = TRUE,
   key_glyph = NULL,
   text = NULL,
-  label = NULL
+  label = NULL,
+  label_wrap = ggdag_option("label_wrap", NULL)
 ) {
   ggdag(
     quartet_collider(x, y, z, x_y_associated),
@@ -957,12 +957,12 @@ ggdag_quartet_confounder <- function(
   use_text = ggdag_option("use_text", TRUE),
   use_labels = ggdag_option("use_labels", FALSE),
   label_geom = ggdag_option("label_geom", geom_dag_label_auto),
-  label_wrap = ggdag_option("label_wrap", NULL),
   edge_engine = ggdag_option("edge_engine", "ggraph"),
   unified_legend = TRUE,
   key_glyph = NULL,
   text = NULL,
-  label = NULL
+  label = NULL,
+  label_wrap = ggdag_option("label_wrap", NULL)
 ) {
   ggdag(
     quartet_confounder(x, y, z, x_y_associated),
@@ -1014,12 +1014,12 @@ ggdag_quartet_mediator <- function(
   use_text = ggdag_option("use_text", TRUE),
   use_labels = ggdag_option("use_labels", FALSE),
   label_geom = ggdag_option("label_geom", geom_dag_label_auto),
-  label_wrap = ggdag_option("label_wrap", NULL),
   edge_engine = ggdag_option("edge_engine", "ggraph"),
   unified_legend = TRUE,
   key_glyph = NULL,
   text = NULL,
-  label = NULL
+  label = NULL,
+  label_wrap = ggdag_option("label_wrap", NULL)
 ) {
   ggdag(
     quartet_mediator(x, y, z, x_y_associated),
@@ -1073,12 +1073,12 @@ ggdag_quartet_m_bias <- function(
   use_text = ggdag_option("use_text", TRUE),
   use_labels = ggdag_option("use_labels", FALSE),
   label_geom = ggdag_option("label_geom", geom_dag_label_auto),
-  label_wrap = ggdag_option("label_wrap", NULL),
   edge_engine = ggdag_option("edge_engine", "ggraph"),
   unified_legend = TRUE,
   key_glyph = NULL,
   text = NULL,
-  label = NULL
+  label = NULL,
+  label_wrap = ggdag_option("label_wrap", NULL)
 ) {
   ggdag(
     quartet_m_bias(x, y, z, u1, u2, x_y_associated),
@@ -1136,12 +1136,12 @@ ggdag_quartet_time_collider <- function(
   use_text = ggdag_option("use_text", TRUE),
   use_labels = ggdag_option("use_labels", FALSE),
   label_geom = ggdag_option("label_geom", geom_dag_label_auto),
-  label_wrap = ggdag_option("label_wrap", NULL),
   edge_engine = ggdag_option("edge_engine", "ggraph"),
   unified_legend = TRUE,
   key_glyph = NULL,
   text = NULL,
-  label = NULL
+  label = NULL,
+  label_wrap = ggdag_option("label_wrap", NULL)
 ) {
   ggdag(
     quartet_time_collider(x0, x1, x2, x3, y1, y2, y3, z1, z2, z3),

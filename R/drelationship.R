@@ -269,6 +269,8 @@ ggdag_drelationship <- function(
   stylized = deprecated(),
   collider_lines = TRUE
 ) {
+  local_layout_edges(edge_type)
+
   df <- node_drelationship(
     .tdy_dag,
     from = from,

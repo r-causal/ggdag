@@ -7,9 +7,9 @@
 #'   `layout` option of [ggdag_options_set()] changes that default.
 #'   Alternatively, name a layout available in `ggraph`, such as `"nicely"`;
 #'   see [ggraph::create_layout()] for details. You can also pass the result of
-#'   `time_ordered_coords()` directly: either the function returned when called
-#'   with no arguments, or the coordinate tibble returned when called with
-#'   arguments.
+#'   `time_ordered_coords()` directly: the layout function it returns, or the
+#'   coordinate tibble it returns when called with `.vars` and
+#'   `optimize = FALSE`.
 #' @param ... optional arguments for the layout. When `layout` names a layout
 #'   ggdag computes itself, an argument named after one of that layout's own
 #'   arguments is passed to it: `"time_ordered"` takes the arguments of
@@ -22,6 +22,15 @@
 #'   `tidy_dagitty()` will generate a layout. Generally, setting this to `FALSE`
 #'   is thus only useful when there is a difference in the variables coordinates
 #'   and the variables in the DAG, as sometimes happens when recompiling a DAG.
+#'
+#' @details
+#' The time-ordered layout keeps nodes clear of the edges as they will be
+#' drawn, so it lays the DAG out for the `edge_type` and `edge_engine` options
+#' of [ggdag_options_set()] in force when the layout is computed. [ggdag()] and
+#' the quick plotting functions that lay a DAG out themselves use their own
+#' `edge_type` and `edge_engine` arguments instead. A DAG tidied beforehand
+#' keeps the layout it was given, so to draw one with arcs, set
+#' `ggdag_options_set(edge_type = "arc")` before tidying it.
 #'
 #' @return a `tidy_dagitty` object
 #' @export
@@ -256,6 +265,11 @@ tidy_dagitty <- function(
 #'
 #' @param x An object to convert into a `tidy_dagitty`. Currently supports
 #'   `dagitty` and `data.frame` objects.
+#' @param layout the layout to use. For a `dagitty` object or a data frame,
+#'   the default is the `layout` option of [ggdag_options_set()], which is
+#'   `"time_ordered"` unless you set it. A list of time points is a time order,
+#'   so it is laid out with `"time_ordered"` whatever the option says. See
+#'   [tidy_dagitty()] for the other layouts you can name or pass.
 #' @inheritParams tidy_dagitty
 #' @inheritParams dagify
 #' @param saturate Logical. Saturate the DAG such that there is an edge going
@@ -392,7 +406,7 @@ as_tidy_dagitty.list <- function(
   labels = NULL,
   coords = NULL,
   seed = NULL,
-  layout = ggdag_option("layout", "time_ordered"),
+  layout = "time_ordered",
   ...
 ) {
   if (!is.null(seed)) {

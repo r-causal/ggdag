@@ -162,6 +162,14 @@ a \code{ggplot}
 \description{
 \code{ggdag()} is a wrapper to quickly plot DAGs.
 }
+\details{
+When \code{ggdag()} lays the DAG out itself, the time-ordered layout keeps the
+nodes clear of the edges drawn with \code{edge_type} and \code{edge_engine}, as do
+the other quick plotting functions. A DAG tidied beforehand, or given
+coordinates in \code{\link[=dagify]{dagify()}}, keeps the layout it already has, which was
+computed for the \code{edge_type} and \code{edge_engine} options in force at the time;
+see \code{\link[=tidy_dagitty]{tidy_dagitty()}}.
+}
 \examples{
 
 dag <- dagify(

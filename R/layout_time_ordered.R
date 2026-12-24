@@ -1483,7 +1483,7 @@ validate_fixed_layers <- function(
     dupes <- unique(nms[duplicated(nms)])
     abort(
       c(
-        "{.arg {arg}} must assign each node exactly one tier.",
+        "{.arg {arg}} must assign each node exactly one time period.",
         "x" = "{.val {dupes}} {?is/are} assigned more than once."
       ),
       error_class = "ggdag_type_error"
@@ -1504,7 +1504,7 @@ validate_fixed_layers <- function(
     abort(
       c(
         "{.arg {arg}} values must be whole numbers.",
-        "x" = "{.val {fractional}} {?is/are} assigned a fractional tier."
+        "x" = "{.val {fractional}} {?is/are} assigned a fractional time period."
       ),
       error_class = "ggdag_type_error"
     )
@@ -1514,7 +1514,7 @@ validate_fixed_layers <- function(
     abort(
       c(
         "{.arg {arg}} values must not be negative.",
-        "x" = "{.val {negative}} {?is/are} assigned a negative tier."
+        "x" = "{.val {negative}} {?is/are} assigned a negative time period."
       ),
       error_class = "ggdag_type_error"
     )
@@ -1526,8 +1526,8 @@ validate_fixed_layers <- function(
   if (length(uncovered) > 0) {
     abort(
       c(
-        "{.arg {arg}} must assign a tier to every node.",
-        "x" = "No tier for: {.val {uncovered}}."
+        "{.arg {arg}} must assign a time period to every node.",
+        "x" = "No time period for: {.val {uncovered}}."
       ),
       error_class = "ggdag_type_error"
     )
@@ -1571,9 +1571,9 @@ drop_tier_violations <- function(edges_df, layer_assign) {
     bad_edges <- paste(bad$name, "->", bad$to)
     warn(
       c(
-        "{cli::qty(n_bad)}{?An edge contradicts/Edges contradict} the time ordering of the given tiers.",
-        "x" = "{cli::qty(n_bad)}Edge{?s} {.val {bad_edges}} do{?es/} not point to a later tier.",
-        "i" = "The tiers are kept as given; {cli::qty(n_bad)}{?this edge is/these edges are} drawn but excluded from layout optimization."
+        "{cli::qty(n_bad)}{?An edge contradicts/Edges contradict} the given time periods.",
+        "x" = "{cli::qty(n_bad)}Edge{?s} {.val {bad_edges}} do{?es/} not point to a later time period.",
+        "i" = "The time periods are kept as given; {cli::qty(n_bad)}{?this edge is/these edges are} drawn but excluded from layout optimization."
       ),
       warning_class = "ggdag_tier_violation_warning"
     )
@@ -1831,10 +1831,10 @@ compute_time_ordered_layout <- function(
     ) {
       abort(
         c(
-          "{.arg time_points} must have one value per tier.",
+          "{.arg time_points} must have one value per time period.",
           "x" = "{.arg time_points} has {length(time_points)} value{?s}, but
                  {.arg {fixed_layers_arg}} holds
-                 {length(unique(layer_assign))} tier{?s}."
+                 {length(unique(layer_assign))} time period{?s}."
         ),
         error_class = "ggdag_type_error"
       )

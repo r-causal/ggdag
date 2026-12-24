@@ -8,7 +8,7 @@
 dag_saturate(
   .tdy_dag,
   use_existing_coords = FALSE,
-  layout = ggdag_option("layout", "time_ordered"),
+  layout = "time_ordered",
   seed = NULL,
   ...
 )
@@ -21,14 +21,10 @@ dag_prune(.tdy_dag, edges)
 \item{use_existing_coords}{Logical, indicating whether to use existing node
 coordinates.}
 
-\item{layout}{the layout to use. The default, \code{"time_ordered"}, uses
-\code{time_ordered_coords()} to algorithmically sort the graph by time. The
-\code{layout} option of \code{\link[=ggdag_options_set]{ggdag_options_set()}} changes that default.
-Alternatively, name a layout available in \code{ggraph}, such as \code{"nicely"};
-see \code{\link[ggraph:create_layout]{ggraph::create_layout()}} for details. You can also pass the result of
-\code{time_ordered_coords()} directly: either the function returned when called
-with no arguments, or the coordinate tibble returned when called with
-arguments.}
+\item{layout}{the layout to use. The default, \code{"time_ordered"}, lays the
+saturated DAG out in the time order it was saturated by, whatever the
+\code{layout} option of \code{\link[=ggdag_options_set]{ggdag_options_set()}} says. See \code{\link[=tidy_dagitty]{tidy_dagitty()}} for
+the other layouts you can name or pass.}
 
 \item{seed}{a numeric seed for reproducible layout generation}
 
@@ -77,14 +73,20 @@ frame form of \code{edges}, to prune one of them.
 \examples{
 # Example usage:
 dag <- dagify(y ~ x, x ~ z)
+
+# the layout keeps nodes clear of the edges as they will be drawn, so a DAG
+# to be drawn with arcs is saturated with the `edge_type` option set to arcs
+old <- ggdag_options_set(edge_type = "arc")
 saturated_dag <- dag_saturate(dag)
 
 saturated_dag |>
-  ggdag(edge_type = "arc")
+  ggdag()
 
 saturated_dag |>
   dag_prune(c("x" = "y")) |>
-  ggdag(edge_type = "arc")
+  ggdag()
+
+do.call(ggdag_options_set, old)
 }
 \seealso{
 \code{\link[=as_tidy_dagitty.list]{as_tidy_dagitty.list()}}

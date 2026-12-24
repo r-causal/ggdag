@@ -13,6 +13,52 @@ if_not_tidy_daggity <- function(.dagitty, ...) {
   .dagitty
 }
 
+#' Lay a DAG out for the edges a quick plotter will draw
+#'
+#' The time-ordered layout clears its nodes of the edges as they will be
+#' drawn, and it reads the edge type and engine from the `edge_type` and
+#' `edge_engine` options when it is computed. A quick plotter that lays a DAG
+#' out itself sets those options to the values it was given until it returns,
+#' so an argument reaches the layout just as the option does. A DAG tidied
+#' beforehand was laid out already, under the options in force then.
+#'
+#' A value that is not an edge type or engine is left out, so the layout keeps
+#' the option and the geoms reject the value with the error they always gave.
+#'
+#' @param edge_type,edge_engine The edge type and engine the plotter draws
+#'   with, or `NULL` for a plotter that takes no such argument.
+#' @param frame The plotter's frame, whose exit restores the options.
+#' @return The previous option values, invisibly.
+#' @noRd
+local_layout_edges <- function(
+  edge_type = NULL,
+  edge_engine = NULL,
+  frame = rlang::caller_env()
+) {
+  edge_options <- list(
+    ggdag.edge_type = matched_choice(
+      edge_type,
+      c("link_arc", "link", "arc", "diagonal")
+    ),
+    ggdag.edge_engine = matched_choice(edge_engine, c("ggraph", "ggarrow"))
+  )
+  edge_options <- edge_options[!vapply(edge_options, is.null, logical(1))]
+
+  if (length(edge_options) == 0) {
+    return(invisible(list()))
+  }
+  rlang::local_options(!!!edge_options, .frame = frame)
+}
+
+# The choice `match.arg()` would resolve `x` to, or `NULL` where it would
+# raise an error instead.
+matched_choice <- function(x, choices) {
+  if (is.null(x)) {
+    return(NULL)
+  }
+  tryCatch(match.arg(x, choices), error = function(e) NULL)
+}
+
 unique_pairs <- function(x, exclude_identical = TRUE) {
   pairs <- expand.grid(x, x) |> purrr::map_dfc(as.character)
   if (exclude_identical) {

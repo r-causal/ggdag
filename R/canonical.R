@@ -89,6 +89,7 @@ ggdag_canonical <- function(
   if (missing(edge_type)) {
     edge_type <- ggdag_option("edge_type", "link_arc")
   }
+  local_layout_edges(edge_type)
 
   # `node_canonical()` lays the canonical DAG out, so that is where `...`
   # belongs; laying out the input first would only throw the coordinates away

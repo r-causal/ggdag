@@ -9,8 +9,6 @@ geom_dag(
   size = 1,
   edge_type = c("link_arc", "link", "arc", "diagonal"),
   edge_engine = ggdag_option("edge_engine", "ggraph"),
-  edge_route = ggdag_option("edge_route", "straight"),
-  edge_route_options = ggdag_option("edge_route_options", NULL),
   node_size = ggdag_option("node_size", 16),
   text_size = ggdag_option("text_size", 3.88),
   label_size = ggdag_option("label_size", text_size),
@@ -25,7 +23,6 @@ geom_dag(
   use_text = ggdag_option("use_text", TRUE),
   use_labels = ggdag_option("use_labels", FALSE),
   label_geom = ggdag_option("label_geom", geom_dag_label_auto),
-  label_wrap = ggdag_option("label_wrap", NULL),
   n_edge_points = NULL,
   n_node_points = NULL,
   unified_legend = TRUE,
@@ -33,7 +30,10 @@ geom_dag(
   label = NULL,
   text = NULL,
   node = deprecated(),
-  stylized = deprecated()
+  stylized = deprecated(),
+  edge_route = ggdag_option("edge_route", "straight"),
+  edge_route_options = ggdag_option("edge_route_options", NULL),
+  label_wrap = ggdag_option("label_wrap", NULL)
 )
 }
 \arguments{
@@ -66,17 +66,6 @@ customization via the \code{arrow_head}, \code{arrow_fins}, and \code{arrow_mid}
 options (see \code{\link[=ggdag_options_set]{ggdag_options_set()}}). The \code{curvature} option is read by
 both engines, but each engine draws that value with its own depth and to
 its own side.}
-
-\item{edge_route}{How the ggarrow engine draws directed edges, one of
-\code{"straight"} (the default), \code{"spline"}, or \code{"orthogonal"}. \code{"spline"}
-detours an edge whose path a node blocks around that node with a smooth
-curve; \code{"orthogonal"} draws every edge as axis-aligned runs with rounded
-corners. Both decide the geometry in the units of the device when the
-plot is drawn. The ggraph engine cannot route and warns when asked to.}
-
-\item{edge_route_options}{An object from \code{\link[=edge_route_options]{edge_route_options()}} carrying
-the constants the router draws with, or \code{NULL} (the default) for the
-router's own. It is read only when \code{edge_route} names a routing mode.}
 
 \item{node_size}{The size of the nodes.}
 
@@ -127,12 +116,6 @@ value written last is the one the layer uses, so yours takes effect. The
 mirror shape, \code{function(...) geom_dag_label_auto(size = 4.6, ...)}, writes
 your value first and therefore loses to the value \code{geom_dag()} writes.}
 
-\item{label_wrap}{Width in characters to wrap the label text to. Only the
-automatic label geoms, \code{\link[=geom_dag_label_auto]{geom_dag_label_auto()}} and
-\code{\link[=geom_dag_text_auto]{geom_dag_text_auto()}}, wrap their text; the repel label geoms are not
-given it. \code{NULL}, the default, wraps nothing, and the \code{ggdag.label_wrap}
-option sets it for every plot.}
-
 \item{n_edge_points}{Number of invisible points to interpolate along each
 edge for label repulsion. Passed to repel label geoms. Defaults to \code{NULL}
 (uses \code{StatNodesRepel} default of 50). Set to 0 to disable.}
@@ -165,6 +148,23 @@ If \code{use_labels = TRUE}, the default is to use \code{label}.}
 \item{node}{Deprecated.}
 
 \item{stylized}{Deprecated.}
+
+\item{edge_route}{How the ggarrow engine draws directed edges, one of
+\code{"straight"} (the default), \code{"spline"}, or \code{"orthogonal"}. \code{"spline"}
+detours an edge whose path a node blocks around that node with a smooth
+curve; \code{"orthogonal"} draws every edge as axis-aligned runs with rounded
+corners. Both decide the geometry in the units of the device when the
+plot is drawn. The ggraph engine cannot route and warns when asked to.}
+
+\item{edge_route_options}{An object from \code{\link[=edge_route_options]{edge_route_options()}} carrying
+the constants the router draws with, or \code{NULL} (the default) for the
+router's own. It is read only when \code{edge_route} names a routing mode.}
+
+\item{label_wrap}{Width in characters to wrap the label text to. Only the
+automatic label geoms, \code{\link[=geom_dag_label_auto]{geom_dag_label_auto()}} and
+\code{\link[=geom_dag_text_auto]{geom_dag_text_auto()}}, wrap their text; the repel label geoms are not
+given it. \code{NULL}, the default, wraps nothing, and the \code{ggdag.label_wrap}
+option sets it for every plot.}
 }
 \value{
 A list of ggplot2 layer elements

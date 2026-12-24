@@ -78,6 +78,7 @@ ggdag_collider <- function(
   if (missing(edge_type)) {
     edge_type <- ggdag_option("edge_type", "link_arc")
   }
+  local_layout_edges(edge_type)
 
   p <- if_not_tidy_daggity(.tdy_dag, ...) |>
     node_collider() |>
