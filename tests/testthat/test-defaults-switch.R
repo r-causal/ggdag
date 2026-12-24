@@ -275,7 +275,9 @@ test_that("every defaulted `layout` or `label_geom` formal reads its option unle
   # formals whose default is deliberately not the option, each with the reason
   not_the_option <- list(
     layout = c(
-      repel_edge_points = "the ggplot2 panel layout whose scales move the edges, not a DAG layout"
+      repel_edge_points = "the ggplot2 panel layout whose scales move the edges, not a DAG layout",
+      dag_saturate = "a saturated DAG is defined by its time order, so it is laid out in that order",
+      as_tidy_dagitty.list = "a list of time points is a time order, so it is laid out in that order"
     ),
     label_geom = character()
   )
@@ -468,7 +470,7 @@ test_that("the classic options bring back the layout and labels the defaults rep
   )
 })
 
-test_that("the layout option reaches dag_saturate() and as_tidy_dagitty.list()", {
+test_that("dag_saturate() and as_tidy_dagitty.list() lay out in time order whatever the layout option says", {
   withr::local_preserve_seed()
   local_unset_ggdag_options()
   dag <- epidemiology_dag()
@@ -481,33 +483,25 @@ test_that("the layout option reaches dag_saturate() and as_tidy_dagitty.list()",
     pull_dag_data(as_tidy_dagitty(time_points, layout = "time_ordered"))
   )
 
-  old <- ggdag_options_set(layout = "nicely")
+  # the classic look the NEWS and `?ggdag_options` recommend leaves the time
+  # order these inputs express in place
+  old <- ggdag_options_set(layout = "nicely", label_geom = geom_dag_label_repel)
   withr::defer(do.call(ggdag_options_set, old))
 
-  saturated <- node_coordinates(pull_dag_data(dag_saturate(dag, seed = 1234)))
   expect_equal(
-    saturated,
-    node_coordinates(
-      pull_dag_data(dag_saturate(dag, seed = 1234, layout = "nicely"))
-    )
+    node_coordinates(pull_dag_data(dag_saturate(dag, seed = 1234))),
+    time_ordered_saturated
   )
-  # the option has to move the nodes, or the comparison above proves nothing
-  expect_false(isTRUE(all.equal(saturated, time_ordered_saturated)))
+  expect_equal(
+    node_coordinates(pull_dag_data(as_tidy_dagitty(time_points, seed = 1234))),
+    time_ordered_list
+  )
 
-  from_list <- node_coordinates(
-    pull_dag_data(as_tidy_dagitty(time_points, seed = 1234))
+  # a layout named on the call still applies
+  nicely_saturated <- node_coordinates(
+    pull_dag_data(dag_saturate(dag, seed = 1234, layout = "nicely"))
   )
-  expect_equal(
-    from_list,
-    node_coordinates(
-      pull_dag_data(as_tidy_dagitty(
-        time_points,
-        seed = 1234,
-        layout = "nicely"
-      ))
-    )
-  )
-  expect_false(isTRUE(all.equal(from_list, time_ordered_list)))
+  expect_false(isTRUE(all.equal(nicely_saturated, time_ordered_saturated)))
 })
 
 # Awkward graphs under the defaults ---------------------------------------------

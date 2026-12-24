@@ -524,6 +524,24 @@ test_that("manual-mode validation speaks in terms of .vars and time_points", {
   )
 })
 
+test_that("manual-mode conditions speak of time periods, as the documentation does", {
+  coords_fun <- time_ordered_coords(list("a", "b"))
+  uncovered <- tryCatch(
+    coords_fun(manual_edges(c("a->b", "a->c"))),
+    ggdag_type_error = identity
+  )
+  expect_match(conditionMessage(uncovered), "time period")
+  expect_no_match(conditionMessage(uncovered), "tier")
+
+  contradicting <- collect_warnings(
+    time_ordered_coords(list("b", "a"))(manual_edges("a->b"))
+  )
+  expect_length(contradicting$warnings, 1)
+  message <- conditionMessage(contradicting$warnings[[1]])
+  expect_match(message, "time period")
+  expect_no_match(message, "tier")
+})
+
 test_that("an empty time period keeps its axis gap under the default", {
   coords_fun <- time_ordered_coords(list("a", character(0), "b"))
   coords <- coords_fun(manual_edges("a->b"))
