@@ -2,8 +2,8 @@
 # labels adjacent to their nodes with deterministic positions:
 #
 # * geom_dag_text_repel() and geom_dag_label_repel() default to box.padding
-#   0.5, point.padding 0.5, min.segment.length 1, force_pull 2, max.time 1,
-#   max.iter 10000, and seed 1234, so the deterministic iteration cap rather
+#   0.5, point.padding 0.5, min.segment.length 1, force_pull 2, max.time 30,
+#   max.iter 3000, and seed 1234, so the deterministic iteration cap rather
 #   than the wall clock bounds the simulation and renders reproduce across
 #   sessions. geom_dag_label_repel() keeps its 0.25-line label.padding.
 # * The *2 variants keep their more-spaced identity with box.padding 0.75.
@@ -151,6 +151,46 @@ default_repel_plot <- function() {
     theme_dag()
 }
 
+# A DAG of 24 labelled nodes, each with one or two parents among the few nodes
+# before it, tidied once so that every plot built from it shares one layout.
+# At this size the repel simulation runs long enough that a wall-clock cap
+# near a second would end it before the iteration cap does.
+large_labelled_dag <- function(n = 24) {
+  names <- sprintf("v%02d", seq_len(n))
+  words <- c(
+    "Smoking",
+    "Blood pressure",
+    "Income",
+    "Education",
+    "Diet",
+    "Physical activity",
+    "Sleep",
+    "Stress",
+    "Age",
+    "Cholesterol"
+  )
+  formulas <- lapply(2:n, function(j) {
+    parents <- unique(names[c(j - 1, max(1, j - 3))])
+    stats::as.formula(paste(names[j], "~", paste(parents, collapse = " + ")))
+  })
+  labels <- stats::setNames(
+    paste(words[(seq_len(n) - 1) %% 10 + 1], seq_len(n)),
+    names
+  )
+  tidy_dagitty(do.call(dagify, c(formulas, list(labels = labels))))
+}
+
+# The large DAG drawn with default repel labels, passing `...` to
+# geom_dag_label_repel().
+large_repel_plot <- function(dag, ...) {
+  ggplot(dag, aes_dag()) +
+    geom_dag_edges() +
+    geom_dag_point() +
+    geom_dag_text() +
+    geom_dag_label_repel(...) +
+    theme_dag()
+}
+
 # Defaults pins ----------------------------------------------------------------
 
 test_that("geom_dag_text_repel() defaults are recalibrated", {
@@ -160,8 +200,8 @@ test_that("geom_dag_text_repel() defaults are recalibrated", {
   expect_equal(padding_lines(defaults$point.padding), 0.5)
   expect_equal(eval(defaults$min.segment.length), 1)
   expect_equal(eval(defaults$force_pull), 2)
-  expect_equal(eval(defaults$max.time), 1)
-  expect_equal(eval(defaults$max.iter), 10000)
+  expect_equal(eval(defaults$max.time), 30)
+  expect_equal(eval(defaults$max.iter), 3000)
   expect_equal(eval(defaults$seed), 1234)
 })
 
@@ -172,8 +212,8 @@ test_that("geom_dag_label_repel() defaults are recalibrated", {
   expect_equal(padding_lines(defaults$point.padding), 0.5)
   expect_equal(eval(defaults$min.segment.length), 1)
   expect_equal(eval(defaults$force_pull), 2)
-  expect_equal(eval(defaults$max.time), 1)
-  expect_equal(eval(defaults$max.iter), 10000)
+  expect_equal(eval(defaults$max.time), 30)
+  expect_equal(eval(defaults$max.iter), 3000)
   expect_equal(eval(defaults$seed), 1234)
 
   # The constructor's own label padding is the correct default and stays.
@@ -268,6 +308,29 @@ test_that("a raster render of the repel labels leaves the session RNG alone", {
   invisible(rendered_repel_geometry(p, device = "ragg"))
 
   expect_identical(get(".Random.seed", envir = globalenv()), seed_before)
+})
+
+test_that("default repel labels on a large DAG reproduce and ignore the clock", {
+  skip_if_not_installed("ragg")
+  skip_on_cran()
+
+  # The iteration cap, not the wall clock, must end the default simulation,
+  # so two draws agree however loaded the machine is, and a much longer time
+  # allowance changes nothing.
+  dag <- large_labelled_dag()
+
+  withr::local_seed(4321)
+
+  first <- rendered_repel_geometry(large_repel_plot(dag), device = "ragg")
+  second <- rendered_repel_geometry(large_repel_plot(dag), device = "ragg")
+  unhurried <- rendered_repel_geometry(
+    large_repel_plot(dag, max.time = Inf),
+    device = "ragg"
+  )
+
+  expect_equal(nrow(first$labels), 24)
+  expect_identical(first, second)
+  expect_identical(first, unhurried)
 })
 
 # Quality tripwires ------------------------------------------------------------
