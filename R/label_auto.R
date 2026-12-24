@@ -122,7 +122,7 @@ count_label_work <- function(pairs) {
 label_work_fixture <- 2.5e7
 label_work_rate <- 2e4
 label_work_power <- 1.43
-label_work_cap <- 3.5e8
+label_work_cap <- 2.5e8
 
 #' The work budget of the label placement engine
 #'
@@ -397,21 +397,22 @@ label_anchor_sign_y <- c(1, 1, -1, -1, 1, -1, 0, 0)
 #' @param budget The work budget, in the pair evaluations `label_work`
 #'   counts, or `NULL`, the default, for `label_work_budget()` of the label
 #'   count. Once the engine has done this much work it stops searching at the
-#'   next point it can: a label not yet placed takes its statically best
-#'   candidate, a sweep ends with its pass, and repair builds no further
-#'   panel grid and tries no further ejection. `Inf` never stops it.
+#'   next point it can: a label whose candidates are not yet scored is given
+#'   only its first anchor, and its slid variant, a label not yet placed
+#'   takes its statically best candidate, a sweep ends with its pass, repair
+#'   builds no further panel grid and tries no further ejection, and no
+#'   further label is moved off the nodes. `Inf` never stops it.
 #' @param stats `NULL`, or an environment the engine sets `work` (the work
 #'   it did), `budget`, and `budget_reached` in.
+#' @param fallback Whether a label left violating is moved off the nodes
+#'   when it can be (see below); `FALSE` leaves every label where repair
+#'   left it.
+#' @param detect_cycles Whether a sweep that ends a pass on a placement an
+#'   earlier pass ended on goes straight to the placement the pass cap would
+#'   stop it on; `FALSE` runs the passes in between, to the same placement.
 #' @return A data frame with one row per label in input order and columns
-#'   `id`, `x`, `y` (box centers), `anchor` (a `*` suffix marks a slid
-#'   variant), and `score`, the chosen candidate's total under the final
-#'   placement of the other labels: the total it was chosen by for a label
-#'   that ended up admissible, and the total under full leader pricing, which
-#'   the deferred totals do not give, for one that ended up violating. For an
-#'   admissible candidate past `leader` the band multiplier in that total is
-#'   formed from the candidates whose leaders were priced, which orders the
-#'   label's candidates the same way but is not the multiplier pricing every
-#'   leader would give.
+#'   `id`, `x`, `y` (box centers), and `anchor` (a `*` suffix marks a slid
+#'   variant).
 #' @noRd
 place_dag_labels <- function(
   labels,
@@ -436,7 +437,9 @@ place_dag_labels <- function(
   leader = Inf,
   n_rays = 36L,
   budget = NULL,
-  stats = NULL
+  stats = NULL,
+  fallback = TRUE,
+  detect_cycles = TRUE
 ) {
   validate_label_placement_inputs(
     labels,
@@ -469,6 +472,12 @@ place_dag_labels <- function(
       error_class = "ggdag_type_error"
     )
   }
+  if (!rlang::is_bool(fallback) || !rlang::is_bool(detect_cycles)) {
+    abort(
+      "{.arg fallback} and {.arg detect_cycles} must each be `TRUE` or `FALSE`.",
+      error_class = "ggdag_type_error"
+    )
+  }
 
   nodes <- label_node_shapes(nodes)
   ink <- label_ink_points(edges)
@@ -476,11 +485,13 @@ place_dag_labels <- function(
   n <- nrow(labels)
 
   # The work budget, in the pair evaluations `label_work` counts. Once it is
-  # spent the search stops at the next point it can stop at: a label not yet
-  # placed takes its statically best candidate, a sweep ends with the pass
-  # it is in, and repair builds no further panel grid and tries no further
-  # ejection. Candidate generation and the final scores always complete, so
-  # every label still gets its candidates and a row.
+  # spent the search stops at the next point it can stop at: a label whose
+  # candidates are not yet scored is scored at its first anchor alone, a
+  # label not yet placed takes its statically best candidate, a sweep ends
+  # with the pass it is in, repair builds no further panel grid and tries no
+  # further ejection, and no further label is moved off the nodes. Every
+  # label still gets a candidate and a row, and what is done after the
+  # budget is spent costs a few boxes per label.
   budget <- budget %||% label_work_budget(n)
   work_start <- label_work$pairs
   budget_reached <- FALSE
@@ -848,24 +859,29 @@ place_dag_labels <- function(
     invisible()
   }
 
+  # Once the budget is spent, a label whose candidates are still to be
+  # scored is given its first anchor alone, with the slid variant of that
+  # anchor when it has one: the spot the preference order puts first, at
+  # the cost of scoring a box or two rather than every candidate.
   for (i in seq_len(n)) {
-    add_candidates(
-      i,
-      label_candidates(
-        labels$x[i],
-        labels$y[i],
-        radius[i],
-        gap,
-        labels$width[i],
-        labels$height[i],
-        n_angles,
-        n_rings,
-        bounds,
-        reach = reach,
-        leader = leader,
-        n_rays = n_rays
-      )
+    cand <- label_candidates(
+      labels$x[i],
+      labels$y[i],
+      radius[i],
+      gap,
+      labels$width[i],
+      labels$height[i],
+      n_angles,
+      n_rings,
+      bounds,
+      reach = reach,
+      leader = leader,
+      n_rays = n_rays
     )
+    if (spent()) {
+      cand <- lapply(cand, `[`, cand$rank < 1)
+    }
+    add_candidates(i, cand)
   }
 
   # A label with no admissible candidate within reach has only the sparse
@@ -875,6 +891,9 @@ place_dag_labels <- function(
   # space around the anchors, so an infinite `reach` builds none.
   if (is.finite(reach)) {
     for (i in which(best_bands >= 2)) {
+      if (spent()) {
+        break
+      }
       local <- label_local_grid_candidates(
         labels$x[i],
         labels$y[i],
@@ -1083,25 +1102,23 @@ place_dag_labels <- function(
   # comparison in `sweep()`) then picks the candidate full pricing would,
   # having priced only the candidates that could win. When the winner is
   # violating, when the multiplier could matter, or when the totals of the
-  # violating candidates are read (in `eject()` and for the returned score
-  # of a violating label), the label is priced in full first and scored
-  # again. The winner is always priced, so the candidate a label sits on is
+  # violating candidates are read (in `eject()` and in the move off the
+  # nodes), the label is priced in full first and scored again. The winner is always priced, so the candidate a label sits on is
   # too.
   #
   # The second is caching. The refinement asks for the same label in the
   # same surroundings again and again: a sweep pass that moves nothing
-  # repeats the pass before it, the stuck check follows such a pass, and
-  # the final score repeats the last evaluation. The result depends on the
-  # label, on its own candidate set, and on where the placed boxes that meet
-  # its extent sit, and on nothing else: the static tables are indexed by
-  # label and candidate, candidate sets only ever grow by appending, so
-  # their length identifies them, and a box outside the extent touches no
-  # candidate and no leader. Caching per label on those therefore returns
-  # exactly what a recomputation would, and pricing a label discards its
-  # cache. `chosen` also carries the ejection state, so backtracking an
-  # ejection restores the key along with the placement it names. A label
-  # keeps its most recent results only, which bounds the memory the cache
-  # holds and changes nothing it returns.
+  # repeats the pass before it, and the stuck check follows such a pass. The
+  # result depends on the label, on its own candidate set, and on where the
+  # placed boxes that meet its extent sit, and on nothing else: the static
+  # tables are indexed by label and candidate, candidate sets only ever grow
+  # by appending, so their length identifies them, and a box outside the
+  # extent touches no candidate and no leader. Caching per label on those
+  # therefore returns exactly what a recomputation would, and pricing a
+  # label discards its cache. `chosen` also carries the ejection state, so
+  # backtracking an ejection restores the key along with the placement it
+  # names. A label keeps its most recent results only, which bounds the
+  # memory the cache holds and changes nothing it returns.
   evaluate_cache <- lapply(seq_len(n), function(i) {
     new.env(parent = emptyenv())
   })
@@ -1273,7 +1290,7 @@ place_dag_labels <- function(
         break
       }
       first <- Position(function(state) identical(state, chosen), ended)
-      if (!is.na(first)) {
+      if (detect_cycles && !is.na(first)) {
         period <- pass - first
         last <- ended[[first + (label_max_sweeps - first) %% period]]
         for (j in which(last != chosen)) {
@@ -1491,69 +1508,75 @@ place_dag_labels <- function(
   # whose own leader crosses no resolved box. Only labels left violating
   # move, so every resolved label keeps its spot and stays resolved, and a
   # label with no such spot stays where it is.
-  violates <- vapply(seq_len(n), chosen_violates, logical(1))
-  resolved <- !violates
-  resolved_leader <- which(vapply(
-    seq_len(n),
-    function(j) resolved[j] && !is.na(leader_static[[j]]$x0[chosen[j]]),
-    logical(1)
-  ))
-  leader_end <- function(field) {
-    vapply(
-      resolved_leader,
-      function(j) leader_static[[j]][[field]][chosen[j]],
-      numeric(1)
-    )
-  }
-  lx0 <- leader_end("x0")
-  ly0 <- leader_end("y0")
-  lx1 <- leader_end("x1")
-  ly1 <- leader_end("y1")
-  # the candidates of label `i` within the edge margin of a resolved leader
-  on_resolved_leader <- function(i) {
-    if (length(resolved_leader) == 0) {
-      return(integer())
+  # The budget stops this as it stops repair, between labels.
+  if (fallback && !spent()) {
+    violates <- vapply(seq_len(n), chosen_violates, logical(1))
+    resolved <- !violates
+    resolved_leader <- which(vapply(
+      seq_len(n),
+      function(j) resolved[j] && !is.na(leader_static[[j]]$x0[chosen[j]]),
+      logical(1)
+    ))
+    leader_end <- function(field) {
+      vapply(
+        resolved_leader,
+        function(j) leader_static[[j]][[field]][chosen[j]],
+        numeric(1)
+      )
     }
-    cand <- candidates[[i]]
-    grow_w <- labels$width[i] / 2 + label_edge_clearance + label_index_slack
-    grow_h <- labels$height[i] / 2 + label_edge_clearance + label_index_slack
-    pairs <- label_cell_pairs(
-      candidate_lookup(i),
-      pmin(lx0, lx1) - grow_w,
-      pmin(ly0, ly1) - grow_h,
-      pmax(lx0, lx1) + grow_w,
-      pmax(ly0, ly1) + grow_h
-    )
-    k <- pairs$point
-    q <- pairs$box
-    dist <- rect_segment_dist(
-      cand$xmin[k],
-      cand$ymin[k],
-      cand$xmax[k],
-      cand$ymax[k],
-      lx0[q],
-      ly0[q],
-      lx1[q],
-      ly1[q]
-    )
-    k[dist < label_edge_clearance]
-  }
-  for (i in placement_order) {
-    if (!violates[i] || !on_node_static[[i]][chosen[i]]) {
-      next
+    lx0 <- leader_end("x0")
+    ly0 <- leader_end("y0")
+    lx1 <- leader_end("x1")
+    ly1 <- leader_end("y1")
+    # the candidates of label `i` within the edge margin of a resolved leader
+    on_resolved_leader <- function(i) {
+      if (length(resolved_leader) == 0) {
+        return(integer())
+      }
+      cand <- candidates[[i]]
+      grow_w <- labels$width[i] / 2 + label_edge_clearance + label_index_slack
+      grow_h <- labels$height[i] / 2 + label_edge_clearance + label_index_slack
+      pairs <- label_cell_pairs(
+        candidate_lookup(i),
+        pmin(lx0, lx1) - grow_w,
+        pmin(ly0, ly1) - grow_h,
+        pmax(lx0, lx1) + grow_w,
+        pmax(ly0, ly1) + grow_h
+      )
+      k <- pairs$point
+      q <- pairs$box
+      dist <- rect_segment_dist(
+        cand$xmin[k],
+        cand$ymin[k],
+        cand$xmax[k],
+        cand$ymax[k],
+        lx0[q],
+        ly0[q],
+        lx1[q],
+        ly1[q]
+      )
+      k[dist < label_edge_clearance]
     }
-    # the spots are ordered by their totals, exact only under full pricing
-    ensure_priced(i)
-    scored <- evaluate(i)
-    refresh_columns(i)
-    open <- !on_node_static[[i]]
-    open[overlap_k[[i]][resolved[overlap_j[[i]]]]] <- FALSE
-    open[crossing_k[[i]][resolved[crossing_j[[i]]]]] <- FALSE
-    open[on_resolved_leader(i)] <- FALSE
-    spots <- which(open)
-    if (length(spots) > 0) {
-      chosen[i] <- spots[which.min(scored$total[spots])]
-      record_box(i)
+    for (i in placement_order) {
+      if (spent()) {
+        break
+      }
+      if (!violates[i] || !on_node_static[[i]][chosen[i]]) {
+        next
+      }
+      # the spots are ordered by their totals, exact only under full pricing
+      ensure_priced(i)
+      scored <- evaluate(i)
+      refresh_columns(i)
+      open <- !on_node_static[[i]]
+      open[overlap_k[[i]][resolved[overlap_j[[i]]]]] <- FALSE
+      open[crossing_k[[i]][resolved[crossing_j[[i]]]]] <- FALSE
+      open[on_resolved_leader(i)] <- FALSE
+      spots <- which(open)
+      if (length(spots) > 0) {
+        chosen[i] <- spots[which.min(scored$total[spots])]
+        record_box(i)
+      }
     }
   }
 
@@ -1564,20 +1587,6 @@ place_dag_labels <- function(
       numeric(1)
     )
   }
-  # The returned score of a violating label is its total under full pricing,
-  # which the deferred totals do not give (see `evaluate()`). An admissible
-  # label keeps the total it was chosen by.
-  score <- vapply(
-    seq_len(n),
-    function(i) {
-      if (unpriced_counts[i] > 0L && chosen_violates(i)) {
-        ensure_priced(i)
-      }
-      evaluate(i)$total[chosen[i]]
-    },
-    numeric(1)
-  )
-
   if (!is.null(stats)) {
     stats$work <- label_work$pairs - work_start
     stats$budget <- budget
@@ -1592,8 +1601,7 @@ place_dag_labels <- function(
       seq_len(n),
       function(i) candidates[[i]]$anchor[chosen[i]],
       character(1)
-    ),
-    score = score
+    )
   )
 }
 
@@ -1852,7 +1860,8 @@ validate_label_placement_inputs <- function(
     abort(
       c(
         "{.field x} and {.field y} in {.arg nodes} must be finite.",
-        "x" = "Non-finite coordinates in row{?s}
+        "x" = "Non-finite coordinates in
+               {cli::qty(sum(bad_node_coords))}row{?s}
                {.val {which(bad_node_coords)}} of {.arg nodes}."
       ),
       error_class = "ggdag_type_error",
@@ -1865,8 +1874,8 @@ validate_label_placement_inputs <- function(
     abort(
       c(
         "{.field radius} in {.arg nodes} must be positive and finite.",
-        "x" = "Bad radius in row{?s} {.val {which(bad_radii)}} of
-               {.arg nodes}."
+        "x" = "Bad radius in {cli::qty(sum(bad_radii))}row{?s}
+               {.val {which(bad_radii)}} of {.arg nodes}."
       ),
       error_class = "ggdag_type_error",
       call = call
@@ -2946,9 +2955,18 @@ score_label_candidates <- function(
       depth[square] <- pmax(0, label_node_clearance - clearance_all[square])
       soft[square] <- pmax(0, label_soft_margin - clearance_all[square])
     }
-    node_penalty <- sparse_row_sums(i, j, depth, n_cand)
+    # most pairs lie beyond both margins and add an exact zero, which the
+    # sums can leave out
+    deep <- depth > 0
+    node_penalty <- sparse_row_sums(i[deep], j[deep], depth[deep], n_cand)
     soft[j == own_index] <- 0
-    soft_penalty <- sparse_row_sums(i, j, soft, n_cand)
+    near_soft <- soft > 0
+    soft_penalty <- sparse_row_sums(
+      i[near_soft],
+      j[near_soft],
+      soft[near_soft],
+      n_cand
+    )
     if (own_index > 0L && nrow(nodes) > 1) {
       other <- j != own_index
       other_clearance <- sparse_row_min(
@@ -3263,9 +3281,10 @@ leader_crossing_length <- function(
         near_y[ci]
       )
       crossed <- (dist < nodes$radius[nj]) * nodes$radius[nj]
+      hit <- crossed > 0
       extra[idx] <- extra[idx] +
         label_leader_disc_cost *
-          sparse_row_sums(ci, nj, crossed, length(idx))
+          sparse_row_sums(ci[hit], nj[hit], crossed[hit], length(idx))
     }
   }
 
@@ -4316,7 +4335,8 @@ report_unresolved_labels <- function(x) {
 #'   cannot break, so the hint does not offer it.
 #' @param budget Whether placement stopped at its work budget in some panel,
 #'   which the warning then says, since a label it did not finish searching
-#'   for may have had a clear spot.
+#'   for may have had a clear spot; its hint then suggests fewer or shorter
+#'   labels, or the repelled labels, rather than a larger device.
 #' @return `TRUE` if a warning was signalled, `FALSE` otherwise, invisibly.
 #' @noRd
 warn_unresolved_labels <- function(
@@ -4357,7 +4377,11 @@ warn_unresolved_labels <- function(
   } else {
     "Draw the plot on a larger device, or shorten the labels or wrap them with {.arg wrap}, to make room for {cli::qty(n_unresolved)}{?it/them}."
   }
+  # A plot that ran out of work rather than room is not helped by a larger
+  # device so much as by fewer labels to place, or by the repelled labels,
+  # which have no work budget.
   stopped <- if (budget) {
+    hint <- "Label fewer nodes or shorten the labels, or place them with {.fn geom_dag_label_repel}, which has no work budget."
     c(
       "!" = "Placement stopped at its work budget before it had searched every label's spots."
     )
@@ -4524,7 +4548,7 @@ makeContent.dag_labels_auto <- function(x) {
     name = routed_position_keys(x$nodes$x, x$nodes$y),
     x = mm_x(x$nodes$x),
     y = mm_y(x$nodes$y),
-    radius = node_radius_mm(x$nodes$node_size),
+    radius = pmax(node_radius_mm(x$nodes$node_size), label_min_node_radius),
     outline = as.numeric(x$nodes$node_outline %||% rep(NA_real_, n_nodes)),
     square = as.logical(x$nodes$node_square %||% rep(FALSE, n_nodes)),
     gap = as.numeric(x$nodes$node_gap %||% rep(NA_real_, n_nodes)),
@@ -4560,7 +4584,7 @@ makeContent.dag_labels_auto <- function(x) {
   # The engine works inside the panel inset by half a node radius, so a box
   # that slides back from the border stops short of it; a panel too small
   # for that inset keeps at least half of its extent.
-  node_radius <- node_radius_mm(par$node_size)
+  node_radius <- max(node_radius_mm(par$node_size), label_min_node_radius)
   inset <- min(
     label_inset_radii * node_radius,
     0.25 * min(panel_width, panel_height)
@@ -5273,6 +5297,13 @@ label_inset_radii <- 0.5
 label_reach_radii <- 1.5
 label_ink_spacing <- 0.5
 
+# The radius in mm a node is modelled with when it is drawn smaller, as a
+# point layer at `size = 0` draws it: the engine places every label around a
+# disc, and a node too small to see is still the point its label belongs to.
+# The panel inset and the reach are measured in node radii, so they are
+# floored at the same radius.
+label_min_node_radius <- 1
+
 #' The drawn edges as the ink the reader sees
 #'
 #' Turns the traced edge polylines into the obstacle points the engine is
@@ -5449,14 +5480,29 @@ densify_polyline <- function(px, py, spacing) {
 #' and nearest its node wins, with a leader if it is past
 #' `min.segment.length`. Such a label is still reported as unresolved. When
 #' no admissible box exists at all, the label is drawn at the least-bad
-#' position. Either way its text is recorded in the `unresolved` field of
-#' the drawn `dag_labels_auto` grob tree (`character(0)` when every box is
-#' clear), so a plot too crowded for its labels can be detected after
-#' drawing. Such a plot also warns, naming the labels, once each time it is
+#' position, and one that would cover a node or spill the panel there is
+#' moved to its best spot that does neither, over an edge or another
+#' unplaced label if need be, as long as that spot leaves every placed
+#' label as it is: on no placed box, near no placed label's leader, and
+#' with its own leader crossing no placed box. It stays where it is when it
+#' has no such spot. Either way its text is recorded in the `unresolved`
+#' field of the drawn `dag_labels_auto` grob tree (`character(0)` when
+#' every box is clear), so a plot too crowded for its labels can be detected
+#' after drawing. Such a plot also warns, naming the labels, once each time it is
 #' printed: redrawing the grobs of a plot that has already warned, as a
 #' resized device window does, stays quiet. `max.overlaps`
 #' leaves them out of the picture instead of drawing them on the ink, and
 #' `wrap` gives a long label a smaller box to find room for.
+#'
+#' The search has a work budget, counted in the geometric comparisons it
+#' makes, so it costs the same and places the same way on every run. The
+#' budget grows with the number of labels and is set well above what a plot
+#' of a few dozen nodes needs, so it changes no such plot. On a larger and
+#' crowded plot the search stops once the budget is spent: a label not yet
+#' searched is given its first anchor, a label not yet placed takes the spot
+#' it would take alone, and no further spot is tried. A plot that stops this
+#' way and leaves labels unresolved says so in its warning, which then
+#' suggests fewer or shorter labels, or [geom_dag_label_repel()].
 #'
 #' @inheritParams geom_dag_arrow
 #' @param node_size The size of the plot's nodes, as given to
@@ -5482,7 +5528,9 @@ densify_polyline <- function(px, py, spacing) {
 #'   nearer its node when it has to, for instance when it is slid back inside
 #'   the panel, but every position placement admits keeps at least 0.5 mm
 #'   from every node. A label with no such position is drawn at its
-#'   least-bad spot, which can cover a node, and is named in the warning.
+#'   least-bad spot, which covers a node only when every spot clear of the
+#'   nodes and inside the panel would disturb a placed label, and is named
+#'   in the warning.
 #' @param label.padding Padding around the label text, as a [grid::unit()].
 #' @param label.r Radius of the label box corners, as a [grid::unit()].
 #' @param label.size Width of the label box border in millimetres. The border

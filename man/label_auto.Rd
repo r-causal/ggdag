@@ -100,7 +100,9 @@ placement prefers, as a single number of at least 0. A box can sit
 nearer its node when it has to, for instance when it is slid back inside
 the panel, but every position placement admits keeps at least 0.5 mm
 from every node. A label with no such position is drawn at its
-least-bad spot, which can cover a node, and is named in the warning.}
+least-bad spot, which covers a node only when every spot clear of the
+nodes and inside the panel would disturb a placed label, and is named
+in the warning.}
 
 \item{label.padding}{Padding around the label text, as a \code{\link[grid:unit]{grid::unit()}}.}
 
@@ -227,14 +229,29 @@ clear spot beyond it, and among such boxes the one covering the least ink
 and nearest its node wins, with a leader if it is past
 \code{min.segment.length}. Such a label is still reported as unresolved. When
 no admissible box exists at all, the label is drawn at the least-bad
-position. Either way its text is recorded in the \code{unresolved} field of
-the drawn \code{dag_labels_auto} grob tree (\code{character(0)} when every box is
-clear), so a plot too crowded for its labels can be detected after
-drawing. Such a plot also warns, naming the labels, once each time it is
+position, and one that would cover a node or spill the panel there is
+moved to its best spot that does neither, over an edge or another
+unplaced label if need be, as long as that spot leaves every placed
+label as it is: on no placed box, near no placed label's leader, and
+with its own leader crossing no placed box. It stays where it is when it
+has no such spot. Either way its text is recorded in the \code{unresolved}
+field of the drawn \code{dag_labels_auto} grob tree (\code{character(0)} when
+every box is clear), so a plot too crowded for its labels can be detected
+after drawing. Such a plot also warns, naming the labels, once each time it is
 printed: redrawing the grobs of a plot that has already warned, as a
 resized device window does, stays quiet. \code{max.overlaps}
 leaves them out of the picture instead of drawing them on the ink, and
 \code{wrap} gives a long label a smaller box to find room for.
+
+The search has a work budget, counted in the geometric comparisons it
+makes, so it costs the same and places the same way on every run. The
+budget grows with the number of labels and is set well above what a plot
+of a few dozen nodes needs, so it changes no such plot. On a larger and
+crowded plot the search stops once the budget is spent: a label not yet
+searched is given its first anchor, a label not yet placed takes the spot
+it would take alone, and no further spot is tried. A plot that stops this
+way and leaves labels unresolved says so in its warning, which then
+suggests fewer or shorter labels, or \code{\link[=geom_dag_label_repel]{geom_dag_label_repel()}}.
 }
 
 \examples{
