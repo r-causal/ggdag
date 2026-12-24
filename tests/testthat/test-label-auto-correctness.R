@@ -13,9 +13,14 @@
 
 no_edges <- data.frame(edge_id = character(), x = numeric(), y = numeric())
 
-# Every call of `place_dag_labels()` one `print()` of `plot` makes, with its
-# result, and the unresolved-label warnings that draw signals. The tracer runs
-# inside the engine's frame, so it reaches the store through an option.
+# Every call of `place_dag_labels()` one draw of `plot` makes, with its result
+# and the labels the `dag_labels_auto` tree that made the call names as
+# unresolved, and the unresolved-label warnings that draw signals. The tracer
+# runs inside the engine's frame, so it reaches the store through an option.
+#
+# The plot is drawn by forcing its gtable, which runs every `makeContent()`
+# method once, as a print does, and leaves the forced trees to read. Each tree
+# calls the engine once, in the order the trees are found in.
 traced_label_draw <- function(plot, size) {
   store <- new.env(parent = emptyenv())
   store$calls <- list()
@@ -46,15 +51,37 @@ traced_label_draw <- function(plot, size) {
   })
 
   warnings <- list()
-  withCallingHandlers(
-    print(plot),
+  gtable <- ggplot2::ggplot_gtable(ggplot2::ggplot_build(plot))
+  grid::grid.newpage()
+  forced <- withCallingHandlers(
+    grid::forceGrob(gtable),
     ggdag_label_unresolved_warning = function(cnd) {
       # jarl-ignore undesirable_operator: the handler records into the local state
       warnings[[length(warnings) + 1]] <<- cnd
       rlang::cnd_muffle(cnd)
     }
   )
-  list(calls = store$calls, warnings = warnings)
+  trees <- grid::getGrob(forced, "dag_labels_auto", grep = TRUE, global = TRUE)
+  if (inherits(trees, "grob")) {
+    trees <- list(trees)
+  }
+  stopifnot(length(trees) == length(store$calls))
+  calls <- Map(
+    function(call, tree) {
+      call$text <- as.character(tree$labels$label)
+      call$unresolved <- as.character(tree$unresolved)
+      call
+    },
+    store$calls,
+    trees
+  )
+  list(calls = calls, warnings = warnings)
+}
+
+# The labels of one engine call that `flagged` marks, which the tree that made
+# the call does not name as unresolved.
+unreported_labels <- function(call, flagged) {
+  setdiff(call$text[flagged], call$unresolved)
 }
 
 # Distance from each point to the segment from (x0, y0) to (x1, y1).
@@ -96,8 +123,9 @@ segment_enters_rect <- function(x0, y0, x1, y1, xmin, ymin, xmax, ymax) {
 # The leader each placed label of one engine call is drawn with, as the grob
 # draws it: from the edge of the nearest disc to the nearest point of the box,
 # when that point lies more than the leader threshold beyond the disc. One row
-# per label with a leader, counting the other nodes' discs and the other
-# labels' boxes the leader runs through.
+# per label with a leader, by its row in the call, counting the other nodes
+# and the other labels' boxes the leader runs through. A node the grob marks
+# square is the square it is drawn as, of half side its outline.
 leader_crossings <- function(call) {
   labels <- call$labels
   nodes <- call$nodes
@@ -120,9 +148,23 @@ leader_crossings <- function(call) {
     start_y <- labels$y[[i]] + radius * (near_y - labels$y[[i]]) / length
 
     others <- setdiff(seq_len(nrow(nodes)), own)
+    square <- nodes$square %||% logical(nrow(nodes))
     discs <- sum(vapply(
       others,
       function(j) {
+        if (square[[j]] %in% TRUE) {
+          half <- square_half_side(nodes, j)
+          return(segment_enters_rect(
+            start_x,
+            start_y,
+            near_x,
+            near_y,
+            nodes$x[[j]] - half,
+            nodes$y[[j]] - half,
+            nodes$x[[j]] + half,
+            nodes$y[[j]] + half
+          ))
+        }
         point_segment_distance(
           nodes$x[[j]],
           nodes$y[[j]],
@@ -151,33 +193,39 @@ leader_crossings <- function(call) {
       },
       logical(1)
     ))
-    data.frame(label = labels$id[[i]], discs = discs, boxes = boxes)
+    data.frame(label = i, discs = discs, boxes = boxes)
   })
   out <- do.call(rbind, rows)
   if (is.null(out)) {
-    out <- data.frame(label = character(), discs = integer(), boxes = integer())
+    out <- data.frame(label = integer(), discs = integer(), boxes = integer())
   }
   out
 }
 
-# The overlap of each placed box with each square node of one engine call,
-# measured against the square the node is drawn as: a half side of the
-# node's outline.
+# The half side of the square node `j` is drawn as: its outline, or its radius
+# where the outline is unknown.
+square_half_side <- function(nodes, j) {
+  outline <- nodes$outline[[j]] %||% NA_real_
+  if (is.finite(outline)) outline else nodes$radius[[j]]
+}
+
+# The rows of the placed boxes of one engine call that overlap a square node,
+# measured against the square the node is drawn as.
 square_overlaps <- function(call) {
   labels <- call$labels
   nodes <- call$nodes
   placed <- call$placed
   square <- which(nodes$square %in% TRUE)
-  hits <- 0L
+  hits <- integer()
   for (i in seq_len(nrow(labels))) {
     for (j in square) {
-      half <- nodes$outline[[j]]
+      half <- square_half_side(nodes, j)
       ox <- min(placed$x[[i]] + labels$width[[i]] / 2, nodes$x[[j]] + half) -
         max(placed$x[[i]] - labels$width[[i]] / 2, nodes$x[[j]] - half)
       oy <- min(placed$y[[i]] + labels$height[[i]] / 2, nodes$y[[j]] + half) -
         max(placed$y[[i]] - labels$height[[i]] / 2, nodes$y[[j]] - half)
       if (ox > 0 && oy > 0) {
-        hits <- hits + 1L
+        hits <- union(hits, i)
       }
     }
   }
@@ -275,6 +323,218 @@ test_that("a leader under another label's box counts against its label", {
   )
 })
 
+# The boxes `place_dag_labels()` returned for `labels`, and the leaders the
+# grob would draw to them, with the nodes and boxes each leader runs through
+# and the overlap count of each label against the drawing.
+engine_placement <- function(labels, nodes, bounds, reach = 9, leader = 5) {
+  placed <- place_dag_labels(
+    labels,
+    nodes,
+    no_edges,
+    bounds,
+    reach = reach,
+    leader = leader
+  )
+  boxes <- data.frame(
+    xmin = placed$x - labels$width / 2,
+    ymin = placed$y - labels$height / 2,
+    xmax = placed$x + labels$width / 2,
+    ymax = placed$y + labels$height / 2
+  )
+  radius <- nearest_node_radius(labels$x, labels$y, nodes)
+  leaders <- label_leader_segments(boxes, labels$x, labels$y, radius, leader)
+  leaders$node <- nearest_node_index(labels$x, labels$y, nodes)
+  list(
+    placed = placed,
+    boxes = boxes,
+    leaders = leaders,
+    through_nodes = leader_node_crossings(
+      leaders$x0,
+      leaders$y0,
+      leaders$x1,
+      leaders$y1,
+      nodes,
+      leaders$node
+    ),
+    under_boxes = leader_box_crossings(leaders, boxes),
+    counts = label_box_overlap_counts(boxes, nodes, no_edges, bounds, leaders)
+  )
+}
+
+test_that("a candidate whose leader runs through another node is ranked past every other band", {
+  # the label's own node at the origin and another node on the positive x
+  # axis; two boxes the same distance out on either side, so the one to the
+  # east has its leader through the other node and the one to the west does
+  # not, and nothing else separates them
+  nodes <- data.frame(x = c(0, 20), y = c(0, 0), radius = c(3, 3))
+  cand <- list(
+    anchor = c("e", "w"),
+    rank = c(0, 0),
+    x = c(40, -40),
+    y = c(0, 0),
+    xmin = c(36, -44),
+    ymin = c(-2, -2),
+    xmax = c(44, -36),
+    ymax = c(2, 2)
+  )
+  scored <- score_label_candidates(
+    cand,
+    nodes,
+    label_ink_points(no_edges),
+    c(-60, -30, 60, 30),
+    eval(formals(place_dag_labels)$weights),
+    own = list(x = 0, y = 0, radius = 3),
+    reach = 9,
+    leader = 5
+  )
+
+  expect_false(any(scored$violating))
+  expect_identical(scored$band[[1]] - scored$band[[2]], label_crossing_band)
+  expect_gt(label_crossing_band, max(scored$band[[2]], 6))
+})
+
+test_that("a leader is measured against a square node as the square", {
+  # a leader that cuts the corner of the square drawn at (20, 0) while
+  # passing more than the radius from its center
+  nodes <- data.frame(
+    x = c(0, 20),
+    y = c(0, 0),
+    radius = c(3, 3),
+    outline = c(NA, 3),
+    square = c(FALSE, TRUE)
+  )
+  expect_identical(leader_node_crossings(17.5, 8, 25.5, 0, nodes, 1L), 1L)
+  nodes$square <- FALSE
+  expect_identical(leader_node_crossings(17.5, 8, 25.5, 0, nodes, 1L), 0L)
+
+  # a leader that misses the square and the disc counts nothing either way
+  nodes$square <- c(FALSE, TRUE)
+  expect_identical(leader_node_crossings(17.5, 10, 27.5, 0, nodes, 1L), 0L)
+  # the node a leader starts from never counts
+  expect_identical(leader_node_crossings(17.5, 8, 25.5, 0, nodes, 2L), 0L)
+})
+
+test_that("a label whose only spots lie behind another node is reported", {
+  # a strip 12 mm tall with a second node just east of the label's own: every
+  # spot the 20 x 5 box fits in is past that node, so its leader runs
+  # through it whether the node is a disc or a square
+  labels <- data.frame(id = "a", x = 10, y = 50, width = 20, height = 5)
+  nodes <- data.frame(x = c(10, 22), y = c(50, 50), radius = 3)
+  bounds <- c(0, 44, 120, 56)
+
+  for (square in c(FALSE, TRUE)) {
+    nodes$square <- c(FALSE, square)
+    nodes$outline <- 3
+    drawn <- engine_placement(labels, nodes, bounds)
+    expect_identical(
+      label_box_overlap_counts(drawn$boxes, nodes, no_edges, bounds),
+      0L
+    )
+    expect_identical(drawn$through_nodes, 1L)
+    expect_identical(drawn$counts, 1L)
+  }
+
+  # with room above the pair the label takes a spot whose leader crosses
+  # nothing
+  drawn <- engine_placement(labels, nodes, c(0, 0, 120, 100))
+  expect_identical(drawn$counts, 0L)
+})
+
+test_that("a label keeps off a spot whose leader would run under a placed box", {
+  # Label `a` has a free spot beside its own node, south-west of it, and a
+  # cheaper-looking one to the south-east whose leader would run under the
+  # box `c` is placed in. A leader under a box is the last resort, so `a`
+  # stays beside its node.
+  labels <- data.frame(
+    id = c("a", "b", "c", "d"),
+    x = c(14, 14, 23, 4),
+    y = c(23, 15, 23, 23),
+    width = c(8, 20, 20, 8),
+    height = 4
+  )
+  nodes <- data.frame(x = labels$x, y = labels$y, radius = 3)
+  drawn <- engine_placement(labels, nodes, c(0, 0, 40, 30))
+
+  expect_identical(drawn$under_boxes, integer(4))
+  expect_identical(drawn$through_nodes, integer(4))
+  expect_identical(drawn$counts, integer(4))
+})
+
+test_that("a label left with a crossing leader takes its spot back from the one label blocking it", {
+  # Label `c` is placed first, on the spot north-east of node `a` that `a`
+  # needs to sit beside its own node. Every other spot of `a` either runs
+  # its leader under a placed box or through a node, and `c` has a spot of
+  # its own to move to, so the repair stage ejects `c` and hands the spot
+  # to `a`.
+  labels <- data.frame(
+    id = c("a", "b", "c"),
+    x = c(10, 6, 21),
+    y = c(5, 15, 6),
+    width = 12,
+    height = 4
+  )
+  nodes <- data.frame(x = labels$x, y = labels$y, radius = 3)
+  drawn <- engine_placement(labels, nodes, c(0, 0, 40, 20))
+
+  expect_identical(drawn$placed$anchor[[1]], "ne")
+  expect_true(is.na(drawn$leaders$x0[[1]]))
+  expect_identical(drawn$counts, integer(3))
+})
+
+test_that("the ten-node scene at 4 x 3 hands Medication the spot Outcome held", {
+  skip_on_cran()
+  skip_unless_reference_label_font()
+  skip_if_not_installed("ggarrow")
+
+  # Outcome takes the spot Medication needs before Medication is placed, and
+  # Medication's other spots all run their leaders through a node or under a
+  # box; the repair stage moves Outcome to a spot of its own and gives the
+  # spot to Medication. Without that, Medication settles where Treatment
+  # would sit and leaves Treatment on the drawing. Blood pressure's leader
+  # runs through a disc whatever the repair does.
+  capture <- withCallingHandlers(
+    perf_dag_capture(perf_ten_node_dag(), "spline", c(4, 3)),
+    ggdag_label_unresolved_warning = function(cnd) rlang::cnd_muffle(cnd)
+  )
+  inputs <- capture$inputs
+  boxes <- capture$placement$boxes
+  boxes <- data.frame(
+    label = boxes$label,
+    xmin = boxes$x - boxes$width / 2,
+    ymin = boxes$y - boxes$height / 2,
+    xmax = boxes$x + boxes$width / 2,
+    ymax = boxes$y + boxes$height / 2
+  )
+  radius <- nearest_node_radius(
+    inputs$labels$x,
+    inputs$labels$y,
+    inputs$nodes
+  )
+  leaders <- label_leader_segments(
+    boxes,
+    inputs$labels$x,
+    inputs$labels$y,
+    radius,
+    inputs$leader
+  )
+  leaders$node <- nearest_node_index(
+    inputs$labels$x,
+    inputs$labels$y,
+    inputs$nodes
+  )
+  counts <- label_box_overlap_counts(
+    boxes,
+    inputs$nodes,
+    inputs$edges,
+    inputs$bounds,
+    leaders
+  )
+  names(counts) <- boxes$label
+
+  expect_identical(unname(counts[c("Medication", "Outcome")]), c(0L, 0L))
+  expect_identical(capture$placement$unresolved, "Blood pressure")
+})
+
 test_that("no draw leaves a leader through a disc or under a label silently", {
   skip_on_cran()
   skip_unless_reference_label_font()
@@ -297,8 +557,21 @@ test_that("no draw leaves a leader through a disc or under a label silently", {
   for (name in names(scenes)) {
     drawn <- traced_label_draw(scenes[[name]]$plot, scenes[[name]]$size)
     expect_gt(length(drawn$calls), 0)
-    crossings <- do.call(rbind, lapply(drawn$calls, leader_crossings))
-    crossed <- sum(crossings$discs) + sum(crossings$boxes)
+    crossed <- 0
+    unreported <- character()
+    for (call in drawn$calls) {
+      crossings <- leader_crossings(call)
+      flagged <- crossings$label[crossings$discs + crossings$boxes > 0]
+      crossed <- crossed + length(flagged)
+      unreported <- c(unreported, unreported_labels(call, flagged))
+    }
+    # every label drawn with a crossing leader is named as unresolved, and
+    # the draw that leaves one warns
+    expect_identical(
+      unreported,
+      character(),
+      label = paste(name, "labels with a crossing leader left unreported")
+    )
     expect_true(
       crossed == 0 || length(drawn$warnings) > 0,
       label = paste(
@@ -397,7 +670,18 @@ test_that("no draw leaves a box over a square node silently", {
       numeric(1)
     ))
     expect_gt(squares, 0)
-    overlaps <- sum(vapply(drawn$calls, square_overlaps, integer(1)))
+    overlaps <- 0
+    unreported <- character()
+    for (call in drawn$calls) {
+      flagged <- square_overlaps(call)
+      overlaps <- overlaps + length(flagged)
+      unreported <- c(unreported, unreported_labels(call, flagged))
+    }
+    expect_identical(
+      unreported,
+      character(),
+      label = paste(name, "labels over a square node left unreported")
+    )
     expect_true(
       overlaps == 0 || length(drawn$warnings) > 0,
       label = paste(
@@ -420,7 +704,16 @@ test_that("the automatic label geoms check max.overlaps when they are built", {
     geom_dag_label_auto2,
     geom_dag_text_auto
   )) {
-    for (bad in list(NA, NA_real_, -1, "a", c(0, 1, 2), NULL, TRUE)) {
+    for (bad in list(
+      NA,
+      NA_real_,
+      -1,
+      "a",
+      c(0, 1, 2),
+      NULL,
+      TRUE,
+      grid::unit(3, "mm")
+    )) {
       expect_error(
         geom(max.overlaps = bad),
         class = "ggdag_type_error",
@@ -439,7 +732,16 @@ test_that("the automatic label geoms check gap when they are built", {
     geom_dag_label_auto2,
     geom_dag_text_auto
   )) {
-    for (bad in list(NA, NA_real_, -1, "a", c(1, 2), NULL, Inf)) {
+    for (bad in list(
+      NA,
+      NA_real_,
+      -1,
+      "a",
+      c(1, 2),
+      NULL,
+      Inf,
+      grid::unit(2, "mm")
+    )) {
       expect_error(
         geom(gap = bad),
         class = "ggdag_type_error",
@@ -448,6 +750,32 @@ test_that("the automatic label geoms check gap when they are built", {
     }
     for (good in list(0, 2, 3L)) {
       expect_no_error(geom(gap = good))
+    }
+  }
+})
+
+test_that("the automatic label geoms name the function called in their errors", {
+  for (name in c(
+    "geom_dag_label_auto",
+    "geom_dag_label_auto2",
+    "geom_dag_text_auto"
+  )) {
+    for (args in list(
+      list(gap = -1),
+      list(max.overlaps = -1),
+      list(min.segment.length = -1),
+      list(wrap = -1)
+    )) {
+      cnd <- rlang::catch_cnd(
+        eval(rlang::call2(name, !!!args)),
+        classes = "error"
+      )
+      expect_s3_class(cnd, "ggdag_type_error")
+      expect_identical(
+        cnd$call[[1]],
+        as.name(name),
+        label = paste(name, names(args))
+      )
     }
   }
 })
@@ -542,7 +870,8 @@ test_that("labels that are only white space are drawn like empty ones", {
   dag <- dagify(
     y ~ x + m,
     m ~ x,
-    labels = c(x = "Exposure", m = " ", y = "\n")
+    z ~ x,
+    labels = c(x = "Exposure", m = " ", y = "\n", z = "\u00a0\t")
   )
   plot <- ggplot2::ggplot(dag, aes_dag()) +
     geom_dag_edges() +
