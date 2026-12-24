@@ -119,7 +119,7 @@ count_label_work <- function(pairs) {
 # (the pinned fixture scenes, the canonical DAGs, and the labelled quick
 # plots, at 7 x 5 and 4 x 3 inches), so it never binds on them, nor more
 # than the cap, which bounds the very largest graphs.
-label_work_fixture <- 2.4e7
+label_work_fixture <- 2.5e7
 label_work_rate <- 2e4
 label_work_power <- 1.43
 label_work_cap <- 3.5e8
@@ -184,7 +184,7 @@ label_candidate_cell <- 5
 # measuring any of them; only the rows its margin band straddles are
 # measured. Like the cell size, the row height sets how much is measured,
 # never what is counted.
-label_ink_row <- 1
+label_ink_row <- 2
 
 # How far in mm a spatial query is grown beyond the reach its exact test
 # needs. The cells a query touches are found with floating-point arithmetic
