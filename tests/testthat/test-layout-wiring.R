@@ -57,7 +57,7 @@ layout_node_coords <- function(.tdy_dag) {
 # collider                0       0
 # iv                      0       0
 # front_door              0       0
-# m_bias                  1       1
+# m_bias                  1       0   (strict improvement)
 # smoking                 0       0
 # epidemiology            1       1
 # selection_bias          1       1
@@ -65,13 +65,13 @@ layout_node_coords <- function(.tdy_dag) {
 # napkin                  0       0
 # butterfly               0       0
 # complex_chain           0       0
-# wide_dag                3       3
+# wide_dag                3       1   (strict improvement)
 # deep_confound           3       0   (strict improvement)
 # large_epi              14      12   (strict improvement)
 # treatment               4       3   (strict improvement)
 # double_iv               0       0
 # cascade                 3       3
-# triple_confound         4       4
+# triple_confound         4       2   (strict improvement)
 # regression_disc         0       0
 # multi_mediator          6       5   (strict improvement)
 # The specs themselves come from helper-canonical-dags.R, so the budgets here
@@ -82,7 +82,7 @@ canonical_wiring_budgets <- c(
   collider = 0L,
   iv = 0L,
   front_door = 0L,
-  m_bias = 1L,
+  m_bias = 0L,
   smoking = 0L,
   epidemiology = 1L,
   selection_bias = 1L,
@@ -93,13 +93,13 @@ canonical_wiring_budgets <- c(
   napkin = 0L,
   butterfly = 0L,
   complex_chain = 0L,
-  wide_dag = 3L,
+  wide_dag = 1L,
   deep_confound = 0L,
   large_epi = 12L,
   treatment = 3L,
   double_iv = 0L,
   cascade = 3L,
-  triple_confound = 4L,
+  triple_confound = 2L,
   regression_disc = 0L,
   multi_mediator = 5L
 )
