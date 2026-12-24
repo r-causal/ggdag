@@ -893,3 +893,55 @@ test_that("closing the bands reruns the correction only where it can help and is
   expect_identical(reruns$unweighed, 0L)
   expect_identical(reruns$needless, 0L)
 })
+
+test_that("closing the bands counts each placement it weighs once", {
+  # Nodes five times the default size raise the narrowed widths to the node
+  # gap, so the widths coincide and narrowing can leave the held bands as
+  # they were
+  mixed_edges <- function(seed, n = 10) {
+    withr::with_seed(seed, {
+      nodes <- paste0("v", seq_len(n))
+      pairs <- t(utils::combn(nodes, 2))
+      u <- stats::runif(nrow(pairs))
+      kept <- u < 0.4
+      data.frame(
+        name = c(pairs[kept, 1], nodes),
+        to = c(pairs[kept, 2], rep(NA, n)),
+        direction = c(ifelse(u[kept] < 0.15, "->", "<->"), rep(NA, n))
+      )
+    })
+  }
+  real_close <- close_separating_bands
+  real_count <- count_node_edge_overlaps
+  counted <- new.env(parent = emptyenv())
+  counted$inside <- FALSE
+  counted$placements <- list()
+  counted$repeats <- 0L
+  local_mocked_bindings(
+    close_separating_bands = function(...) {
+      counted$inside <- TRUE
+      counted$placements <- list()
+      on.exit(counted$inside <- FALSE)
+      real_close(...)
+    },
+    count_node_edge_overlaps = function(coords, ...) {
+      if (counted$inside) {
+        for (seen in counted$placements) {
+          if (identical(seen, coords)) {
+            counted$repeats <- counted$repeats + 1L
+            break
+          }
+        }
+        counted$placements[[length(counted$placements) + 1L]] <- coords
+      }
+      real_count(coords, ...)
+    }
+  )
+
+  for (seed in 1:15) {
+    compute_time_ordered_layout(mixed_edges(seed), node_scale = 5)
+  }
+
+  expect_gt(length(counted$placements), 0L)
+  expect_identical(counted$repeats, 0L)
+})

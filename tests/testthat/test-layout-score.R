@@ -449,6 +449,92 @@ test_that("count_edge_crossings: rows with to = NA are ignored", {
   expect_identical(count_edge_crossings(coords, all_na), 0L)
 })
 
+test_that("count_node_edge_overlaps: counts what measuring one edge at a time counts", {
+  # The measure edge by edge: the segment distance for a straight edge, and
+  # the nearest of the points sample_curved_edge() traces for a curved one
+  one_at_a_time <- function(coords, edges_df, node_radius, curvature) {
+    keep <- !is.na(edges_df$to)
+    edges_df <- edges_df[keep, , drop = FALSE]
+    curvature <- curvature[keep]
+    from <- match(edges_df$name, coords$name)
+    to <- match(edges_df$to, coords$name)
+    overlaps <- 0L
+    for (i in seq_len(nrow(edges_df))) {
+      other <- coords$name != edges_df$name[i] & coords$name != edges_df$to[i]
+      px <- coords$x[other]
+      py <- coords$y[other]
+      ends <- c(
+        coords$x[from[i]],
+        coords$y[from[i]],
+        coords$x[to[i]],
+        coords$y[to[i]]
+      )
+      clearance <- if (curvature[i] == 0) {
+        dist_to_edge(px, py, ends[1], ends[2], ends[3], ends[4])
+      } else {
+        pts <- sample_curved_edge(
+          ends[1],
+          ends[2],
+          ends[3],
+          ends[4],
+          curvature[i]
+        )
+        vapply(
+          seq_along(px),
+          function(k) min(sqrt((px[k] - pts$x)^2 + (py[k] - pts$y)^2)),
+          numeric(1)
+        )
+      }
+      overlaps <- overlaps + sum(clearance < node_radius)
+    }
+    overlaps
+  }
+
+  withr::local_seed(11)
+  for (case in 1:200) {
+    n <- sample(2:20, 1)
+    nodes <- paste0("v", seq_len(n))
+    # Nodes on a coarse grid, so that some sit on an edge or exactly at the
+    # clearance from it
+    coords <- data.frame(
+      name = nodes,
+      x = sample(0:4, n, replace = TRUE) * 180,
+      y = sample(-6:6, n, replace = TRUE) * 30
+    )
+    m <- sample(1:30, 1)
+    edges <- data.frame(
+      name = sample(nodes, m, replace = TRUE),
+      to = sample(c(nodes, NA), m, replace = TRUE)
+    )
+    curvature <- sample(c(0, 0, 0.3, -0.5, 0.8), m, replace = TRUE)
+    node_radius <- sample(c(26, 30, 60), 1)
+
+    expect_identical(
+      count_node_edge_overlaps(coords, edges, node_radius, curvature),
+      one_at_a_time(coords, edges, node_radius, curvature)
+    )
+  }
+
+  # More (edge, node) pairs than one block of the count holds
+  nodes <- paste0("v", 1:1100)
+  coords <- data.frame(
+    name = nodes,
+    x = sample(0:4, 1100, replace = TRUE) * 180,
+    y = sample(-300:300, 1100, replace = TRUE) * 30
+  )
+  edges <- data.frame(
+    name = sample(nodes, 1000, replace = TRUE),
+    to = sample(nodes, 1000, replace = TRUE)
+  )
+  curvature <- rep(0, 1000)
+  curvature[sample(1000, 20)] <- 0.3
+  expect_gt(nrow(edges) * nrow(coords), 2^20)
+  expect_identical(
+    count_node_edge_overlaps(coords, edges, 26, curvature),
+    one_at_a_time(coords, edges, 26, curvature)
+  )
+})
+
 test_that("count_node_edge_overlaps: rows with to = NA are ignored", {
   coords <- data.frame(name = c("a", "b", "c"), x = c(0, 1, 2), y = c(0, 0, 0))
 

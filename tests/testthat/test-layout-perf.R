@@ -467,17 +467,43 @@ test_that("crossing counts past the integer range are kept exactly", {
     ),
     choose(330, 2)^2
   )
+})
 
-  # Ordering the layers sums the crossings of a whole layer's order as well
+test_that("ordering a layer whose crossings near the integer limit counts them exactly", {
+  # Two layers of 305 joined completely but for 20 edges cross 2,147,482,467
+  # times in the order given, 1,180 short of the largest integer, with every
+  # barycenter already in order. The refinement starts from that count, and
+  # trying a swap of a1 and a2 adds 4,060 to it
+  left <- paste0("a", 1:305)
+  right <- paste0("b", 1:305)
+  edges <- expand.grid(name = left, to = right, stringsAsFactors = FALSE)
+  gone <- rbind(
+    cbind(left[1], right[291:305]),
+    cbind(left[2:5], right[305]),
+    cbind(left[153], right[153])
+  )
+  edges <- edges[
+    !paste(edges$name, edges$to) %in% paste(gone[, 1], gone[, 2]),
+  ]
+  layer_assign <- stats::setNames(rep(0:1, each = 305), c(left, right))
+  expect_identical(
+    count_crossings_bilayer(left, right, edges),
+    2147482467L
+  )
+
   expect_no_warning(
-    ordered <- order_layers(
-      list(left, right),
-      edges,
-      stats::setNames(rep(0:1, each = 330), c(left, right))
-    )
+    ordered <- order_layers(list(left, right), edges, layer_assign)
   )
   expect_setequal(ordered$layer_nodes[[1]], left)
   expect_setequal(ordered$layer_nodes[[2]], right)
+  expect_lte(
+    count_crossings_bilayer(
+      ordered$layer_nodes[[1]],
+      ordered$layer_nodes[[2]],
+      edges
+    ),
+    2147482467L
+  )
 })
 
 # Size guard -------------------------------------------------------------------
@@ -560,7 +586,7 @@ test_that("the size guard message names the option for calls without layout argu
   edges <- random_layout_edges(300, 0.03, seed = 1)
   expect_message(
     compute_time_ordered_layout(edges),
-    "ggdag_options_set(layout = time_ordered_coords(force_y = FALSE))",
+    "call `ggdag_options_set(layout = time_ordered_coords(force_y = FALSE))`",
     fixed = TRUE,
     class = "ggdag_layout_size_guard"
   )
@@ -718,6 +744,14 @@ test_that("the size guard weighs the rerun of the correction where one can happe
   pairs <- count_span_pairs(parts$directed, layer_assign)
   traced_bidirected <- nrow(parts$bidirected) * (length(layer_assign) - 2)
   unrerun <- nrow(parts$directed)^2 / 300 + 30 * length(layer_assign)
+  # Closing the bands scores each (drawn edge, node) pair for up to 14
+  # placements
+  drawn_directed <- sum(!is.na(parts$directed$to))
+  scored <- function(arc_weight) {
+    14 *
+      length(layer_assign) *
+      (0.01 * nrow(parts$bidirected) + arc_weight * drawn_directed)
+  }
   expect_equal(
     layout_work(
       parts$directed,
@@ -729,7 +763,8 @@ test_that("the size guard weighs the rerun of the correction where one can happe
       0.65 * traced_bidirected +
       unrerun +
       0.65 * traced_bidirected +
-      0.4 * pairs
+      0.4 * pairs +
+      scored(0.003)
   )
   expect_equal(
     layout_work(
@@ -743,7 +778,8 @@ test_that("the size guard weighs the rerun of the correction where one can happe
       0.65 * traced_bidirected +
       unrerun +
       0.65 * traced_bidirected +
-      0.4 * 2 * pairs
+      0.4 * 2 * pairs +
+      scored(0.01)
   )
 
   # Directed edges that join every node leave no band for an arc alone to
@@ -764,6 +800,33 @@ test_that("the size guard weighs the rerun of the correction where one can happe
     correction_can_rerun(parts$directed, parts$bidirected, names(layer_assign))
   )
   expect_lt(guard_work(saturated), max_layout_work)
+})
+
+test_that("the size guard weighs the placements closing the bands scores", {
+  # 38 nodes: three directed edges, 32 nodes with none, and a bidirected edge
+  # between every other pair. Closing the bands between the parts tries
+  # every candidate it has, and scores each placement over every pair of
+  # the 703 drawn edges and the 38 nodes
+  nodes <- c(paste0("a", 1:3), paste0("b", 1:3), paste0("z", 1:32))
+  pairs <- t(utils::combn(nodes, 2))
+  pairs <- pairs[
+    !paste(pairs[, 1], pairs[, 2]) %in% paste0("a", 1:3, " b", 1:3),
+  ]
+  edges <- data.frame(
+    name = c(paste0("a", 1:3), pairs[, 1], nodes),
+    to = c(paste0("b", 1:3), pairs[, 2], rep(NA, length(nodes))),
+    direction = c(
+      rep("->", 3),
+      rep("<->", nrow(pairs)),
+      rep(NA, length(nodes))
+    )
+  )
+  expect_gt(guard_work(edges), max_layout_work)
+  guarded <- expect_guarded_layout(edges)
+  expect_identical(
+    guarded,
+    compute_time_ordered_layout(edges, force_y = FALSE)
+  )
 })
 
 test_that("the size guard weighs every node", {
