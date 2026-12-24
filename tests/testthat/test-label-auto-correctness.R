@@ -14,16 +14,24 @@
 no_edges <- data.frame(edge_id = character(), x = numeric(), y = numeric())
 
 # Every call of `place_dag_labels()` one draw of `plot` makes, with its result
-# and the labels the `dag_labels_auto` tree that made the call names as
-# unresolved, and the unresolved-label warnings that draw signals. The tracer
-# runs inside the engine's frame, so it reaches the store through an option.
+# and the rows of the labels the `dag_labels_auto` tree that made the call
+# reports as unresolved, and the unresolved-label warnings that draw signals.
+# The tracers run inside the package's frames, so they reach the store
+# through an option.
+#
+# A tree reports a label as unresolved when the count of what its box and
+# leader still hit, which `label_box_overlap_counts()` returns once per tree
+# after placement, is positive. The tree itself names the unresolved labels
+# by their text, which two labels can share, so the rows are read from that
+# count instead.
 #
 # The plot is drawn by forcing its gtable, which runs every `makeContent()`
 # method once, as a print does, and leaves the forced trees to read. Each tree
-# calls the engine once, in the order the trees are found in.
+# calls the engine once, and counts once, in the order the trees are found in.
 traced_label_draw <- function(plot, size) {
   store <- new.env(parent = emptyenv())
   store$calls <- list()
+  store$counts <- list()
   withr::local_options(ggdag_label_correctness_capture = store)
   suppressMessages(trace(
     "place_dag_labels",
@@ -33,6 +41,8 @@ traced_label_draw <- function(plot, size) {
       store$calls[[length(store$calls) + 1]] <- list(
         labels = labels,
         nodes = nodes,
+        edges = edges,
+        bounds = bounds,
         leader = leader,
         placed = returnValue()
       )
@@ -41,6 +51,24 @@ traced_label_draw <- function(plot, size) {
   ))
   withr::defer(
     suppressMessages(untrace("place_dag_labels", where = asNamespace("ggdag")))
+  )
+  # the tree counts with the leaders it draws; nothing else in a draw does
+  suppressMessages(trace(
+    "label_box_overlap_counts",
+    where = asNamespace("ggdag"),
+    exit = quote({
+      if (!is.null(leaders)) {
+        store <- getOption("ggdag_label_correctness_capture")
+        store$counts[[length(store$counts) + 1]] <- returnValue()
+      }
+    }),
+    print = FALSE
+  ))
+  withr::defer(
+    suppressMessages(untrace(
+      "label_box_overlap_counts",
+      where = asNamespace("ggdag")
+    ))
   )
 
   file <- tempfile(fileext = ".png")
@@ -65,23 +93,46 @@ traced_label_draw <- function(plot, size) {
   if (inherits(trees, "grob")) {
     trees <- list(trees)
   }
-  stopifnot(length(trees) == length(store$calls))
+  stopifnot(
+    length(trees) == length(store$calls),
+    length(trees) == length(store$counts)
+  )
   calls <- Map(
-    function(call, tree) {
+    function(call, tree, counts) {
       call$text <- as.character(tree$labels$label)
-      call$unresolved <- as.character(tree$unresolved)
+      call$reported <- which(counts > 0)
+      # the tree names exactly the labels of those rows
+      stopifnot(identical(
+        as.character(tree$unresolved),
+        call$text[call$reported]
+      ))
       call
     },
     store$calls,
-    trees
+    trees,
+    store$counts
   )
   list(calls = calls, warnings = warnings)
 }
 
-# The labels of one engine call that `flagged` marks, which the tree that made
-# the call does not name as unresolved.
+# The rows of one engine call's labels that `flagged` marks, which the tree
+# that made the call does not report as unresolved.
 unreported_labels <- function(call, flagged) {
-  setdiff(call$text[flagged], call$unresolved)
+  setdiff(flagged, call$reported)
+}
+
+# The rows of one engine call's labels whose box hits nothing, so that only
+# their leaders can make them unresolved.
+clear_boxes <- function(call) {
+  boxes <- data.frame(
+    xmin = call$placed$x - call$labels$width / 2,
+    ymin = call$placed$y - call$labels$height / 2,
+    xmax = call$placed$x + call$labels$width / 2,
+    ymax = call$placed$y + call$labels$height / 2
+  )
+  which(
+    label_box_overlap_counts(boxes, call$nodes, call$edges, call$bounds) == 0
+  )
 }
 
 # Distance from each point to the segment from (x0, y0) to (x1, y1).
@@ -481,6 +532,44 @@ test_that("a label left with a crossing leader takes its spot back from the one 
   expect_identical(drawn$counts, integer(3))
 })
 
+test_that("a clear-leader ejection settles the blocker without the panel grid", {
+  # The scene above: `a`'s leader crosses, and the ejection that frees its
+  # spot moves `c`, which settles among the candidates it already holds. No
+  # label is left violating or occluding, so nothing builds the panel grid,
+  # and the blocker of a clear-leader ejection is not offered it either.
+  labels <- data.frame(
+    id = c("a", "b", "c"),
+    x = c(10, 6, 21),
+    y = c(5, 15, 6),
+    width = 12,
+    height = 4
+  )
+  nodes <- data.frame(x = labels$x, y = labels$y, radius = 3)
+  counter <- new.env(parent = emptyenv())
+  counter$grids <- 0L
+  withr::local_options(ggdag_label_grid_counter = counter)
+  suppressMessages(trace(
+    "label_grid_candidates",
+    where = asNamespace("ggdag"),
+    tracer = quote({
+      counter <- getOption("ggdag_label_grid_counter")
+      counter$grids <- counter$grids + 1L
+    }),
+    print = FALSE
+  ))
+  withr::defer(
+    suppressMessages(untrace(
+      "label_grid_candidates",
+      where = asNamespace("ggdag")
+    ))
+  )
+
+  drawn <- engine_placement(labels, nodes, c(0, 0, 40, 20))
+  expect_identical(drawn$placed$anchor[[1]], "ne")
+  expect_identical(drawn$counts, integer(3))
+  expect_identical(counter$grids, 0L)
+})
+
 test_that("the ten-node scene at 4 x 3 hands Medication the spot Outcome held", {
   skip_on_cran()
   skip_unless_reference_label_font()
@@ -539,7 +628,16 @@ test_that("no draw leaves a leader through a disc or under a label silently", {
   skip_on_cran()
   skip_unless_reference_label_font()
 
+  # In the ten-node scene at 4 x 3, Blood pressure's box is clear and its
+  # leader runs through a disc, so the leader alone has to make it
+  # unresolved. The other scenes are expected to have crossings or none, as
+  # the placement makes them.
   scenes <- list(
+    "ten-node at 4 x 3" = list(
+      plot = perf_label_plot(perf_ten_node_dag()),
+      size = c(4, 3),
+      leader_only = TRUE
+    ),
     "six-node paths at 10 x 7" = list(
       plot = ggdag_paths(six_paths_dag(), use_labels = TRUE),
       size = c(10, 7)
@@ -558,18 +656,27 @@ test_that("no draw leaves a leader through a disc or under a label silently", {
     drawn <- traced_label_draw(scenes[[name]]$plot, scenes[[name]]$size)
     expect_gt(length(drawn$calls), 0)
     crossed <- 0
-    unreported <- character()
+    leader_only <- 0
+    unreported <- integer()
     for (call in drawn$calls) {
       crossings <- leader_crossings(call)
       flagged <- crossings$label[crossings$discs + crossings$boxes > 0]
       crossed <- crossed + length(flagged)
+      leader_only <- leader_only + length(intersect(flagged, clear_boxes(call)))
       unreported <- c(unreported, unreported_labels(call, flagged))
     }
-    # every label drawn with a crossing leader is named as unresolved, and
-    # the draw that leaves one warns
+    if (isTRUE(scenes[[name]]$leader_only)) {
+      expect_gt(
+        leader_only,
+        0,
+        label = paste(name, "clear boxes with a crossing leader")
+      )
+    }
+    # every label drawn with a crossing leader is reported as unresolved, by
+    # its row, and the draw that leaves one warns
     expect_identical(
       unreported,
-      character(),
+      integer(),
       label = paste(name, "labels with a crossing leader left unreported")
     )
     expect_true(
@@ -671,7 +778,7 @@ test_that("no draw leaves a box over a square node silently", {
     ))
     expect_gt(squares, 0)
     overlaps <- 0
-    unreported <- character()
+    unreported <- integer()
     for (call in drawn$calls) {
       flagged <- square_overlaps(call)
       overlaps <- overlaps + length(flagged)
@@ -679,7 +786,7 @@ test_that("no draw leaves a box over a square node silently", {
     }
     expect_identical(
       unreported,
-      character(),
+      integer(),
       label = paste(name, "labels over a square node left unreported")
     )
     expect_true(
