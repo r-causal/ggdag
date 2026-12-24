@@ -10,6 +10,18 @@
 # reads the placement back out of the forced grob tree in millimetres, the way
 # test-label-placement-quality.R reads a drawn plot. Nothing here writes a
 # snapshot.
+#
+# The scenes that the time-ordered layout places (the ten-node, saturated, and
+# 30-node DAGs) carry the coordinates an earlier version of that layout gave
+# them, read from fixtures/label-scene-layouts.rds, so that the placement
+# tests measure the label engine on the scenes it was tuned on and do not move
+# with the layout engine. The file holds the node positions in the data that
+# `tidy_dagitty()` under the time-ordered layout returned for the two dagified
+# scenes and that `dag_saturate()` returned for the saturated one.
+
+perf_scene_layout <- function(name) {
+  readRDS(test_path("fixtures", "label-scene-layouts.rds"))[[name]]
+}
 
 perf_ten_node_labels <- c(
   a = "Genetics",
@@ -37,7 +49,8 @@ perf_ten_node_dag <- function() {
     y ~ g + h + x,
     exposure = "x",
     outcome = "y",
-    labels = perf_ten_node_labels
+    labels = perf_ten_node_labels,
+    coords = perf_scene_layout("ten_node")
   )
 }
 
@@ -66,12 +79,20 @@ perf_dense_dag <- function() {
 # Every time-ordered pair of the ten-node DAG becomes an edge, so the panel
 # fills with ink and the engine's obstacle set grows by a factor of five.
 perf_saturated_dag <- function() {
-  dag_saturate(perf_ten_node_dag())
+  layout <- perf_scene_layout("saturated")
+  coords <- data.frame(
+    name = names(layout$x),
+    x = unname(layout$x),
+    y = unname(layout$y)
+  )
+  attr(coords, "layout_direction") <- attr(layout, "layout_direction")
+  dag_saturate(perf_ten_node_dag(), layout = coords)
 }
 
 # A life-course DAG of 30 nodes and 56 edges across early life, childhood,
-# adulthood, and late-life outcomes, laid out by the time-ordered layout. Most
-# edges join neighbouring tiers and a handful span two or three.
+# adulthood, and late-life outcomes, at the coordinates the time-ordered
+# layout gave it. Most edges join neighbouring tiers and a handful span two or
+# three.
 perf_very_big_dag <- function() {
   dagify(
     birth_weight ~ genetics + parental_ses,
@@ -132,7 +153,8 @@ perf_very_big_dag <- function() {
       cvd = "Heart disease",
       cancer = "Cancer",
       mortality = "Mortality"
-    )
+    ),
+    coords = perf_scene_layout("very_big")
   )
 }
 

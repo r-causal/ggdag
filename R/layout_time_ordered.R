@@ -2327,9 +2327,16 @@ compute_time_ordered_layout <- function(
       # better than even spacing, but not all of them, so both run and the
       # geometrically better result is kept. Ties keep the even-spacing
       # result.
+      #
+      # The median start spaces each layer half again as wide as the layout
+      # will. The force stage pulls the nodes together from there, and a
+      # looser start leaves it room to untangle edges that a start packed at
+      # the final spacing holds in place. On generated DAGs this factor drew
+      # fewer crossings than a start at the final spacing, and kept the
+      # layout more compact than factors of two or three.
       even_result <- run_geometry(NULL)
       median_result <- run_geometry(
-        median_y_init(ordering$augmented, node_gap = node_gap)
+        median_y_init(ordering$augmented, node_gap = 1.5 * node_gap)
       )
       positions <- better_positions(
         even_result,
