@@ -903,23 +903,53 @@ quick_plot_dag_edges <- function(
       ...
     ))
   } else {
-    without_edge_route_warning(do.call(
-      edge_type_switch(edge_type),
-      c(
-        list(
-          mapping,
-          data = data,
-          edge_width = edge_width * size,
-          arrow = grid::arrow(length = arrow_size, type = "closed"),
-          show.legend = show.legend,
-          ...
-        ),
-        arc_curvature_args(edge_type)
-      )
+    without_edge_route_warning(ggraph_edges_by_direction(
+      edge_type,
+      mapping,
+      data_directed = compose_edge_data(data, data_directed),
+      data_bidirected = compose_edge_data(data, data_bidirected),
+      edge_width = edge_width * size,
+      arrow_length = arrow_size,
+      show.legend = show.legend,
+      ...
     ))
   }
 
   follow_nodes_when_unset(layers, edge_cap, node_size, size)
+}
+
+# The ggraph layers for the link, arc, and diagonal edge types: one for the
+# directed edges, with a head at the end, and one for the bidirected edges, with
+# a head at both ends, as the link_arc type draws them.
+ggraph_edges_by_direction <- function(
+  edge_type,
+  mapping,
+  data_directed,
+  data_bidirected,
+  arrow_length,
+  ...
+) {
+  edge_function <- edge_type_switch(edge_type)
+  edge_layer <- function(data, ends) {
+    do.call(
+      edge_function,
+      c(
+        list(
+          mapping,
+          data = data,
+          arrow = grid::arrow(
+            length = arrow_length,
+            ends = ends,
+            type = "closed"
+          ),
+          ...
+        ),
+        arc_curvature_args(edge_type)
+      )
+    )
+  }
+
+  list(edge_layer(data_directed, "last"), edge_layer(data_bidirected, "both"))
 }
 
 # The ggraph arc layers a packaged plot builds bend by the amount `curvature`
@@ -2053,51 +2083,57 @@ geom_dag_ggarrow_edges <- function(
     }
   }
 
+  # a bidirected edge has a head at both ends, and is drawn as an arc beside a
+  # routed layer, as `geom_dag_routed_arrows()` draws it
+  bidirected_arc_layer <- geom_dag_arrow_arc(
+    mapping = dag_mapping,
+    data = compose_edge_data(data, filter_direction("<->")),
+    arrow_head = arrow_head,
+    arrow_fins = arrow_fins %||% ggarrow::arrow_head_wings(),
+    arrow_mid = arrow_mid,
+    curvature = curvature,
+    unset = "curvature",
+    resect = resect,
+    linewidth = linewidth,
+    length = arrow_length,
+    show.legend = show.legend
+  )
+
   switch(
     edge_type,
     "link_arc" = list(
       directed_layer(compose_edge_data(data, filter_direction("->"))),
-      geom_dag_arrow_arc(
-        mapping = dag_mapping,
-        data = compose_edge_data(data, filter_direction("<->")),
-        arrow_head = arrow_head,
-        arrow_fins = arrow_fins %||% ggarrow::arrow_head_wings(),
-        arrow_mid = arrow_mid,
-        curvature = curvature,
-        unset = "curvature",
-        resect = resect,
-        linewidth = linewidth,
-        length = arrow_length,
-        show.legend = show.legend
-      )
+      bidirected_arc_layer
     ),
     "link" = if (routed) {
-      routed_directed_layer(
-        mapping = dag_mapping,
-        data_directed = data,
-        edge_route = edge_route,
-        edge_route_options = edge_route_options,
-        arrow_head = arrow_head,
-        arrow_fins = arrow_fins,
-        arrow_mid = arrow_mid,
-        arrow_length = arrow_length,
-        resect = resect,
-        linewidth = linewidth,
-        node_size = sizes[["node"]],
-        show.legend = show.legend,
-        call = call
+      list(
+        directed_layer(compose_edge_data(data, filter_direction("->"))),
+        bidirected_arc_layer
       )
     } else {
-      geom_dag_arrow(
-        mapping = dag_mapping,
-        data = data,
-        arrow_head = arrow_head,
-        arrow_fins = arrow_fins,
-        arrow_mid = arrow_mid,
-        resect = resect,
-        linewidth = linewidth,
-        length = arrow_length,
-        show.legend = show.legend
+      list(
+        geom_dag_arrow(
+          mapping = dag_mapping,
+          data = compose_edge_data(data, filter_direction("->")),
+          arrow_head = arrow_head,
+          arrow_fins = arrow_fins,
+          arrow_mid = arrow_mid,
+          resect = resect,
+          linewidth = linewidth,
+          length = arrow_length,
+          show.legend = show.legend
+        ),
+        geom_dag_arrow(
+          mapping = dag_mapping,
+          data = compose_edge_data(data, filter_direction("<->")),
+          arrow_head = arrow_head,
+          arrow_fins = arrow_fins %||% ggarrow::arrow_head_wings(),
+          arrow_mid = arrow_mid,
+          resect = resect,
+          linewidth = linewidth,
+          length = arrow_length,
+          show.legend = show.legend
+        )
       )
     },
     "arc" = list(
@@ -2388,25 +2424,17 @@ geom_dag <- function(
           show.legend = edge_show_legend
         ))
       } else {
-        edge_function <- edge_type_switch(edge_type)
-        edge_geom <- without_edge_route_warning(do.call(
-          edge_function,
-          c(
-            list(
-              ggplot2::aes(
-                start_cap = ggraph::circle(sizes[["cap"]], "mm"),
-                end_cap = ggraph::circle(sizes[["cap"]], "mm")
-              ),
-              data = data,
-              edge_width = sizes[["edge"]],
-              arrow = grid::arrow(
-                length = grid::unit(sizes[["arrow"]], "pt"),
-                type = "closed"
-              ),
-              show.legend = edge_show_legend
-            ),
-            arc_curvature_args(edge_type)
-          )
+        edge_geom <- without_edge_route_warning(ggraph_edges_by_direction(
+          edge_type,
+          ggplot2::aes(
+            start_cap = ggraph::circle(sizes[["cap"]], "mm"),
+            end_cap = ggraph::circle(sizes[["cap"]], "mm")
+          ),
+          data_directed = compose_edge_data(data, filter_direction("->")),
+          data_bidirected = compose_edge_data(data, filter_direction("<->")),
+          edge_width = sizes[["edge"]],
+          arrow_length = grid::unit(sizes[["arrow"]], "pt"),
+          show.legend = edge_show_legend
         ))
       }
     }

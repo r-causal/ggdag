@@ -1510,8 +1510,9 @@ test_that("geom_dag() bends its ggraph arcs by the curvature option", {
 
   p <- ggplot(test_dag, aes_dag()) + geom_dag(edge_type = "arc")
 
-  expect_equal(arc_edge_strengths(p$layers), ggdag_option("curvature"))
-  expect_equal(arc_edge_strengths(p$layers), 0.3)
+  # one arc layer draws the directed edges and one the bidirected edges
+  expect_equal(unique(arc_edge_strengths(p$layers)), ggdag_option("curvature"))
+  expect_equal(unique(arc_edge_strengths(p$layers)), 0.3)
 })
 
 test_that("a set curvature option moves the ggraph arcs geom_dag() draws", {
@@ -1521,7 +1522,7 @@ test_that("a set curvature option moves the ggraph arcs geom_dag() draws", {
 
   p <- ggplot(test_dag, aes_dag()) + geom_dag(edge_type = "arc")
 
-  expect_equal(arc_edge_strengths(p$layers), 0.5)
+  expect_equal(unique(arc_edge_strengths(p$layers)), 0.5)
 })
 
 test_that("geom_dag_edges() bends its bidirected arc by the curvature option", {

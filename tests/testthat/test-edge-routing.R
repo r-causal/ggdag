@@ -962,7 +962,7 @@ test_that("edge_route = 'spline': the routed geom draws the link and link_arc ty
   link_arc <- ggdag(tidy_dag)
   expect_false(is.null(routed_layer_of(link_arc)))
 
-  # `link` draws every edge with one layer, and that layer routes too
+  # `link` routes its directed edges on one layer too
   link <- ggdag(tidy_dag, edge_type = "link")
   expect_false(is.null(routed_layer_of(link)))
 

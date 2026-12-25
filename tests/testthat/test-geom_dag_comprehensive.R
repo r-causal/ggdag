@@ -237,12 +237,19 @@ test_that("geom_dag main function works with different options", {
   geoms_stylized <- geom_dag(use_stylized = TRUE)
   expect_true(inherits(geoms_stylized[[1]]$geom, "GeomDagNode"))
 
-  # With different edge types
+  # With different edge types, each drawing its directed and its bidirected
+  # edges on layers of their own
   geoms_arc <- geom_dag(edge_type = "arc")
-  expect_s3_class(geoms_arc[[2]], "dag_edge_layer")
+  expect_type(geoms_arc[[2]], "list")
+  for (layer in geoms_arc[[2]]) {
+    expect_s3_class(layer, "dag_edge_layer")
+  }
 
   geoms_diagonal <- geom_dag(edge_type = "diagonal")
-  expect_s3_class(geoms_diagonal[[2]], "dag_edge_layer")
+  expect_type(geoms_diagonal[[2]], "list")
+  for (layer in geoms_diagonal[[2]]) {
+    expect_s3_class(layer, "dag_edge_layer")
+  }
 
   # Test size parameter scaling
   geoms_sizes <- geom_dag(
