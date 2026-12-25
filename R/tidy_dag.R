@@ -7,9 +7,8 @@
 #'   `layout` option of [ggdag_options_set()] changes that default.
 #'   Alternatively, name a layout available in `ggraph`, such as `"nicely"`;
 #'   see [ggraph::create_layout()] for details. You can also pass the result of
-#'   `time_ordered_coords()` directly: the layout function it returns, or the
-#'   coordinate tibble it returns when called with `.vars` and
-#'   `optimize = FALSE`.
+#'   `time_ordered_coords()` directly: the coordinate tibble it returns when
+#'   called with `.vars`, or the layout function it returns otherwise.
 #' @param ... optional arguments for the layout. When `layout` names a layout
 #'   ggdag computes itself, an argument named after one of that layout's own
 #'   arguments is passed to it: `"time_ordered"` takes the arguments of

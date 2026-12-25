@@ -88,9 +88,8 @@ ggdag_equivalent_class(
 \code{layout} option of \code{\link[=ggdag_options_set]{ggdag_options_set()}} changes that default.
 Alternatively, name a layout available in \code{ggraph}, such as \code{"nicely"};
 see \code{\link[ggraph:create_layout]{ggraph::create_layout()}} for details. You can also pass the result of
-\code{time_ordered_coords()} directly: the layout function it returns, or the
-coordinate tibble it returns when called with \code{.vars} and
-\code{optimize = FALSE}.}
+\code{time_ordered_coords()} directly: the coordinate tibble it returns when
+called with \code{.vars}, or the layout function it returns otherwise.}
 
 \item{...}{optional arguments for the layout. When \code{layout} names a layout
 ggdag computes itself, an argument named after one of that layout's own

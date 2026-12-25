@@ -12,7 +12,7 @@ time_ordered_coords(
   fixed_time = NULL,
   adjust_exposure_outcome = TRUE,
   force_y = TRUE,
-  optimize = TRUE
+  optimize = FALSE
 )
 }
 \arguments{
@@ -66,33 +66,33 @@ traced arc is checked against: every node for a bidirected edge, and,
 under the \code{arc} and \code{diagonal} edge types, the nodes an edge spanning
 several time points passes over.}
 
-\item{optimize}{If \code{TRUE} (default) and \code{.vars} is supplied, return a layout
-function that routes your time periods through the layout engine. The
-time period of every variable is honored exactly as given, including any
-edge that contradicts it; such an edge is still drawn, but a warning
-names it and it takes no part in the optimization. If \code{FALSE}, return a
+\item{optimize}{If \code{FALSE} (default) and \code{.vars} is supplied, return a
 tibble of coordinates that spreads each time period's variables evenly,
-as earlier versions of ggdag did. With \code{.vars = NULL}, \code{optimize} is
+as ggdag 0.2.13 did. If \code{TRUE}, return a layout function that routes your
+time periods through the layout engine. The time period of every
+variable is honored exactly as given, including any edge that
+contradicts it; such an edge is still drawn, but a warning names it and
+it takes no part in the optimization. With \code{.vars = NULL}, \code{optimize} is
 ignored and the automatic layout function is returned either way.}
 }
 \value{
-A layout function for the \code{coords} argument of \code{\link[=dagify]{dagify()}} or the
-\code{layout} argument of \code{\link[=tidy_dagitty]{tidy_dagitty()}}, except when \code{.vars} is supplied
-with \code{optimize = FALSE}, which returns a tibble with three columns:
-\code{name}, \code{x}, and \code{y}.
+When \code{.vars} is supplied, a tibble with three columns: \code{name}, \code{x},
+and \code{y}, unless \code{optimize = TRUE}. Otherwise, a layout function for the
+\code{coords} argument of \code{\link[=dagify]{dagify()}} or the \code{layout} argument of
+\code{\link[=tidy_dagitty]{tidy_dagitty()}}.
 }
 \description{
 \code{time_ordered_coords()} is a helper function to create time-ordered DAGs.
 Pass the results to the \code{coords} argument of \code{dagify()}. If \code{.vars} if not
 specified, these coordinates will be determined automatically. If you want to
 be specific, you can also use a list or data frame. The default is to assume
-you want variables to go from left to right in order by time. By default,
-manually supplied time periods are also routed through the layout engine:
-each variable keeps the time period you gave it, while positions within and
-across time periods are optimized to reduce edge crossings and node-edge
-overlaps. Set \code{optimize = FALSE} to instead spread variables along the
-y-axis with the simple stacking algorithm earlier versions used. You can
-also work along the y-axis by setting \code{direction = "y"}.
+you want variables to go from left to right in order by time. Manually
+supplied time periods are spread along the y-axis using a simple algorithm
+to stack them. Set \code{optimize = TRUE} to instead route them through the
+layout engine: each variable keeps the time period you gave it, while
+positions within and across time periods are optimized to reduce edge
+crossings and node-edge overlaps. You can also work along the y-axis by
+setting \code{direction = "y"}.
 }
 \examples{
 

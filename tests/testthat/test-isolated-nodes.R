@@ -713,7 +713,8 @@ test_that("closing the bands keeps a close that is already clear of the nodes", 
         c("v4", "v5", "v6", "v7"),
         c("v8", "v9", "v10", "v11"),
         "v12"
-      )
+      ),
+      optimize = TRUE
     ),
     class = "ggdag_tier_violation_warning"
   )

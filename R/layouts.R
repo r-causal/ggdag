@@ -4,13 +4,13 @@
 #' Pass the results to the `coords` argument of `dagify()`. If `.vars` if not
 #' specified, these coordinates will be determined automatically. If you want to
 #' be specific, you can also use a list or data frame. The default is to assume
-#' you want variables to go from left to right in order by time. By default,
-#' manually supplied time periods are also routed through the layout engine:
-#' each variable keeps the time period you gave it, while positions within and
-#' across time periods are optimized to reduce edge crossings and node-edge
-#' overlaps. Set `optimize = FALSE` to instead spread variables along the
-#' y-axis with the simple stacking algorithm earlier versions used. You can
-#' also work along the y-axis by setting `direction = "y"`.
+#' you want variables to go from left to right in order by time. Manually
+#' supplied time periods are spread along the y-axis using a simple algorithm
+#' to stack them. Set `optimize = TRUE` to instead route them through the
+#' layout engine: each variable keeps the time period you gave it, while
+#' positions within and across time periods are optimized to reduce edge
+#' crossings and node-edge overlaps. You can also work along the y-axis by
+#' setting `direction = "y"`.
 #'
 #' @param .vars A list of character vectors, where each vector represents a
 #'   single time period. Alternatively, a data frame where the first column is
@@ -56,19 +56,19 @@
 #'   traced arc is checked against: every node for a bidirected edge, and,
 #'   under the `arc` and `diagonal` edge types, the nodes an edge spanning
 #'   several time points passes over.
-#' @param optimize If `TRUE` (default) and `.vars` is supplied, return a layout
-#'   function that routes your time periods through the layout engine. The
-#'   time period of every variable is honored exactly as given, including any
-#'   edge that contradicts it; such an edge is still drawn, but a warning
-#'   names it and it takes no part in the optimization. If `FALSE`, return a
+#' @param optimize If `FALSE` (default) and `.vars` is supplied, return a
 #'   tibble of coordinates that spreads each time period's variables evenly,
-#'   as earlier versions of ggdag did. With `.vars = NULL`, `optimize` is
+#'   as ggdag 0.2.13 did. If `TRUE`, return a layout function that routes your
+#'   time periods through the layout engine. The time period of every
+#'   variable is honored exactly as given, including any edge that
+#'   contradicts it; such an edge is still drawn, but a warning names it and
+#'   it takes no part in the optimization. With `.vars = NULL`, `optimize` is
 #'   ignored and the automatic layout function is returned either way.
 #'
-#' @return A layout function for the `coords` argument of [dagify()] or the
-#'   `layout` argument of [tidy_dagitty()], except when `.vars` is supplied
-#'   with `optimize = FALSE`, which returns a tibble with three columns:
-#'   `name`, `x`, and `y`.
+#' @return When `.vars` is supplied, a tibble with three columns: `name`, `x`,
+#'   and `y`, unless `optimize = TRUE`. Otherwise, a layout function for the
+#'   `coords` argument of [dagify()] or the `layout` argument of
+#'   [tidy_dagitty()].
 #'
 #' @examples
 #'
@@ -122,7 +122,7 @@ time_ordered_coords <- function(
   fixed_time = NULL,
   adjust_exposure_outcome = TRUE,
   force_y = TRUE,
-  optimize = TRUE
+  optimize = FALSE
 ) {
   direction <- match.arg(direction)
   auto_sort_direction <- match.arg(auto_sort_direction)

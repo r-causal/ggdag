@@ -142,7 +142,7 @@ test_that("auto mode (.vars = NULL) still returns the auto closure", {
 test_that("optimized manual tiers group x exactly by the user's tiers", {
   withr::local_seed(1234)
   tiers <- list("a", c("b1", "b2"), c("c1", "c2", "c3"), "d")
-  coords_fun <- time_ordered_coords(tiers)
+  coords_fun <- time_ordered_coords(tiers, optimize = TRUE)
   expect_true(is.function(coords_fun))
 
   tidy_dag <- dagify(
@@ -166,7 +166,11 @@ test_that("optimized manual tiers group x exactly by the user's tiers", {
 
 test_that("time_points values become the tier x positions when optimizing", {
   tiers <- list("a", c("b1", "b2"), "c")
-  coords_fun <- time_ordered_coords(tiers, time_points = c(1, 3, 9))
+  coords_fun <- time_ordered_coords(
+    tiers,
+    time_points = c(1, 3, 9),
+    optimize = TRUE
+  )
   edges <- manual_edges(c("a->b1", "a->b2", "b1->c", "b2->c"))
 
   coords <- coords_fun(edges)
@@ -181,7 +185,10 @@ test_that("the user's within-tier order survives when all orderings tie", {
   withr::local_seed(1234)
   # one parent feeding every child: every within-tier permutation ties on
   # crossings, so the incumbent (the user's listed order) must win
-  coords_fun <- time_ordered_coords(list("a", c("q", "p", "z")))
+  coords_fun <- time_ordered_coords(
+    list("a", c("q", "p", "z")),
+    optimize = TRUE
+  )
   expect_true(is.function(coords_fun))
 
   tidy_dag <- dagify(
@@ -205,7 +212,7 @@ test_that("the engine reorders within tiers to cut crossings", {
   naive_crossings <- count_edge_crossings(naive, edges)
   expect_equal(naive_crossings, 1L)
 
-  coords_fun <- time_ordered_coords(tiers)
+  coords_fun <- time_ordered_coords(tiers, optimize = TRUE)
   optimized <- coords_fun(edges)
   expect_lt(count_edge_crossings(optimized, edges), naive_crossings)
   expect_equal(count_edge_crossings(optimized, edges), 0L)
@@ -239,7 +246,9 @@ test_that("optimized tiers never cross more than the naive spread", {
   for (nm in names(fixtures)) {
     edges <- manual_edges(fixtures[[nm]]$spec)
     naive <- time_ordered_coords(fixtures[[nm]]$tiers, optimize = FALSE)
-    optimized <- time_ordered_coords(fixtures[[nm]]$tiers)(edges)
+    optimized <- time_ordered_coords(fixtures[[nm]]$tiers, optimize = TRUE)(
+      edges
+    )
     expect_lte(
       count_edge_crossings(optimized, edges),
       count_edge_crossings(naive, edges),
@@ -260,7 +269,7 @@ test_that("optimized manual tiers draw with zero node-edge overlaps", {
   naive <- time_ordered_coords(tiers, optimize = FALSE)
   expect_gt(count_node_edge_overlaps(naive, edges, node_radius_data()), 0L)
 
-  coords <- time_ordered_coords(tiers)(edges)
+  coords <- time_ordered_coords(tiers, optimize = TRUE)(edges)
   expect_identical(
     count_node_edge_overlaps(coords, edges, node_radius_data()),
     0L
@@ -270,7 +279,7 @@ test_that("optimized manual tiers draw with zero node-edge overlaps", {
 # Tier violations --------------------------------------------------------------
 
 test_that("a backward edge warns once with ggdag_warning and keeps the tiers", {
-  coords_fun <- time_ordered_coords(list("early", "late"))
+  coords_fun <- time_ordered_coords(list("early", "late"), optimize = TRUE)
   edges <- manual_edges("late->early")
 
   captured <- collect_warnings(coords_fun(edges))
@@ -297,7 +306,7 @@ test_that("a violating edge is still drawn in the tidied DAG", {
   expect_warning(
     dag <- dagify(
       early ~ late,
-      coords = time_ordered_coords(list("early", "late"))
+      coords = time_ordered_coords(list("early", "late"), optimize = TRUE)
     ),
     class = "ggdag_warning",
     regexp = "late"
@@ -311,7 +320,10 @@ test_that("a violating edge is still drawn in the tidied DAG", {
 })
 
 test_that("all tier violations are named in a single warning", {
-  coords_fun <- time_ordered_coords(list(c("early", "peer1", "peer2"), "late"))
+  coords_fun <- time_ordered_coords(
+    list(c("early", "peer1", "peer2"), "late"),
+    optimize = TRUE
+  )
   edges <- manual_edges(c("late->early", "peer1->peer2"))
 
   captured <- collect_warnings(coords_fun(edges))
@@ -474,7 +486,7 @@ test_that("a tier list keeps an isolated node at its given tier", {
   dag <- dagitty::dagitty("dag{a -> b b -> c w}")
   tidy_dag <- tidy_dagitty(
     dag,
-    layout = time_ordered_coords(list("a", c("b", "w"), "c"))
+    layout = time_ordered_coords(list("a", c("b", "w"), "c"), optimize = TRUE)
   )
   node_data <- dplyr::distinct(pull_dag_data(tidy_dag), name, x, y)
 
@@ -492,7 +504,7 @@ test_that("a tier list keeps an isolated node at its given tier", {
 
 test_that("direction = 'y' groups tiers along the y axis when optimizing", {
   tiers <- list("a", c("b1", "b2"), "c")
-  coords_fun <- time_ordered_coords(tiers, direction = "y")
+  coords_fun <- time_ordered_coords(tiers, direction = "y", optimize = TRUE)
   coords <- coords_fun(manual_edges(c("a->b1", "a->b2", "b1->c", "b2->c")))
 
   tier_y <- purrr::map(tiers, function(nodes) {
@@ -504,7 +516,10 @@ test_that("direction = 'y' groups tiers along the y axis when optimizing", {
 })
 
 test_that("the closure defaults to sequential tier positions and layout columns", {
-  coords_fun <- time_ordered_coords(list("a", c("b1", "b2"), "c"))
+  coords_fun <- time_ordered_coords(
+    list("a", c("b1", "b2"), "c"),
+    optimize = TRUE
+  )
   coords <- coords_fun(manual_edges(c("a->b1", "a->b2", "b1->c", "b2->c")))
 
   expect_named(coords, c("name", "x", "y"))
@@ -516,7 +531,7 @@ test_that("the closure defaults to sequential tier positions and layout columns"
 
 test_that("manual-mode validation speaks in terms of .vars and time_points", {
   # a node the time periods do not cover errors at layout time, naming .vars
-  coords_fun <- time_ordered_coords(list("a", "b"))
+  coords_fun <- time_ordered_coords(list("a", "b"), optimize = TRUE)
   expect_error(
     coords_fun(manual_edges(c("a->b", "a->c"))),
     class = "ggdag_type_error",
@@ -525,21 +540,25 @@ test_that("manual-mode validation speaks in terms of .vars and time_points", {
 
   # a variable listed twice errors when the coordinates are created
   expect_error(
-    time_ordered_coords(list("a", c("a", "b"))),
+    time_ordered_coords(list("a", c("a", "b")), optimize = TRUE),
     class = "ggdag_type_error",
     regexp = "\\.vars"
   )
 
   # a time_points length mismatch errors when the coordinates are created
   expect_error(
-    time_ordered_coords(list("a", "b"), time_points = c(1, 2, 3)),
+    time_ordered_coords(
+      list("a", "b"),
+      time_points = c(1, 2, 3),
+      optimize = TRUE
+    ),
     class = "ggdag_type_error",
     regexp = "time_points"
   )
 })
 
 test_that("manual-mode conditions speak of time periods, as the documentation does", {
-  coords_fun <- time_ordered_coords(list("a", "b"))
+  coords_fun <- time_ordered_coords(list("a", "b"), optimize = TRUE)
   uncovered <- tryCatch(
     coords_fun(manual_edges(c("a->b", "a->c"))),
     ggdag_type_error = identity
@@ -548,7 +567,7 @@ test_that("manual-mode conditions speak of time periods, as the documentation do
   expect_no_match(conditionMessage(uncovered), "tier")
 
   contradicting <- collect_warnings(
-    time_ordered_coords(list("b", "a"))(manual_edges("a->b"))
+    time_ordered_coords(list("b", "a"), optimize = TRUE)(manual_edges("a->b"))
   )
   expect_length(contradicting$warnings, 1)
   message <- conditionMessage(contradicting$warnings[[1]])
@@ -556,8 +575,11 @@ test_that("manual-mode conditions speak of time periods, as the documentation do
   expect_no_match(message, "tier")
 })
 
-test_that("an empty time period keeps its axis gap under the default", {
-  coords_fun <- time_ordered_coords(list("a", character(0), "b"))
+test_that("an empty time period keeps its axis gap when optimized", {
+  coords_fun <- time_ordered_coords(
+    list("a", character(0), "b"),
+    optimize = TRUE
+  )
   coords <- coords_fun(manual_edges("a->b"))
   expect_equal(node_x(coords, "a"), 1)
   expect_equal(node_x(coords, "b"), 3)
