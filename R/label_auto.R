@@ -1885,10 +1885,12 @@ label_pseudo_angle <- function(dy, dx) {
   ax <- abs(dx)
   ay <- abs(dy)
   extent <- ax + ay
-  share <- ay / extent
-  angle <- ifelse(dx >= 0, share, 2 - share)
-  angle <- ifelse(dy < 0, -angle, angle)
-  angle[extent == 0] <- 0
+  angle <- ay / extent
+  west <- which(dx < 0)
+  angle[west] <- 2 - angle[west]
+  south <- which(dy < 0)
+  angle[south] <- -angle[south]
+  angle[which(extent == 0)] <- 0
   angle
 }
 
