@@ -316,6 +316,84 @@ test_that("a chord too short for the ornaments the layer draws keeps the route",
   expect_identical(res$paths[-fb], scene$res$paths[-fb])
 })
 
+test_that("every chord drawn at a square node keeps its shaft once cut back", {
+  skip_on_cran()
+  skip_if_not_installed("ragg")
+  withr::local_options(
+    ggdag.edge_cap = NULL,
+    ggdag.node_size = NULL,
+    ggdag.edge_route = NULL
+  )
+
+  # Each chord a crowded scene of squares draws is cut back at a square end
+  # where it crosses the square of half side `cap`, as the arrow layer cuts
+  # it, and still holds the larger of 3 mm and the ornaments' reach. These
+  # scenes drew chords cut to nothing when the ends were cut as circles,
+  # among them the 18-node ggdag_adjust() plot of seed 41, whose v14 -> v18
+  # read 3.51 mm though the layer left -1.37 mm of it
+  adjust <- function(n, seed) {
+    \(tdy) {
+      ggdag_adjust(
+        tdy,
+        var = sprintf("v%02d", seq(2, n, by = 2)),
+        collider_lines = FALSE
+      )
+    }
+  }
+  squares <- function(size) {
+    \(tdy) {
+      ggplot2::ggplot(tdy, aes_dag()) +
+        geom_dag_edges() +
+        geom_dag_point(shape = 22, size = size) +
+        geom_dag_text()
+    }
+  }
+  scenes <- list(
+    list(18, 41, "orthogonal", adjust(18, 41), 5, 3.5),
+    list(18, 47, "spline", adjust(18, 47), 5, 3.5),
+    list(18, 42, "orthogonal", squares(16), 4, 3),
+    list(18, 42, "spline", squares(20), 5, 3.5),
+    list(14, 43, "orthogonal", squares(16), 4, 3)
+  )
+  for (scene in scenes) {
+    label <- paste(scene[[3]], scene[[1]], "nodes from seed", scene[[2]])
+    call <- withr::with_options(
+      list(ggdag.edge_engine = "ggarrow", ggdag.edge_route = scene[[3]]),
+      routed_router_inputs(
+        scene[[4]](tidy_dagitty(fallback_random_dag(scene[[1]], scene[[2]]))),
+        scene[[5]],
+        scene[[6]]
+      )[[1]]
+    )
+    nodes <- call$nodes
+    expect_true(any(nodes$square %in% TRUE), label = label)
+    res <- do.call(route_edges_mm, call)
+    from <- match(call$edges$from, nodes$name)
+    to <- match(call$edges$to, nodes$name)
+    reach <- call$opts$head_reach + call$opts$fins_reach
+    for (e in which(res$meta$chord_fallback)) {
+      ends <- c(from[[e]], to[[e]])
+      x <- nodes$x[ends]
+      y <- nodes$y[ends]
+      cut <- vapply(
+        1:2,
+        \(i) {
+          end <- ends[[i]]
+          cap <- nodes$cap[[end]]
+          if (!isTRUE(nodes$square[[end]])) {
+            return(cap)
+          }
+          along <- if (i == 1) 2:1 else 1:2
+          square_end_resect(x[along], y[along], x[[i]], y[[i]], cap)
+        },
+        numeric(1)
+      )
+      drawn <- sqrt(diff(x)^2 + diff(y)^2) - sum(cut)
+      expect_gte(drawn, max(3, reach) - 1e-9, label = label)
+    }
+  }
+})
+
 test_that("the README's adjustment sets draw w1 -> z1 and z2 -> y as their chords", {
   skip_if_not_installed("ragg")
   withr::local_options(
@@ -466,10 +544,10 @@ test_that("a route is drawn as its chord only where the chord passes less deep",
     expect_true(fallback(c(0, 20, 40), c(0, 3, 0)), label = label)
     # a route as deep as the chord keeps its route, and so does one that
     # passes deeper by less than 0.05 mm: through (20, 0.04), it passes
-    # 3.04 mm inside m
+    # 3.04 mm inside m. Through (20, 0.06), 0.06 mm deeper, it is replaced
     expect_false(fallback(c(0, 20, 40), c(0, 0, 0)), label = label)
     expect_false(fallback(c(0, 20, 40), c(0, 0.04, 0)), label = label)
-    expect_true(fallback(c(0, 20, 40), c(0, 0.1, 0)), label = label)
+    expect_true(fallback(c(0, 20, 40), c(0, 0.06, 0)), label = label)
     # a route that stays out, or that kept its clearance, keeps its route
     expect_false(
       fallback(c(0, 0, 40, 40), c(0, -10, -10, 0)),
@@ -534,6 +612,49 @@ test_that("a route is drawn as its chord only where the cut chord keeps a shaft"
   # an arrowhead and fins that reach 4 mm between them need 4 mm
   expect_false(fallback(9.5, min_drawn = 4))
   expect_true(fallback(9, min_drawn = 4))
+})
+
+test_that("a chord is cut back at a square end where it crosses the square", {
+  # The arrow layer cuts a chord at a square node where it crosses the
+  # square of half side `cap`, `cap * len / max(|dx|, |dy|)` from the centre,
+  # which along a diagonal is sqrt(2) times the cap. `m` sits 3 mm off the
+  # chord, which clears it, while the route passes through its centre
+  fallback <- function(end, cap, square) {
+    mid <- end / 2 + c(3, -3) / sqrt(2)
+    nodes <- data.frame(
+      x = c(0, end[[1]], mid[[1]]),
+      y = c(0, end[[2]], mid[[2]]),
+      r = c(6, 6, 2),
+      face = c(6, 6, 2),
+      cap = c(cap, cap, 8),
+      square = c(square, FALSE)
+    )
+    chord_fallback_edges(
+      nodes,
+      1L,
+      2L,
+      list(data.frame(
+        x = c(0, mid[[1]], end[[1]]),
+        y = c(0, mid[[2]], end[[2]])
+      )),
+      FALSE,
+      "orthogonal"
+    )
+  }
+  # Two squares of cap 7.32 whose centres are 12.5 mm apart in x and in y:
+  # the centres less the caps read 3.04 mm, but each end is cut back by
+  # 10.35 mm, which leaves nothing of the chord, so the route is kept
+  expect_false(fallback(c(12.5, 12.5), 7.32, c(TRUE, TRUE)))
+  # the same chord between circles is cut back by the caps alone
+  expect_true(fallback(c(12.5, 12.5), 7.32, c(FALSE, FALSE)))
+  # one square end cuts 10.35 mm and the circle 7.32, leaving no 3 mm
+  expect_false(fallback(c(12.5, 12.5), 7.32, c(TRUE, FALSE)))
+  # 20 mm apart in x and in y, each square cuts 10.35 mm and leaves 7.58
+  expect_true(fallback(c(20, 20), 7.32, c(TRUE, TRUE)))
+  # along an axis a square cuts by its cap: 22 mm less 9.5 at each end
+  # leaves 3 mm, and 10 at each end leaves 2
+  expect_true(fallback(c(22, 0), 9.5, c(TRUE, TRUE)))
+  expect_false(fallback(c(22, 0), 10, c(TRUE, TRUE)))
 })
 
 test_that("a chord's depth into a square node is measured within the square", {
