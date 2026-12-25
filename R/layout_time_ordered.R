@@ -820,21 +820,34 @@ median_y_init <- function(augmented, node_gap = 85, sweeps = 4L) {
     y
   }
 
+  # Each node's parents and children, as positions in `y`, found once for
+  # every sweep. A node's median does not depend on the order of its
+  # neighbors, and the sweeps read and write `y` by position, which is the
+  # order the layers laid it out in
+  parents_of <- unname(split(
+    match(aug_edges$name, names(y)),
+    factor(aug_edges$to, levels = names(y))
+  ))
+  children_of <- unname(split(
+    match(aug_edges$to, names(y)),
+    factor(aug_edges$name, levels = names(y))
+  ))
+  layer_pos <- lapply(aug_layers, match, names(y))
   for (s in seq_len(sweeps)) {
     for (i in seq_along(aug_layers)[-1]) {
-      for (node in aug_layers[[i]]) {
-        parents <- aug_edges$name[aug_edges$to == node]
+      for (k in layer_pos[[i]]) {
+        parents <- parents_of[[k]]
         if (length(parents) > 0) {
-          y[[node]] <- stats::median(y[parents])
+          y[[k]] <- stats::median(y[parents])
         }
       }
       y <- fix_layer(y, aug_layers[[i]])
     }
     for (i in rev(seq_along(aug_layers)[-length(aug_layers)])) {
-      for (node in aug_layers[[i]]) {
-        children <- aug_edges$to[aug_edges$name == node]
+      for (k in layer_pos[[i]]) {
+        children <- children_of[[k]]
         if (length(children) > 0) {
-          y[[node]] <- stats::median(y[children])
+          y[[k]] <- stats::median(y[children])
         }
       }
       y <- fix_layer(y, aug_layers[[i]])
@@ -1162,6 +1175,8 @@ force_directed_y <- function(
   edge_from <- match(directed$name, all_nodes)
   edge_to <- match(directed$to, all_nodes)
   intermediates <- vector("list", n_edges)
+  # Every node's layer, looked up by name once rather than once per edge
+  node_layer <- layer_assign[all_nodes]
   for (ei in seq_len(n_edges)) {
     u <- directed$name[ei]
     v <- directed$to[ei]
@@ -1178,8 +1193,8 @@ force_directed_y <- function(
     intermediates[[ei]] <- which(
       all_nodes != u &
         all_nodes != v &
-        layer_assign[all_nodes] > lo &
-        layer_assign[all_nodes] < hi
+        node_layer > lo &
+        node_layer < hi
     )
   }
   # Flatten the edge-avoidance work into one vector per (edge, intermediate)
@@ -2676,9 +2691,11 @@ compute_time_ordered_layout <- function(
     return(tibble::tibble(name = character(), x = numeric(), y = numeric()))
   }
   max_layer <- max(layer_assign)
-  layer_nodes <- lapply(seq(0, max_layer), function(l) {
-    names(layer_assign[layer_assign == l])
-  })
+  # Each time point's nodes in the order they are assigned, in one pass
+  layer_nodes <- unname(split(
+    names(layer_assign),
+    factor(layer_assign, levels = seq(0, max_layer))
+  ))
 
   if (nrow(directed) > 0) {
     # Same-layer bidirected pairs feed the adjacency penalty, nudging the
