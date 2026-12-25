@@ -109,10 +109,17 @@ test_that("the budget grows with the label count and is capped", {
   expect_true(all(is.finite(budgets) & budgets > 0))
   expect_identical(budgets[[7]], budgets[[6]])
 
-  # the floor is seven times the work of the calibration scenes but one, and
-  # the cap is what a quiet machine spends about half a minute on
+  # the floor is seven times the work of the calibration scenes but one
   expect_identical(budgets[1:4], rep(9.45e7, 4))
-  expect_identical(budgets[[7]], 7.5e8)
+  # between the floor and the cap the budget grows at the rate, in whole
+  # multiples of 1024 pairs, so it is the same on every platform: at 200
+  # labels it is 117,117,952
+  expect_identical(label_work_rate, 6e4)
+  expect_identical(budgets[[5]], 117117952)
+  expect_identical(budgets[[5]] %% 1024, 0)
+  # the cap holds the engine on a 1000-node scene to the time ggrepel takes
+  # over the same labels, about half a minute
+  expect_identical(budgets[[7]], 1.2e8)
 })
 
 test_that("crowded plots of up to 50 labels draw without reaching the budget", {
