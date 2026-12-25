@@ -109,10 +109,30 @@ test_that("the budget grows with the label count and is capped", {
   expect_true(all(is.finite(budgets) & budgets > 0))
   expect_identical(budgets[[7]], budgets[[6]])
 
-  # the floor is twice the work of the calibration scenes but one, and the
-  # cap is what a quiet machine spends about a minute on
-  expect_identical(budgets[1:3], rep(2.7e7, 3))
-  expect_identical(budgets[[7]], 2.5e8)
+  # the floor is six times the work of the calibration scenes but one, and
+  # the cap is what a quiet machine spends about half a minute on
+  expect_identical(budgets[1:4], rep(8.1e7, 4))
+  expect_identical(budgets[[7]], 7.5e8)
+})
+
+test_that("crowded plots of up to 50 labels draw without reaching the budget", {
+  skip_on_cran()
+  # the work a scene needs follows the size of its label boxes, which these
+  # scenes were measured in with Helvetica's metrics
+  skip_unless_reference_label_font()
+
+  for (n in c(30, 40, 50)) {
+    tidy <- withr::with_seed(
+      n,
+      tidy_dagitty(label_budget_dense_dag(n), layout = "nicely")
+    )
+    plot <- ggdag(tidy, use_labels = TRUE) + theme_dag()
+    used <- label_budget_work(plot, c(7, 5))
+    expect_false(
+      any(used$reached),
+      label = sprintf("%d nodes reached the budget", n)
+    )
+  }
 })
 
 test_that("a label stopped by the budget can still slide back into the panel", {
