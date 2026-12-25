@@ -185,7 +185,39 @@ test_that("no routed edge is drawn deeper into a node than its chord", {
         label = paste(meta$edge[[e]], "in", label)
       )
       expect_gt(scene$raw_depth[[e]], 0.05)
-      expect_lt(scene$chord_depth[[e]], scene$raw_depth[[e]])
+      expect_lte(scene$chord_depth[[e]], scene$raw_depth[[e]] - 0.05)
+      # the chord keeps its clearance where it passes every other disc by
+      # its radius and margin, to within the router's verifying tolerance
+      ends <- c(scene$from[[e]], scene$to[[e]])
+      others <- setdiff(seq_len(nrow(nodes)), ends)
+      clear <- all(
+        vapply(
+          others,
+          \(k) {
+            point_segment_distance(
+              nodes$x[[k]],
+              nodes$y[[k]],
+              nodes$x[[ends[[1]]]],
+              nodes$y[[ends[[1]]]],
+              nodes$x[[ends[[2]]]],
+              nodes$y[[ends[[2]]]]
+            )
+          },
+          numeric(1)
+        ) >=
+          nodes$r[others] + scene$call$opts$m - scene$call$opts$verify_tol
+      )
+      expect_identical(
+        meta$clearance_ok[[e]],
+        clear,
+        label = paste("the clearance of", meta$edge[[e]], "in", label)
+      )
+      # and it is drawn at least 3 mm long once cut back by its caps
+      expect_gte(
+        sqrt(sum(diff(nodes$x[ends])^2 + diff(nodes$y[ends])^2)) -
+          sum(nodes$cap[ends]),
+        3
+      )
     }
     if (row$route == "orthogonal" && length(fb) > 0) {
       # the arrow layer cuts a chord back by each end's own cap
@@ -233,6 +265,55 @@ test_that("the chord replaces only the routes that went deeper into a node", {
     raw$meta[!fb, keep, drop = FALSE]
   )
   expect_identical(scene$res$ortho, raw$ortho)
+
+  # with a cap of its own at each node, the chord is cut back by the cap of
+  # the node at each end, and it keeps its clearance, since it passes every
+  # other disc by more than its radius and margin
+  call$opts$chord_fallback <- TRUE
+  call$nodes$cap <- 6 + 0.5 * seq_len(nrow(call$nodes))
+  res <- do.call(route_edges_mm, call)
+  fb <- which(res$meta$chord_fallback)
+  expect_length(fb, 1)
+  expect_equal(res$meta$resect_head[fb], call$nodes$cap[scene$to[fb]])
+  expect_equal(res$meta$resect_fins[fb], call$nodes$cap[scene$from[fb]])
+  expect_false(isTRUE(all.equal(
+    res$meta$resect_head[fb],
+    res$meta$resect_fins[fb]
+  )))
+  expect_true(res$meta$clearance_ok[fb])
+})
+
+test_that("a chord too short for the ornaments the layer draws keeps the route", {
+  skip_on_cran()
+  skip_if_not_installed("ragg")
+  withr::local_options(
+    ggdag.edge_cap = NULL,
+    ggdag.node_size = NULL,
+    ggdag.edge_route = NULL
+  )
+
+  # The spline routing of 30 nodes from seed 5 draws one edge as its chord,
+  # which is about 4 mm long once cut back by its two caps. The arrowhead
+  # the layer draws reaches 1.76 mm, so the chord holds it and a shaft. Fins
+  # that reach the rest of the chord and a millimetre more leave it no room,
+  # so the edge keeps the route the router found, and the other edges are
+  # routed as before.
+  scene <- fallback_scene(30, 5, "spline")
+  call <- scene$call
+  nodes <- call$nodes
+  fb <- which(scene$res$meta$chord_fallback)
+  expect_length(fb, 1)
+  ends <- c(scene$from[[fb]], scene$to[[fb]])
+  drawn <- sqrt(diff(nodes$x[ends])^2 + diff(nodes$y[ends])^2) -
+    sum(nodes$cap[ends])
+  expect_gt(drawn, 3)
+  expect_lt(call$opts$head_reach + call$opts$fins_reach, 3)
+
+  call$opts$fins_reach <- drawn - call$opts$head_reach + 1
+  res <- do.call(route_edges_mm, call)
+  expect_false(any(res$meta$chord_fallback))
+  expect_identical(res$paths[[fb]], scene$raw$paths[[fb]])
+  expect_identical(res$paths[-fb], scene$res$paths[-fb])
 })
 
 test_that("the README's adjustment sets draw w1 -> z1 and z2 -> y as their chords", {
@@ -318,6 +399,44 @@ test_that("a node's depth is measured within the square it is drawn as", {
   expect_equal(depth(c(-10, 12), c(12, -10)), c(5, 6 - sqrt(2)))
   # along a polyline, the deepest pass of its segments
   expect_equal(depth(c(-10, 2, 2), c(3, 3, -10)), c(4, 4))
+  # a segment parallel to the diagonal comes nearest the square's centre
+  # where it crosses the other diagonal, at (1, -1)
+  expect_equal(depth(c(-10, 12), c(-12, 10)), c(5, 6 - sqrt(2)))
+})
+
+test_that("a polyline's least distance along the farther axis is exact", {
+  # The farther of the two axis distances from a point to a segment, sampled
+  # finely along it, is never below the least the measure finds, and comes
+  # within the sampling step of it.
+  far_sampled <- function(P, ox, oy) {
+    t <- seq(0, 1, length.out = 20001)
+    min(vapply(
+      seq_len(nrow(P) - 1),
+      \(i) {
+        x <- P[i, 1] + (P[i + 1, 1] - P[i, 1]) * t - ox
+        y <- P[i, 2] + (P[i + 1, 2] - P[i, 2]) * t - oy
+        min(pmax(abs(x), abs(y)))
+      },
+      numeric(1)
+    ))
+  }
+  withr::with_seed(11, {
+    for (i in 1:60) {
+      P <- matrix(round(stats::runif(2 * sample(2:4, 1), -10, 10), 1), ncol = 2)
+      o <- round(stats::runif(2, -5, 5), 1)
+      found <- polyline_min_chebyshev(P, o[[1]], o[[2]])
+      sampled <- far_sampled(P, o[[1]], o[[2]])
+      expect_lte(found, sampled + 1e-12)
+      expect_gte(found, sampled - 2e-3)
+    }
+  })
+  # a segment parallel to an axis, and one parallel to each diagonal
+  P <- rbind(c(-10, 4), c(10, 4))
+  expect_equal(polyline_min_chebyshev(P, 0, 0), 4)
+  P <- rbind(c(-10, -12), c(12, 10))
+  expect_equal(polyline_min_chebyshev(P, 0, 0), 1)
+  P <- rbind(c(-10, 12), c(12, -10))
+  expect_equal(polyline_min_chebyshev(P, 0, 0), 1)
 })
 
 test_that("a route is drawn as its chord only where the chord passes less deep", {
@@ -329,6 +448,7 @@ test_that("a route is drawn as its chord only where the chord passes less deep",
       y = c(0, 0, 3),
       r = if (square) 6 * sqrt(2) else 6,
       face = 6,
+      cap = 8,
       square = square
     )
     fallback <- function(x, y, clearance_ok = FALSE, mode = "orthogonal") {
@@ -344,8 +464,12 @@ test_that("a route is drawn as its chord only where the chord passes less deep",
     label <- if (square) "square" else "disc"
     # a route through the centre goes deeper than the chord
     expect_true(fallback(c(0, 20, 40), c(0, 3, 0)), label = label)
-    # a route as deep as the chord keeps its route
+    # a route as deep as the chord keeps its route, and so does one that
+    # passes deeper by less than 0.05 mm: through (20, 0.04), it passes
+    # 3.04 mm inside m
     expect_false(fallback(c(0, 20, 40), c(0, 0, 0)), label = label)
+    expect_false(fallback(c(0, 20, 40), c(0, 0.04, 0)), label = label)
+    expect_true(fallback(c(0, 20, 40), c(0, 0.1, 0)), label = label)
     # a route that stays out, or that kept its clearance, keeps its route
     expect_false(
       fallback(c(0, 0, 40, 40), c(0, -10, -10, 0)),
@@ -364,6 +488,7 @@ test_that("a route is drawn as its chord only where the chord passes less deep",
 
   # two edges between one pair of nodes keep their routes
   nodes <- data.frame(x = c(0, 40, 20), y = c(0, 0, 3), r = 6, face = 6)
+  nodes$cap <- 8
   nodes$square <- FALSE
   route <- data.frame(x = c(0, 20, 40), y = c(0, 3, 0))
   expect_equal(
@@ -377,6 +502,61 @@ test_that("a route is drawn as its chord only where the chord passes less deep",
     ),
     c(FALSE, FALSE)
   )
+})
+
+test_that("a route is drawn as its chord only where the cut chord keeps a shaft", {
+  # `a` and `c` are 22 mm apart and `m` sits 3 mm off their chord, which
+  # clears it, while the route passes through m's centre
+  fallback <- function(cap, ...) {
+    nodes <- data.frame(
+      x = c(0, 22, 11),
+      y = c(0, 0, 3),
+      r = c(6, 6, 2),
+      face = c(6, 6, 2),
+      cap = c(cap, cap, 8),
+      square = FALSE
+    )
+    chord_fallback_edges(
+      nodes,
+      1L,
+      2L,
+      list(data.frame(x = c(0, 11, 22), y = c(0, 3, 0))),
+      FALSE,
+      "orthogonal",
+      ...
+    )
+  }
+  # cut back by 9.5 mm at each end, the chord is drawn 3 mm long; cut back by
+  # 10 at each end it would be drawn 2 mm long, too short for its arrowhead
+  # and a shaft, and the route is kept
+  expect_true(fallback(9.5))
+  expect_false(fallback(10))
+  # an arrowhead and fins that reach 4 mm between them need 4 mm
+  expect_false(fallback(9.5, min_drawn = 4))
+  expect_true(fallback(9, min_drawn = 4))
+})
+
+test_that("a chord's depth into a square node is measured within the square", {
+  # `m` is a square of half side 6 at (20, 0), its corner radius 6 sqrt(2).
+  # The chord from `a` to `c` runs 6.5 mm off its centre, half a millimetre
+  # outside its side, though 1.99 mm inside the circle about its corners,
+  # and the route passes 1 mm inside its side, so the chord passes less deep
+  nodes <- data.frame(
+    x = c(0, 40, 20),
+    y = c(6.5, 6.5, 0),
+    r = c(6, 6, 6 * sqrt(2)),
+    face = 6,
+    cap = 8,
+    square = c(FALSE, FALSE, TRUE)
+  )
+  expect_true(chord_fallback_edges(
+    nodes,
+    1L,
+    2L,
+    list(data.frame(x = c(0, 20, 40), y = c(6.5, 5, 6.5))),
+    FALSE,
+    "orthogonal"
+  ))
 })
 
 test_that("an edge keeps its route where its chord is no better", {
