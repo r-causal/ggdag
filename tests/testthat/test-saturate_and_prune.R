@@ -136,6 +136,23 @@ test_that("dag_prune() keeps a node when all of its edges are pruned at once", {
   expect_true(is.na(z_rows$direction))
 })
 
+test_that("dag_prune() keeps a row for a node whose only outgoing edge is pruned", {
+  # In the help example, pruning x -> y from the saturated DAG left x as the
+  # end of z -> x only, so it had no row of its own and was not drawn
+  pruned_dag <- dag_prune(dag_saturate(dagify(y ~ x, x ~ z)), c("x" = "y"))
+  dag_data <- pull_dag_data(pruned_dag)
+
+  expect_setequal(unique(dag_data$name), c("x", "y", "z"))
+  expect_setequal(names(pull_dag(pruned_dag)), c("x", "y", "z"))
+  x_rows <- dplyr::filter(dag_data, name == "x")
+  expect_equal(nrow(x_rows), 1)
+  expect_true(is.na(x_rows$to))
+  # the row keeps the position the node is drawn at as the end of z -> x
+  z_to_x <- dplyr::filter(dag_data, name == "z", to == "x")
+  expect_equal(c(x_rows$x, x_rows$y), c(z_to_x$xend, z_to_x$yend))
+  expect_equal(n_edges(pruned_dag), 2)
+})
+
 test_that("dag_prune() batch pruning agrees with sequential pruning", {
   withr::local_seed(1234)
   .tdy_dag <- tidy_dagitty(dagify(x ~ z, y ~ z))
