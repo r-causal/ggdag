@@ -113,6 +113,50 @@ test_that("moving a label off the nodes leaves every resolved label as it is", {
   }
 })
 
+# The number of pairs of the boxes in what `label_fuzz_faults()` returns
+# that overlap.
+fuzz_overlap_pairs <- function(faults) {
+  boxes <- faults$boxes
+  pairs <- which(upper.tri(diag(nrow(boxes))), arr.ind = TRUE)
+  a <- boxes[pairs[, 1], ]
+  b <- boxes[pairs[, 2], ]
+  sum(
+    rect_overlap_area(
+      a$xmin,
+      a$ymin,
+      a$xmax,
+      a$ymax,
+      b$xmin,
+      b$ymin,
+      b$xmax,
+      b$ymax
+    ) >
+      0
+  )
+}
+
+test_that("moving labels off the nodes makes no more labels overlap", {
+  # synthetic problems in which several labels are left over nodes and the
+  # spots off the nodes they can take lie over one another or over other
+  # unresolved labels; a label moves only to a spot that overlaps no more
+  # boxes than its spot over the node does, so the moves never add an
+  # overlapping pair, while labels still move off the nodes
+  moved <- 0
+  for (seed in c(4, 9, 10, 13, 122, 980)) {
+    scene <- label_fuzz_scene(seed)
+    name <- sprintf("fuzz seed %d", seed)
+    kept <- place_fuzz_scene(scene, budget = Inf, fallback = FALSE)
+    placed <- place_fuzz_scene(scene, budget = Inf)
+    expect_lte(
+      fuzz_overlap_pairs(label_fuzz_faults(scene, placed)),
+      fuzz_overlap_pairs(label_fuzz_faults(scene, kept)),
+      label = paste(name, "overlapping pairs after the moves")
+    )
+    moved <- moved + sum(placed$x != kept$x | placed$y != kept$y)
+  }
+  expect_gt(moved, 0)
+})
+
 test_that("the fallback moves each label to its best spot off the nodes", {
   # the placements of the same problems, which each move a label to the
   # least-bad of the spots it may take
