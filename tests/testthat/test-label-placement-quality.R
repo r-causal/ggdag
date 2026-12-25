@@ -500,11 +500,19 @@ hit_labels <- function(scene) {
   labels$label[hit]
 }
 
+# The box limits read back here go through grid's conversions between npc
+# and millimetres, which move them by up to about 1e-14 mm. A box the engine
+# places exactly on a limit it works to, the panel inset or the leaderless
+# ring at `min.segment.length`, can read as a hair past it, so a limit is
+# read with this much slack: far below anything drawn, and the size of the
+# engine's own nudge inside the border, `label_slide_nudge`.
+quality_readback_tolerance <- 1e-9
+
 # The labels whose boxes come closer than half a node radius to the panel
 # border.
 border_labels <- function(scene) {
   labels <- scene$labels
-  inset <- label_radius(scene) / 2
+  inset <- label_radius(scene) / 2 - quality_readback_tolerance
   outside <- labels$xmin < inset |
     labels$ymin < inset |
     labels$xmax > scene$width - inset |
@@ -857,13 +865,15 @@ test_that("a leader is drawn only when no leaderless spot exists", {
       clearance <- box_clearance(scene)
 
       # the leaders drawn are exactly the boxes past the threshold
+      # a box on the leaderless ring at `min_segment_length` has no leader
+      threshold <- min_segment_length + quality_readback_tolerance
       expect_equal(
         scene$labels$n_leaders[[1]],
-        sum(clearance > min_segment_length),
+        sum(clearance > threshold),
         label = paste(name, size_key(size), "leader count")
       )
 
-      bound <- rep(min_segment_length, nrow(scene$labels))
+      bound <- rep(threshold, nrow(scene$labels))
       expect_identical(
         far_labels(scene, bound),
         character(0),
