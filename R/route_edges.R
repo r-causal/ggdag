@@ -288,7 +288,13 @@ route_constants <- function(
 #'   otherwise.
 #' @param edges Data frame with columns `from`, `to`, and optionally
 #'   `curvature` (`NA` to route) and a `fixed_path` list column of
-#'   pre-sampled `data.frame(x, y)` paths for user-curved edges.
+#'   pre-sampled `data.frame(x, y)` paths for user-curved edges. The
+#'   optional `cut_from` and `cut_to` give the length in mm the arrow layer
+#'   cuts each end of the edge back by, and `cut_square_from` and
+#'   `cut_square_to` whether it cuts that end where the edge crosses the
+#'   square of that half side about the node instead; `NA`, or a column left
+#'   out, stands for the node's own `cap` and `square`. Only the chord
+#'   fallback reads them (see `chord_end_cuts()`).
 #' @param bounds Panel bounds `c(xmin, ymin, xmax, ymax)` in mm.
 #' @param cap Edge cap in mm, the length the arrow layer resects at an end
 #'   whose node carries no `cap` of its own, and the reference the router's
@@ -6244,14 +6250,16 @@ polyline_min_chebyshev <- function(P, ox, oy) {
 #' The length of a chord once it is cut back at its two ends
 #'
 #' The arrow layer cuts an edge back by its cap at a circle, and at a square
-#' where the edge crosses the square of half side `cap` about the centre,
+#' whose end follows the node where the edge crosses the square of half side
+#' `cap` about the centre,
 #' `cap * len / max(|dx|, |dy|)` along a straight chord of length `len`:
 #' the cap itself along an axis and up to `sqrt(2)` times it along a
 #' diagonal.
 #'
 #' @param chord A two-row matrix of the chord's start and end, in mm.
-#' @param cap The cap at each end, in mm.
-#' @param square Whether each end is drawn as a square.
+#' @param cap The cut at each end, in mm.
+#' @param square Whether each end is cut where it crosses the square of
+#'   half side `cap`.
 #' @return The length left between the two cuts, in mm, negative where the
 #'   cuts overlap.
 #' @noRd
@@ -6263,6 +6271,40 @@ chord_cut_length <- function(chord, cap, square) {
   }
   cut <- ifelse(square %in% TRUE, cap * len / max(abs(d)), cap)
   len - sum(cut)
+}
+
+#' How the arrow layer cuts back each end of each edge
+#'
+#' The layer cuts an end that follows its node by the node's cap, at a square
+#' where the edge crosses the square of that half side, and an end whose
+#' resection the user or the plotter fixed by that length, whatever the
+#' node's shape. The caller says which in the optional `edges` columns
+#' `cut_from`, `cut_to`, `cut_square_from`, and `cut_square_to`; an end it
+#' leaves `NA`, or a scene without the columns, is cut by the node's own
+#' `cap` and `square`.
+#'
+#' @param edges The scene's edges, or `NULL`.
+#' @param nodes The scene's nodes, each with its own `cap` and `square`.
+#' @param from,to The node indices of each edge's two ends.
+#' @return A list of `cut_from` and `cut_to`, in mm, and `square_from` and
+#'   `square_to`, one value per edge.
+#' @noRd
+chord_end_cuts <- function(edges, nodes, from, to) {
+  n <- length(from)
+  given <- function(name, default) {
+    value <- edges[[name]]
+    if (is.null(value)) {
+      return(default)
+    }
+    value <- rep_len(value, n)
+    ifelse(is.na(value), default, value)
+  }
+  list(
+    cut_from = given("cut_from", nodes$cap[from]),
+    cut_to = given("cut_to", nodes$cap[to]),
+    square_from = given("cut_square_from", nodes$square[from] %in% TRUE),
+    square_to = given("cut_square_to", nodes$square[to] %in% TRUE)
+  )
 }
 
 #' The routed edges to draw as their chords instead
@@ -6278,9 +6320,9 @@ chord_cut_length <- function(chord, cap, square) {
 #' `polyline_node_depths()`, into the circle or the square each node is
 #' drawn as, and a path enters a node when it passes more than
 #' `chord_fallback_graze` inside it. A chord left shorter than `min_drawn`
-#' once it is cut back at its two ends, as `chord_cut_length()` cuts it,
-#' would have no room for its arrowhead and a shaft, so its edge keeps the
-#' route. An edge that
+#' once it is cut back at its two ends as the arrow layer cuts it
+#' (`cuts`, measured by `chord_cut_length()`) would have no room for its
+#' arrowhead and a shaft, so its edge keeps the route. An edge that
 #' shares its two nodes with another edge keeps its route, since the chords
 #' of the two would be drawn on one line, and so does a fixed or straight
 #' edge. The test reads each edge on its own, so the result does not depend
@@ -6290,6 +6332,8 @@ chord_cut_length <- function(chord, cap, square) {
 #' @param paths One `data.frame(x, y)` per edge, as routed.
 #' @param mode The routed mode of every edge.
 #' @param min_drawn The shortest a chord may be drawn once cut back, in mm.
+#' @param cuts The cut at each end of each edge, as `chord_end_cuts()`
+#'   returns it; `NULL` cuts every end by its node's `cap` and `square`.
 #' @return A logical vector, one value per edge.
 #' @noRd
 chord_fallback_edges <- function(
@@ -6299,8 +6343,10 @@ chord_fallback_edges <- function(
   paths,
   clearance_ok,
   mode,
-  min_drawn = chord_fallback_shaft
+  min_drawn = chord_fallback_shaft,
+  cuts = NULL
 ) {
+  cuts <- cuts %||% chord_end_cuts(NULL, nodes, from, to)
   n_edges <- length(from)
   out <- logical(n_edges)
   pair <- paste(pmin(from, to), pmax(from, to))
@@ -6319,9 +6365,9 @@ chord_fallback_edges <- function(
       next
     }
     chord <- cbind(nodes$x[ends], nodes$y[ends])
-    if (
-      chord_cut_length(chord, nodes$cap[ends], nodes$square[ends]) < min_drawn
-    ) {
+    cut <- c(cuts$cut_from[[e]], cuts$cut_to[[e]])
+    square <- c(cuts$square_from[[e]], cuts$square_to[[e]])
+    if (chord_cut_length(chord, cut, square) < min_drawn) {
       next
     }
     route <- max(polyline_node_depths(cbind(path$x, path$y), nodes, others))
@@ -6414,8 +6460,8 @@ route_scene_mm <- function(
   assemble <- function() {
     # a route that lost its clearance and passed deeper into a node than its
     # chord passes into any is drawn as the chord, from centre to centre, and
-    # the arrow layer cuts it back by each end's own cap, which must leave
-    # room for the ornaments the layer draws on it
+    # the arrow layer cuts it back at each end as it cuts that end, which
+    # must leave room for the ornaments the layer draws on it
     fallback <- if (mode == "straight" || !isTRUE(opts$chord_fallback)) {
       logical(n_edges)
     } else {
@@ -6426,7 +6472,8 @@ route_scene_mm <- function(
         paths,
         clearance_ok,
         mode_out,
-        max(chord_fallback_shaft, opts$head_reach + opts$fins_reach)
+        max(chord_fallback_shaft, opts$head_reach + opts$fins_reach),
+        chord_end_cuts(edges, nodes, from, to)
       )
     }
     for (e in which(fallback)) {

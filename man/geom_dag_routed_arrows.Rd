@@ -213,10 +213,15 @@ judged on its own, so the fallback is as deterministic as the routing: the
 other edges keep their routes, an edge whose straight line passes about as
 deep inside a node as its route does keeps its route, and so does an edge
 that shares its two nodes with another edge, or whose straight line, cut
-back at its two nodes, would be shorter than 3 mm or than its arrowhead
-and fins together. At a square node the line is cut back where it crosses
-the square, which along a diagonal is farther from the centre than the
-cap.
+back at its two nodes as the layer cuts it, would be shorter than 3 mm or
+than its arrowhead and fins together. Where the edges follow the nodes,
+the line is cut back at a square node where it crosses the square, which
+along a diagonal is farther from the centre than the cap; where \code{resect},
+\code{resect_head}, or \code{resect_fins}, or the \code{edge_cap} of a quick plot, fixes
+the length, that end is cut back by that length, whatever the node's
+shape. Where several routed layers draw the edges of one orthogonal
+scene, each line is cut back by the cap and shape of its nodes, so that
+every layer routes the same scene.
 
 A routed path is stroked at one width along its length, so
 \code{linewidth_head} and \code{linewidth_fins} taper only the arcs drawn for

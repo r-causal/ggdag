@@ -5144,7 +5144,22 @@ route_label_obstacles <- function(edges, spec, nodes, par, bounds) {
       curvature = NA_real_,
       stringsAsFactors = FALSE
     )
+    # the router's chord fallback reads how the arrow layer cuts back each
+    # end, which a layer says only of a scene it draws alone, as it does
+    if (!narrow_rows) {
+      edge_input$cut_from <- cap_fins[in_scene]
+      edge_input$cut_to <- cap_head[in_scene]
+      edge_input$cut_square_from <- chords$square_fins[in_scene] %in% TRUE
+      edge_input$cut_square_to <- chords$square_head[in_scene] %in% TRUE
+    }
     if (!is.null(scene_pinned) && nrow(scene_pinned) > 0) {
+      # a pinned edge is never drawn as its chord
+      if (!narrow_rows) {
+        scene_pinned$cut_from <- NA_real_
+        scene_pinned$cut_to <- NA_real_
+        scene_pinned$cut_square_from <- NA
+        scene_pinned$cut_square_to <- NA
+      }
       edge_input$fixed_path <- vector("list", nrow(edge_input))
       edge_input <- rbind(edge_input, scene_pinned)
     }

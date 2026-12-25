@@ -563,6 +563,14 @@ makeContent.dag_routed_edges <- function(x) {
     curvature = curvature,
     stringsAsFactors = FALSE
   )
+  # the router's chord fallback reads how the layer cuts back each end; where
+  # other layers draw edges of the panel's scene, every layer hands the router
+  # the same edges, so none of them says, and the router cuts each end by the
+  # cap and shape of its node
+  if (length(theirs) == 0) {
+    cuts <- routed_end_cuts(edges, par)
+    edge_input[names(cuts)] <- cuts
+  }
   # an arc the user asked for is never rerouted, but the router still has to
   # see where it goes, so it arrives as a placed obstacle rather than a chord
   if (any(is_arc)) {
@@ -910,6 +918,35 @@ routed_node_shapes <- function(nodes, data, start_keys, end_keys, has_end) {
   nodes$outline[known] <- found$outline[at[known]]
   nodes$square[known] <- found$square[at[known]]
   nodes
+}
+
+# How the layer cuts back each end of the rows `edges` it draws, for the
+# router's chord fallback to read: by the resection the end holds, which is
+# the half side of the square the end is cut at where it follows a square
+# node (`.ggdag_square_fins` and `.ggdag_square_head`), and a length the
+# layer cuts by whatever the node's shape where the user or the plotter fixed
+# it. The fins are drawn at an edge's start and the head at its end. A length
+# that is not a number is read as no cut, the way `routed_resect_mm()` reads
+# it.
+routed_end_cuts <- function(edges, par) {
+  n <- nrow(edges)
+  mm <- function(value) {
+    if (grid::is.unit(value)) {
+      value <- grid::convertWidth(value, "mm", valueOnly = TRUE)
+    }
+    value <- suppressWarnings(as.numeric(rep_len(value, n)))
+    value[!is.finite(value)] <- 0
+    value
+  }
+  square <- function(flag) {
+    if (is.null(flag)) logical(n) else flag %in% TRUE
+  }
+  list(
+    cut_from = mm(edges$resect_fins %||% par$resect$fins),
+    cut_to = mm(edges$resect_head %||% par$resect$head),
+    cut_square_from = square(edges$.ggdag_square_fins),
+    cut_square_to = square(edges$.ggdag_square_head)
+  )
 }
 
 # A value that may already be a unit, as a unit of `units`.
@@ -2239,10 +2276,15 @@ dag_routed_arrow_layer <- function(
 #' other edges keep their routes, an edge whose straight line passes about as
 #' deep inside a node as its route does keeps its route, and so does an edge
 #' that shares its two nodes with another edge, or whose straight line, cut
-#' back at its two nodes, would be shorter than 3 mm or than its arrowhead
-#' and fins together. At a square node the line is cut back where it crosses
-#' the square, which along a diagonal is farther from the centre than the
-#' cap.
+#' back at its two nodes as the layer cuts it, would be shorter than 3 mm or
+#' than its arrowhead and fins together. Where the edges follow the nodes,
+#' the line is cut back at a square node where it crosses the square, which
+#' along a diagonal is farther from the centre than the cap; where `resect`,
+#' `resect_head`, or `resect_fins`, or the `edge_cap` of a quick plot, fixes
+#' the length, that end is cut back by that length, whatever the node's
+#' shape. Where several routed layers draw the edges of one orthogonal
+#' scene, each line is cut back by the cap and shape of its nodes, so that
+#' every layer routes the same scene.
 #'
 #' A routed path is stroked at one width along its length, so
 #' `linewidth_head` and `linewidth_fins` taper only the arcs drawn for
