@@ -847,3 +847,40 @@ test_that("a seeded layout is the layout drawn after setting that seed", {
     )
   }
 })
+
+# -- the layout ggdag computes stays out of the dagitty object ---------------
+
+test_that("tidy_dagitty() leaves a computed layout out of a DAG without coordinates", {
+  # framework's CRAN test of exporting a tidy DAG, which passes under ggdag
+  # 0.2.13: ggdag's own layout is not sent as positions
+  graph <- dagify(
+    cancer ~ smoking + age + genotype,
+    smoking ~ age + genotype,
+    exposure = "smoking",
+    outcome = "cancer",
+    latent = "genotype",
+    labels = c(smoking = "Smoking", genotype = "Genotype")
+  )
+  tidy <- tidy_dagitty(graph, seed = 1)
+  dag_text <- paste(as.character(pull_dag(tidy)), collapse = "\n")
+  expect_false(grepl("pos=", dag_text, fixed = TRUE))
+  expect_match(dag_text, "genotype [latent]", fixed = TRUE)
+  expect_identical(label(pull_dag(tidy)), label(graph))
+
+  # so a layout named when the DAG is tidied again is the one drawn
+  circle <- tidy_dagitty(pull_dag(tidy), layout = "circle")
+  nodes <- unique(pull_dag_data(circle)[, c("name", "x", "y")])
+  expect_equal(sqrt(nodes$x^2 + nodes$y^2), rep(1, nrow(nodes)))
+})
+
+test_that("tidy_dagitty() keeps the coordinates a DAG came with in step with its data", {
+  dag <- dagify(
+    y ~ x,
+    coords = list(x = c(x = 0, y = 1), y = c(x = 0, y = 0))
+  )
+  tidy <- tidy_dagitty(dag)
+  expect_equal(
+    dagitty::coordinates(pull_dag(tidy)),
+    list(x = c(x = 0, y = 1), y = c(x = 0, y = 0))
+  )
+})
