@@ -165,6 +165,12 @@
 #'   wider gaps do, rather than merging onto the centre row. The arrow layer
 #'   sets it when the scene holds the edges of more than one layer, where an
 #'   edge merged into the run of another layer's edge is drawn under it.
+#' @param chord_fallback Whether an edge whose route lost its clearance and
+#'   went into the disc of a node its straight chord stays out of is
+#'   returned as that chord (see `chord_fallback_edges()`). The arrow layer
+#'   and the automatic label engine set it, through `route_opts_from()`, so
+#'   that both draw and trace the chord; left `FALSE`, every route is
+#'   returned as the router found it.
 #' @return A named list of constants.
 #' @noRd
 route_constants <- function(
@@ -181,7 +187,8 @@ route_constants <- function(
   sagitta_max = NULL,
   head_reach = NULL,
   fins_reach = NULL,
-  narrow_rows = FALSE
+  narrow_rows = FALSE,
+  chord_fallback = FALSE
 ) {
   layer_axis <- if (identical(layer_axis, c("auto", "x", "y"))) {
     "auto"
@@ -212,6 +219,7 @@ route_constants <- function(
     head_reach = head_reach %||% 2,
     fins_reach = fins_reach %||% 0,
     narrow_rows = isTRUE(narrow_rows),
+    chord_fallback = isTRUE(chord_fallback),
     head_w = 1.3,
     head_margin = sep_e / 2,
     R = r_ref + m,
@@ -305,8 +313,8 @@ route_constants <- function(
 #' @return A list with `paths` (one `data.frame(x, y)` per edge, in input
 #'   order), `meta` (one row per edge: `edge`, `routed`, `mode`, `side`,
 #'   `n_waypoints`, `waypoint_layers`, `clearance_ok`, `sagitta_ratio`,
-#'   `sagitta_capped`), and `waypoints` (one `data.frame(x, y, layer)` per
-#'   edge). `mode` is `"soft"` for a chord nudged past a grazed disc or
+#'   `sagitta_capped`, and `chord_fallback` when `opts$chord_fallback` is
+#'   set), and `waypoints` (one `data.frame(x, y, layer)` per edge). `mode` is `"soft"` for a chord nudged past a grazed disc or
 #'   another edge's drawn arrowhead, `"bow"` for a free bow, and
 #'   `"interior"` or `"periphery"` for a spanning route through the
 #'   layers' slots. `clearance_ok` is `FALSE` when the drawn curve could
@@ -322,6 +330,13 @@ route_constants <- function(
 #'   the last of the three needs a cap on the spanning tier to have been
 #'   written, so under the default constants, where that cap is `Inf`, a
 #'   `TRUE` is not evidence that a bow was rebuilt over a cap.
+#'   `chord_fallback` marks an edge whose route lost its clearance and went
+#'   into the disc of a node its straight chord stays out of, and which is
+#'   drawn as that chord instead when `opts$chord_fallback` is set (see
+#'   `chord_fallback_edges()`): its path
+#'   runs from centre to centre, its mode is `"straight"`, it is not
+#'   `routed`, and its `clearance_ok` says whether the chord keeps `R` from
+#'   every other disc.
 #'   In orthogonal mode `meta` also carries `resect_head` and `resect_fins`,
 #'   the arc length in mm the arrow layer cuts from each end of the path:
 #'   `cap - r + sqrt(r^2 - o^2)` for a port offset `o` from the centre line
@@ -3836,11 +3851,23 @@ route_orthogonal_scene <- function(
   routable <- !is_fixed & info$Lc > 0 & from != to
   R_node <- nodes$r + opts$m
   rc <- opts$rc
-  stub <- opts$r_ref + cap + rc
   # the resect is measured from the node centre, so a bend vertex needs only
   # the cap, the arrowhead or the corner arc, and the corner's tangent length
-  # past the centre; the nominal stub carries the radius as slack
-  stub_min <- cap + max(opts$head, rc) + rc
+  # past the centre; the nominal stub carries the radius as slack. Both are
+  # read at each node from the larger of its own face and cap and the
+  # scene's reference ones, so a node drawn larger than the reference keeps
+  # a run long enough for the head it takes, and a smaller one keeps the
+  # reference run
+  node_face <- pmax(nodes$face, opts$r_ref)
+  node_cap <- pmax(nodes$cap, cap)
+  node_stub <- node_face + node_cap + rc
+  node_stub_min <- node_cap + max(opts$head, rc) + rc
+  # the nominal stub and the stub floor of an edge's own runs, at the larger
+  # of its two ends
+  edge_stub <- function(e) {
+    ends <- c(from[[e]], to[[e]])
+    c(max(node_stub[ends]), max(node_stub_min[ends]))
+  }
   tol <- 1e-3
 
   # canonical endpoints: the source is the left (or lower) node
@@ -4108,7 +4135,7 @@ route_orthogonal_scene <- function(
       nodes,
       R_node,
       extra[[e]],
-      c(stub, stub_min),
+      edge_stub(e),
       c(
         at_top[[a[[e]]]] && at_top[[b[[e]]]],
         at_bottom[[a[[e]]]] && at_bottom[[b[[e]]]]
@@ -4277,11 +4304,20 @@ route_orthogonal_scene <- function(
       function(m) ortho_target_side(ifelse(info$reversed[m], -1L, 1L)),
       integer(1)
     )
+    flank <- layers$members[c(g, g + 1L)]
     pos <- ortho_slot_positions(
       segs,
       c(layers$x[[g]], layers$x[[g + 1L]]),
       opts,
-      cap,
+      list(
+        stub = vapply(flank, function(m) max(node_stub[m]), numeric(1)),
+        cap = vapply(flank, function(m) max(node_cap[m]), numeric(1)),
+        soft = vapply(
+          flank,
+          function(m) max(opts$R_soft, node_face[m] + opts$m_min),
+          numeric(1)
+        )
+      ),
       direction
     )
     for (k in seq_along(segs$members)) {
@@ -4485,7 +4521,7 @@ route_orthogonal_scene <- function(
       span[[e]],
       shift[[e]],
       fr$u,
-      stub,
+      edge_stub(e)[[1]],
       port_s[[e]],
       port_t[[e]],
       if (info$reversed[[e]]) port_y[[e]] else 0,
@@ -5436,18 +5472,25 @@ ortho_gap_segments <- function(
 #' first rung of a ladder that holds them, each rung giving up something the
 #' one before kept:
 #'
-#' * Rung 0: the nominal stub `r_ref + cap + rc` at both ends; the ranks are
-#'   spread evenly over the band, `x = lo + rank * (hi - lo) / (K + 1)`,
+#' Each end of the gap has a stub of its own, read from the nodes of the
+#' layer on that side: the nominal stub `face + cap + rc` and the floor
+#' `stub_min = cap + max(head, rc) + rc` a bend vertex needs past a node
+#' centre, at the largest face and cap of the layer, and never below the
+#' scene's reference `r_ref` and `cap`. In a scene of one node size the two
+#' ends are equal and every rung is symmetric about the gap's midpoint.
+#'
+#' * Rung 0: the nominal stub at each end; the ranks are spread evenly over
+#'   the band between the stubs, `x = lo + rank * (hi - lo) / (K + 1)`,
 #'   when that keeps neighbouring ranks `sep_e` apart, and otherwise centred
 #'   on the band midpoint `sep_e` apart when the band holds them all.
-#' * Rung 1: the stub shrinks to `max(stub_min, (G - sep_e (K - 1)) / 2)`,
-#'   where `stub_min = cap + max(head, rc) + rc` is the floor a bend vertex
-#'   needs past a node centre, and the slots stay `sep_e` apart about the
-#'   midpoint.
-#' * Rung 2: the stub is at its floor and the spacing tightens to
-#'   `(G - 2 stub_min) / (K - 1)`, no closer than `sep_min`.
+#' * Rung 1: the stubs shrink toward their floors, each giving up the same
+#'   share of what it holds above its floor, until the two stubs and the
+#'   slots `sep_e` apart between them fill the gap.
+#' * Rung 2: the stubs are at their floors and the spacing tightens to
+#'   `(G - stub_min_left - stub_min_right) / (K - 1)`, no closer than
+#'   `sep_min`.
 #' * Rung 3: the spacing is `sep_min` and the corner radius shrinks, with
-#'   the stub floor following it, no further than `rc_min`.
+#'   the stub floors following it, no further than `rc_min`.
 #' * Rung 4: no stub fits. The gap is flagged `narrow` and its edges lose
 #'   their clearance. The slot nearest the target is the run every
 #'   arrowhead out of the gap is drawn on, and the base of each head sits
@@ -5479,15 +5522,24 @@ ortho_gap_segments <- function(
 #'   gap, while those out of a narrow gap short of the floor, or one with
 #'   no target side, keep the centre row.
 #'
+#' The `cap` and `R_soft` of rung 4 are read at the side they belong to:
+#' the head run is the target layer's cap plus `head`, and the soft band is
+#' the source layer's.
+#'
+#' @param ends The two ends of the gap, the left layer's first: `stub`, the
+#'   nominal stubs; `cap`, the largest cap of each layer; and `soft`, the
+#'   soft band of each layer, the larger of `R_soft` and the layer's largest
+#'   face plus `m_min`.
 #' @param direction One value per segment: `1` when its edges all point to
 #'   the right layer, `-1` when they all point to the left one, and `0` when
 #'   the segment carries both, from `ortho_target_side()`.
 #' @return A list with `x` (the slot of every segment, `NA` for a degenerate
 #'   one), `narrow`, `floored`, `rc` (the corner radius the gap needs), and
-#'   `ladder`, a one-row data frame with `width`, `ranks`, `rung`, `stub`,
-#'   and `spacing`, `NULL` when no segment took a slot.
+#'   `ladder`, a one-row data frame with `width`, `ranks`, `rung`, `stub`
+#'   (the mean of the two ends' stubs), and `spacing`, `NULL` when no
+#'   segment took a slot.
 #' @noRd
-ortho_slot_positions <- function(segs, gap, opts, cap, direction) {
+ortho_slot_positions <- function(segs, gap, opts, ends, direction) {
   x <- rep(NA_real_, length(segs$lo))
   live <- which(!segs$degenerate)
   if (length(live) == 0) {
@@ -5514,13 +5566,19 @@ ortho_slot_positions <- function(segs, gap, opts, cap, direction) {
   sep_e <- opts$sep_e
   sep_min <- opts$sep_min
   rc <- opts$rc
+  cap <- ends$cap
+  # the stub floor at each end, the left layer's first
   stub_of <- function(rc) cap + max(opts$head, rc) + rc
   stub_min <- stub_of(rc)
-  centred <- function(spacing) mid + (ranks - (K + 1) / 2) * spacing
+  # slots `spacing` apart centred on the midpoint of the band between the
+  # two stubs, which is the gap's midpoint when the stubs are equal
+  centred <- function(spacing, stubs) {
+    mid + (stubs[[1]] - stubs[[2]]) / 2 + (ranks - (K + 1) / 2) * spacing
+  }
   from_left <- function(stub, spacing) gap[[1]] + stub + (ranks - 1) * spacing
 
-  stub0 <- opts$r_ref + cap + rc
-  width0 <- G - 2 * stub0
+  stub0 <- ends$stub
+  width0 <- G - (stub0[[1]] + stub0[[2]])
   even <- width0 >= 0 && (K < 2 || width0 / (K + 1) >= sep_e - eps)
   narrow <- FALSE
   floored <- FALSE
@@ -5529,30 +5587,42 @@ ortho_slot_positions <- function(segs, gap, opts, cap, direction) {
     rung <- 0L
     stub <- stub0
     spacing <- width0 / (K + 1)
-    pos <- gap[[1]] + stub0 + ranks * spacing
+    pos <- gap[[1]] + stub0[[1]] + ranks * spacing
   } else if (width0 >= (K - 1) * sep_e - eps) {
     rung <- 0L
     stub <- stub0
     spacing <- sep_e
-    pos <- centred(sep_e)
-  } else if ((G - sep_e * (K - 1)) / 2 >= stub_min - eps) {
+    pos <- centred(sep_e, stub0)
+  } else if (
+    (G - sep_e * (K - 1)) / 2 >= (stub_min[[1]] + stub_min[[2]]) / 2 - eps
+  ) {
+    # the two stubs give up the same share of what each holds above its
+    # floor, so they meet their floors together
     rung <- 1L
-    stub <- (G - sep_e * (K - 1)) / 2
+    above <- pmax(stub0 - stub_min, 0)
+    slack <- G - sep_e * (K - 1) - (stub_min[[1]] + stub_min[[2]])
+    t <- if (sum(above) > eps) min(max(slack / sum(above), 0), 1) else 0
+    stub <- stub_min + t * above
     spacing <- sep_e
-    pos <- centred(sep_e)
-  } else if (K >= 2 && (G - 2 * stub_min) / (K - 1) >= sep_min - eps) {
+    pos <- centred(sep_e, stub)
+    # the two stubs and the slots between them fill the gap
+    stub_mean <- (G - sep_e * (K - 1)) / 2
+  } else if (
+    K >= 2 &&
+      (G - (stub_min[[1]] + stub_min[[2]])) / (K - 1) >= sep_min - eps
+  ) {
     rung <- 2L
     stub <- stub_min
-    spacing <- (G - 2 * stub_min) / (K - 1)
-    pos <- from_left(stub, spacing)
+    spacing <- (G - (stub_min[[1]] + stub_min[[2]])) / (K - 1)
+    pos <- from_left(stub[[1]], spacing)
   } else {
     # the stub the gap can afford at sep_min spacing, and the corner radius
-    # whose floor fits inside it
-    afford <- (G - sep_min * (K - 1)) / 2
-    rc3 <- if ((afford - cap) / 2 > opts$head) {
-      (afford - cap) / 2
+    # whose floor fits inside it at both ends
+    afford <- (G - sep_min * (K - 1)) / 2 - (cap[[1]] + cap[[2]]) / 2
+    rc3 <- if (afford / 2 > opts$head) {
+      afford / 2
     } else {
-      afford - cap - opts$head
+      afford - opts$head
     }
     rc3 <- min(rc3, rc)
     if (rc3 >= opts$rc_min - eps) {
@@ -5560,31 +5630,32 @@ ortho_slot_positions <- function(segs, gap, opts, cap, direction) {
       rc_g <- rc3
       stub <- stub_of(rc3)
       spacing <- sep_min
-      pos <- from_left(stub, spacing)
+      pos <- from_left(stub[[1]], spacing)
     } else {
       rung <- 4L
       rc_g <- opts$rc_min
       narrow <- TRUE
-      stub <- NA_real_
+      stub <- c(NA_real_, NA_real_)
       target <- ortho_target_side(direction[live])
-      head_run <- cap + opts$head
       if (target == 0L) {
         # crossed both ways, the gap has no target side to keep a head run
         # for, so the slots are centred between the two soft bands
-        width4 <- G - 2 * opts$R_soft
+        width4 <- G - (ends$soft[[1]] + ends$soft[[2]])
         spacing <- if (K >= 2) {
           max(min(sep_e, width4 / (K - 1)), sep_min)
         } else {
           sep_e
         }
-        pos <- centred(spacing)
+        pos <- centred(spacing, ends$soft)
       } else {
         # the band runs from the source's soft band to the head run and
         # its margin before the target, measured from the source layer.
         # The slots are centred in it when they fit; otherwise they are
         # anchored at the head run and overflow toward the source, no
         # further than the source layer's centre line
-        band_lo <- opts$R_soft
+        source_end <- if (target > 0) 1L else 2L
+        head_run <- cap[[3L - source_end]] + opts$head
+        band_lo <- ends$soft[[source_end]]
         band_hi <- G - (head_run + opts$head_margin)
         band_w <- band_hi - band_lo
         spacing <- if (K >= 2) {
@@ -5616,6 +5687,9 @@ ortho_slot_positions <- function(segs, gap, opts, cap, direction) {
     }
   }
   x[live] <- pos
+  if (rung != 1L) {
+    stub_mean <- (stub[[1]] + stub[[2]]) / 2
+  }
   list(
     x = x,
     narrow = narrow,
@@ -5625,7 +5699,7 @@ ortho_slot_positions <- function(segs, gap, opts, cap, direction) {
       width = G,
       ranks = K,
       rung = rung,
-      stub = stub,
+      stub = stub_mean,
       spacing = spacing
     )
   )
@@ -6096,6 +6170,56 @@ polyline_min_dist <- function(P, ox, oy) {
   )
 }
 
+# How far inside a node's disc a drawn path may pass, in mm, before it is
+# read as entering the disc: a graze this shallow is hidden under the line
+chord_fallback_graze <- 0.05
+
+#' The routed edges to draw as their chords instead
+#'
+#' An edge is drawn as its straight chord when its route could not be kept
+#' clear of the discs (`clearance_ok` is `FALSE`), its routed path enters
+#' the disc of a node other than its own two, and the chord between the two
+#' centres enters none: routing that edge drew it through a node the chord
+#' passes by. A path enters a disc when it passes more than
+#' `chord_fallback_graze` inside it. An edge that shares its two nodes with
+#' another edge keeps its route, since the chords of the two would be drawn
+#' on one line, and so does a fixed or straight edge. The test reads each
+#' edge on its own, so the result does not depend on the order of the edges.
+#'
+#' @param paths One `data.frame(x, y)` per edge, as routed.
+#' @param mode The routed mode of every edge.
+#' @return A logical vector, one value per edge.
+#' @noRd
+chord_fallback_edges <- function(nodes, from, to, paths, clearance_ok, mode) {
+  n_edges <- length(from)
+  out <- logical(n_edges)
+  pair <- paste(pmin(from, to), pmax(from, to))
+  shared <- pair %in% pair[duplicated(pair)]
+  candidates <- which(
+    !clearance_ok &
+      !mode %in% c("straight", "fixed") &
+      from != to &
+      !shared
+  )
+  depth <- function(P, others) {
+    max(
+      nodes$r[others] - polyline_min_dist(P, nodes$x[others], nodes$y[others])
+    )
+  }
+  for (e in candidates) {
+    ends <- c(from[[e]], to[[e]])
+    others <- setdiff(seq_len(nrow(nodes)), ends)
+    path <- paths[[e]]
+    if (length(others) == 0 || nrow(path) < 2) {
+      next
+    }
+    chord <- cbind(nodes$x[ends], nodes$y[ends])
+    out[[e]] <- depth(chord, others) <= chord_fallback_graze &&
+      depth(cbind(path$x, path$y), others) > chord_fallback_graze
+  }
+  out
+}
+
 # Engine -------------------------------------------------------------------------------------
 
 #' Route a canonically oriented scene
@@ -6174,6 +6298,36 @@ route_scene_mm <- function(
   resect_fins <- NULL
   ortho <- NULL
   assemble <- function() {
+    # a route that lost its clearance and went into a disc its chord stays
+    # out of is drawn as the chord, from centre to centre, and the arrow
+    # layer cuts it back by each end's own cap
+    fallback <- if (mode == "straight" || !isTRUE(opts$chord_fallback)) {
+      logical(n_edges)
+    } else {
+      chord_fallback_edges(nodes, from, to, paths, clearance_ok, mode_out)
+    }
+    for (e in which(fallback)) {
+      ends <- c(from[[e]], to[[e]])
+      others <- setdiff(seq_len(nrow(nodes)), ends)
+      chord <- cbind(nodes$x[ends], nodes$y[ends])
+      paths[[e]] <- df_cols(x = chord[, 1], y = chord[, 2])
+      waypoints[[e]] <- empty_waypoints()
+      routed[[e]] <- FALSE
+      mode_out[[e]] <- "straight"
+      side_out[[e]] <- NA_real_
+      n_wp[[e]] <- 0L
+      wp_layers[[e]] <- integer(0)
+      clearance_ok[[e]] <- all(
+        polyline_min_dist(chord, nodes$x[others], nodes$y[others]) >=
+          nodes$r[others] + opts$m - opts$verify_tol
+      )
+      sagitta[[e]] <- 0
+      capped[[e]] <- FALSE
+      if (!is.null(resect_head)) {
+        resect_head[[e]] <- nodes$cap[[to[[e]]]]
+        resect_fins[[e]] <- nodes$cap[[from[[e]]]]
+      }
+    }
     meta <- df_cols(
       edge = paste0(from_name, "->", to_name),
       routed = routed,
@@ -6185,6 +6339,9 @@ route_scene_mm <- function(
       sagitta_ratio = sagitta,
       sagitta_capped = capped
     )
+    if (isTRUE(opts$chord_fallback)) {
+      meta$chord_fallback <- fallback
+    }
     # orthogonal mode reports the resect each end needs and the ladder
     if (!is.null(resect_head)) {
       meta$resect_head <- resect_head

@@ -2221,7 +2221,20 @@ dag_routed_arrow_layer <- function(
 #' layers drawing edges in the panel draw, each at the line width it sets, so
 #' layers whose ornaments differ only in how far they reach, at different line
 #' widths or with heads of different lengths or shapes, still route together; a
-#' line width mapped to the data does not move the routes.
+#' line width mapped to the data does not move the routes. Each gap also keeps
+#' the stub the largest node beside it needs, so where the node size is mapped
+#' to the data, a node drawn larger than the rest still has a run into it long
+#' enough for its arrowhead.
+#'
+#' The router cannot always keep a route clear of the nodes: a gap between
+#' layers can be too narrow for the orthogonal runs it holds, and a spline can
+#' find no curve past a crowded stretch. When such a route passes through a
+#' node that the edge's straight line passes by, the edge is drawn as that
+#' straight line instead, cut back at its two nodes as an unrouted edge is.
+#' Each edge is judged on its own, so the fallback is as deterministic as the
+#' routing: the other edges keep their routes, an edge whose straight line
+#' passes through a node as well keeps its route, and so does an edge that
+#' shares its two nodes with another edge.
 #'
 #' A routed path is stroked at one width along its length, so
 #' `linewidth_head` and `linewidth_fins` taper only the arcs drawn for
