@@ -1834,3 +1834,77 @@ test_that("geom_dag() sees the DAG aesthetics mapped after it", {
 
   expect_no_error(ggplot2::ggplot_build(ggplot(dag) + geom_dag() + aes_dag()))
 })
+
+# -- bidirected edges draw two heads under every edge type ------------------
+
+# For each edge layer of `p`: the directions of the edges it draws and the
+# number of heads it draws on each, one for an arrow at one end and two for an
+# arrow at both ends or a ggarrow layer with fins.
+edge_layer_heads <- function(p) {
+  dag_data <- p$data
+  if (is.tidy_dagitty(dag_data)) {
+    dag_data <- pull_dag_data(dag_data)
+  }
+  out <- list()
+  for (layer in p$layers) {
+    heads <- if (inherits(layer$geom, "GeomDAGEdgePath")) {
+      if (identical(as.integer(layer$geom_params$arrow$ends), 3L)) 2 else 1
+    } else if (
+      inherits(
+        layer$geom,
+        c("GeomDAGArrow", "GeomDAGArrowCurve", "GeomDAGRoutedArrow")
+      )
+    ) {
+      1 + !is.null(layer$geom_params$arrow$fins)
+    } else {
+      next
+    }
+    rows <- if (inherits(layer$data, "waiver")) {
+      dag_data
+    } else {
+      edge_layer_data(layer, dag_data)
+    }
+    # a routed layer carries every row and marks the ones it draws
+    if (".ggdag_draw" %in% names(rows)) {
+      rows <- rows[rows$.ggdag_draw, , drop = FALSE]
+    }
+    rows <- rows[!is.na(rows$to), , drop = FALSE]
+    if (nrow(rows) == 0) {
+      next
+    }
+    out[[length(out) + 1]] <- data.frame(
+      direction = as.character(rows$direction),
+      heads = heads
+    )
+  }
+  do.call(rbind, out)
+}
+
+test_that("bidirected edges draw a head at both ends under every edge type", {
+  dag <- dagify(y ~ x + z, x ~ z, y ~ ~z)
+  check <- function(p, label) {
+    drawn <- edge_layer_heads(p)
+    expect_setequal(drawn$direction, c("->", "<->"))
+    expect_true(all(drawn$heads[drawn$direction == "<->"] == 2), label = label)
+    expect_true(all(drawn$heads[drawn$direction == "->"] == 1), label = label)
+  }
+  for (engine in c("ggraph", "ggarrow")) {
+    for (type in c("link_arc", "link", "arc", "diagonal")) {
+      label <- paste(engine, type)
+      check(ggdag(dag, edge_type = type, edge_engine = engine), label)
+      check(
+        ggdag_adjust(dag, var = "x", edge_type = type, edge_engine = engine),
+        paste("ggdag_adjust()", label)
+      )
+    }
+  }
+  check(
+    ggdag(
+      dag,
+      edge_type = "link",
+      edge_engine = "ggarrow",
+      edge_route = "spline"
+    ),
+    "routed ggarrow link"
+  )
+})
