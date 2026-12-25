@@ -297,3 +297,4 @@ importFrom(pillar,
 importFrom(purrr,"%||%")
 importFrom(stats,setNames)
 importFrom(tidygraph,as_tbl_graph)
+useDynLib(ggdag, .registration = TRUE)

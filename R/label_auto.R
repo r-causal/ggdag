@@ -645,29 +645,29 @@ place_dag_labels <- function(
   # the box grown by half of them.
   overlap_entries <- function(i, js) {
     cand <- candidates[[i]]
-    half_w <- labels$width[i] / 2 + label_index_slack
-    half_h <- labels$height[i] / 2 + label_index_slack
-    pairs <- label_cell_pairs(
-      candidate_lookup(i),
-      box_xmin[js] - half_w,
-      box_ymin[js] - half_h,
-      box_xmax[js] + half_w,
-      box_ymax[js] + half_h
+    index <- candidate_lookup(i)
+    out <- lk_overlap_entries(
+      index$start,
+      index$order,
+      index$cell,
+      index$col0,
+      index$row0,
+      index$n_cols,
+      index$n_rows,
+      cand$xmin,
+      cand$ymin,
+      cand$xmax,
+      cand$ymax,
+      labels$width[i] / 2 + label_index_slack,
+      labels$height[i] / 2 + label_index_slack,
+      as.integer(js),
+      box_xmin,
+      box_ymin,
+      box_xmax,
+      box_ymax
     )
-    k <- pairs$point
-    j <- js[pairs$box]
-    area <- rect_overlap_area(
-      cand$xmin[k],
-      cand$ymin[k],
-      cand$xmax[k],
-      cand$ymax[k],
-      box_xmin[j],
-      box_ymin[j],
-      box_xmax[j],
-      box_ymax[j]
-    )
-    hit <- area > 0
-    list(k = k[hit], j = j[hit], area = area[hit])
+    count_label_work(out$work)
+    list(k = out$k, j = out$j, area = out$area)
   }
 
   # The candidates of label `i` whose leader crosses each placed box in
@@ -709,39 +709,33 @@ place_dag_labels <- function(
     q <- c(seq_along(js), wrap_lo, wrap_hi)
     from <- c(pmax(lo, -pi), lo[wrap_lo] + 2 * pi, rep(-pi, length(wrap_hi)))
     to <- c(pmin(hi, pi), rep(pi, length(wrap_lo)), hi[wrap_hi] - 2 * pi)
-    first <- findInterval(from, rays$angle, left.open = TRUE) + 1L
-    last <- findInterval(to, rays$angle)
-    count <- pmax(0L, last - first + 1L)
-    pos <- sequence(count, from = first)
-    jq <- rep(q, count)
-    near <- rays$length[pos] >= reach[jq]
-    pos <- pos[near]
-    jq <- jq[near]
-    k <- rays$k[pos]
-    j <- js[jq]
     bbox <- leader_bbox_static[[i]]
-    near <- bbox$xmin[k] <= box_xmax[j] &
-      bbox$xmax[k] >= box_xmin[j] &
-      bbox$ymin[k] <= box_ymax[j] &
-      bbox$ymax[k] >= box_ymin[j]
-    k <- k[near]
-    j <- j[near]
-    if (length(k) == 0) {
-      return(none)
-    }
     segment <- leader_static[[i]]
-    dist <- rect_segment_dist(
-      box_xmin[j],
-      box_ymin[j],
-      box_xmax[j],
-      box_ymax[j],
-      segment$x0[k],
-      segment$y0[k],
-      segment$x1[k],
-      segment$y1[k]
+    out <- lk_crossing_pairs(
+      rays$k,
+      rays$angle,
+      rays$length,
+      from,
+      to,
+      as.integer(q),
+      reach,
+      as.integer(js),
+      bbox$xmin,
+      bbox$xmax,
+      bbox$ymin,
+      bbox$ymax,
+      box_xmin,
+      box_ymin,
+      box_xmax,
+      box_ymax,
+      segment$x0,
+      segment$y0,
+      segment$x1,
+      segment$y1,
+      label_edge_clearance
     )
-    hit <- dist < label_edge_clearance
-    list(k = k[hit], j = j[hit])
+    count_label_work(out$work)
+    list(k = out$k, j = out$j)
   }
 
   add_candidates <- function(i, cand) {
@@ -960,13 +954,6 @@ place_dag_labels <- function(
     }
     moved <- logical(n)
     moved[stale] <- TRUE
-    keep <- !moved[overlap_j[[i]]]
-    ov_k <- overlap_k[[i]][keep]
-    ov_j <- overlap_j[[i]][keep]
-    ov_area <- overlap_area[[i]][keep]
-    keep <- !moved[crossing_j[[i]]]
-    cr_k <- crossing_k[[i]][keep]
-    cr_j <- crossing_j[[i]][keep]
     e <- label_extent[[i]]
     near <- stale[
       box_xmin[stale] <= e[[3]] &
@@ -974,20 +961,30 @@ place_dag_labels <- function(
         box_ymin[stale] <= e[[4]] &
         box_ymax[stale] >= e[[2]]
     ]
+    overlaps <- list(k = integer(), j = integer(), area = numeric())
+    crossings <- list(k = integer(), j = integer())
     if (length(near) > 0) {
       overlaps <- overlap_entries(i, near)
-      ov_k <- c(ov_k, overlaps$k)
-      ov_j <- c(ov_j, overlaps$j)
-      ov_area <- c(ov_area, overlaps$area)
       crossings <- crossing_entries(i, near)
-      cr_k <- c(cr_k, crossings$k)
-      cr_j <- c(cr_j, crossings$j)
     }
-    overlap_k[[i]] <<- ov_k
-    overlap_j[[i]] <<- ov_j
-    overlap_area[[i]] <<- ov_area
-    crossing_k[[i]] <<- cr_k
-    crossing_j[[i]] <<- cr_j
+    kept <- lk_refresh_entries(
+      overlap_k[[i]],
+      overlap_j[[i]],
+      overlap_area[[i]],
+      crossing_k[[i]],
+      crossing_j[[i]],
+      moved,
+      overlaps$k,
+      overlaps$j,
+      overlaps$area,
+      crossings$k,
+      crossings$j
+    )
+    overlap_k[[i]] <<- kept$ov_k
+    overlap_j[[i]] <<- kept$ov_j
+    overlap_area[[i]] <<- kept$ov_area
+    crossing_k[[i]] <<- kept$cr_k
+    crossing_j[[i]] <<- kept$cr_j
     col_version[[i]][stale] <<- box_version[stale]
     invisible()
   }
@@ -1025,20 +1022,16 @@ place_dag_labels <- function(
   # the other labels' boxes and the number of those boxes each one's leader
   # crosses.
   score_candidates <- function(i, overlap, crossings) {
-    within <- within_static[[i]] +
-      dist_weight * label_leader_box_cost * crossings
-    band <- band_static[[i]]
-    crossed <- crossings > 0 & band < label_crossing_band
-    band[crossed] <- band[crossed] + label_crossing_band
-    soft <- band * (max(within) + 1) + within
-    violating <- violating_static[[i]] | overlap > 0
-    hard <- hard_static[[i]] + weights[["label"]] * overlap
-    list(
-      total = tiered_score(soft, hard, violating),
-      violating = violating,
-      within = within,
-      band = band,
-      crossings = crossings
+    lk_score_candidates(
+      within_static[[i]],
+      crossings,
+      as.double(band_static[[i]]),
+      violating_static[[i]],
+      as.double(hard_static[[i]]),
+      overlap,
+      dist_weight * label_leader_box_cost,
+      label_crossing_band,
+      weights[["label"]]
     )
   }
 
@@ -2313,6 +2306,7 @@ label_ink_points <- function(edges) {
       id = integer(),
       order = integer(),
       sorted_cell = numeric(),
+      start = 0L,
       col0 = 0,
       row0 = 0,
       n_cols = 0,
@@ -2343,6 +2337,7 @@ label_ink_points <- function(edges) {
     id = as.integer(id),
     order = ord,
     sorted_cell = cell[ord],
+    start = cell_starts(cell, max(col) - col0 + 1, n_rows),
     col0 = col0,
     row0 = row0,
     n_cols = max(col) - col0 + 1,
@@ -2389,11 +2384,18 @@ ink_cell_pairs <- function(xmin, ymin, xmax, ymax, ink, margin) {
 #'   `sorted_cell` (their cell ids in that order), the grid's origin `col0`,
 #'   `row0` and extent `n_cols`, `n_rows` in cells, and `cell`.
 #' @noRd
+# The position in the sorted points of the first point of each cell, and one
+# past the last cell's last point, as 0-based offsets.
+cell_starts <- function(id, n_cols, n_rows) {
+  c(0L, cumsum(tabulate(id + 1, nbins = n_cols * n_rows)))
+}
+
 label_cell_index <- function(x, y, cell) {
   if (length(x) == 0) {
     return(list(
       order = integer(),
       sorted_cell = numeric(),
+      start = 0L,
       col0 = 0,
       row0 = 0,
       n_cols = 0,
@@ -2411,6 +2413,7 @@ label_cell_index <- function(x, y, cell) {
   list(
     order = ord,
     sorted_cell = id[ord],
+    start = cell_starts(id, max(col) - col0 + 1, n_rows),
     col0 = col0,
     row0 = row0,
     n_cols = max(col) - col0 + 1,
@@ -2433,31 +2436,21 @@ label_cell_index <- function(x, y, cell) {
 #'   rectangles, and `point`, indexing the points of the index.
 #' @noRd
 label_cell_pairs <- function(index, xmin, ymin, xmax, ymax) {
-  cell <- index$cell
-  col_from <- pmax(floor(xmin / cell) - index$col0, 0)
-  col_to <- pmin(floor(xmax / cell) - index$col0, index$n_cols - 1)
-  row_from <- pmax(floor(ymin / cell) - index$row0, 0)
-  row_to <- pmin(floor(ymax / cell) - index$row0, index$n_rows - 1)
-  n_col <- pmax(0, col_to - col_from + 1)
-  n_row <- pmax(0, row_to - row_from + 1)
-  n_cell <- n_col * n_row
-
-  # Every (box, cell) pair, walking each box's cell rectangle column-major.
-  box <- rep(seq_along(xmin), n_cell)
-  k <- sequence(n_cell) - 1
-  id <- (col_from[box] + k %/% n_row[box]) *
-    index$n_rows +
-    row_from[box] +
-    k %% n_row[box]
-
-  count_label_work(length(id))
-  first <- findInterval(id, index$sorted_cell, left.open = TRUE) + 1L
-  last <- findInterval(id, index$sorted_cell)
-  count <- pmax(0L, last - first + 1L)
-  list(
-    box = rep(box, count),
-    point = index$order[sequence(count, from = first)]
+  out <- lk_cell_pairs(
+    index$start,
+    index$order,
+    index$cell,
+    index$col0,
+    index$row0,
+    index$n_cols,
+    index$n_rows,
+    as.double(xmin),
+    as.double(ymin),
+    as.double(xmax),
+    as.double(ymax)
   )
+  count_label_work(out$work)
+  list(box = out$box, point = out$point)
 }
 
 #' Sum values into rows as rowSums() of the dense matrix would
@@ -2475,25 +2468,12 @@ label_cell_pairs <- function(index, xmin, ymin, xmax, ymax) {
 #' @return Numeric, the sum of each row, 0 for a row with no value.
 #' @noRd
 sparse_row_sums <- function(row, col, value, n) {
-  out <- numeric(n)
-  if (length(row) == 0) {
-    return(out)
-  }
-  o <- order(row, col)
-  row <- row[o]
-  value <- value[o]
-  start <- c(TRUE, row[-1L] != row[-length(row)])
-  if (all(start)) {
-    out[row] <- value
-    return(out)
-  }
-  group <- cumsum(start)
-  first <- which(start)
-  slot <- seq_along(row) - first[group] + 1L
-  sums <- matrix(0, nrow = length(first), ncol = max(slot))
-  sums[cbind(group, slot)] <- value
-  out[row[first]] <- rowSums(sums)
-  out
+  lk_sparse_row_sums(
+    as.integer(row),
+    as.integer(col),
+    as.double(value),
+    as.integer(n)
+  )
 }
 
 #' Index node centres for the box and leader tests
@@ -2660,50 +2640,25 @@ label_run_points <- function(index, query, first, last) {
 #' @return Integer, one count per box.
 #' @noRd
 row_box_counts <- function(index, xmin, ymin, xmax, ymax, margin, px, py) {
-  n <- length(xmin)
-  counts <- integer(n)
-  if (n == 0 || length(index$key) == 0) {
-    return(counts)
-  }
-  slack <- label_index_slack
-  rows <- label_row_pairs(index, ymin - margin - slack, ymax + margin + slack)
-  box <- rows$query
-  row <- rows$row
-  bottom <- (row + index$row0) * index$height
-  interior <- bottom - slack >= ymin[box] &
-    bottom + index$height + slack <= ymax[box]
-  wide <- label_row_run(
-    index,
-    row,
-    xmin[box] - margin - slack,
-    xmax[box] + margin + slack
+  out <- lk_row_box_counts(
+    index$key,
+    index$order,
+    index$row0,
+    index$n_rows,
+    index$span,
+    index$x0,
+    index$height,
+    as.double(xmin),
+    as.double(ymin),
+    as.double(xmax),
+    as.double(ymax),
+    margin,
+    as.double(px),
+    as.double(py),
+    label_index_slack
   )
-  measure_from <- wide$first
-  measure_to <- wide$last
-  inner <- which(interior)
-  if (length(inner) > 0) {
-    narrow <- label_row_run(
-      index,
-      row[inner],
-      xmin[box[inner]] - margin + slack,
-      xmax[box[inner]] + margin - slack
-    )
-    run <- pmax(0L, narrow$last - narrow$first + 1L)
-    counts <- counts + tabulate(rep(box[inner], run), nbins = n)
-    # the points between the wide and the narrow ends of a run are measured
-    # where they lie, below the narrow run and above it
-    held <- run > 0L
-    measure_to[inner[held]] <- narrow$first[held] - 1L
-    above <- inner[held]
-    box <- c(box, box[above])
-    measure_from <- c(measure_from, narrow$last[held] + 1L)
-    measure_to <- c(measure_to, wide$last[above])
-  }
-  points <- label_run_points(index, box, measure_from, measure_to)
-  b <- points$query
-  p <- points$point
-  dist <- rect_point_dist(xmin[b], ymin[b], xmax[b], ymax[b], px[p], py[p])
-  counts + tabulate(b[dist < margin], nbins = n)
+  count_label_work(out$work)
+  out$counts
 }
 
 #' Count the points within a margin of each segment
@@ -2721,43 +2676,25 @@ row_box_counts <- function(index, xmin, ymin, xmax, ymax, margin, px, py) {
 #' @return Integer, one count per segment.
 #' @noRd
 row_segment_counts <- function(index, x0, y0, x1, y1, margin, px, py) {
-  n <- length(x0)
-  if (n == 0 || length(index$key) == 0) {
-    return(integer(n))
-  }
-  slack <- label_index_slack
-  rows <- label_row_pairs(
-    index,
-    pmin(y0, y1) - margin - slack,
-    pmax(y0, y1) + margin + slack
+  out <- lk_row_segment_counts(
+    index$key,
+    index$order,
+    index$row0,
+    index$n_rows,
+    index$span,
+    index$x0,
+    index$height,
+    as.double(x0),
+    as.double(y0),
+    as.double(x1),
+    as.double(y1),
+    margin,
+    as.double(px),
+    as.double(py),
+    label_index_slack
   )
-  s <- rows$query
-  bottom <- (rows$row + index$row0) * index$height
-  slab_lo <- bottom - margin - slack
-  slab_hi <- bottom + index$height + margin + slack
-  # the part of each segment within its row's slab, by its parameter
-  dy <- y1[s] - y0[s]
-  flat <- dy == 0
-  t_a <- (slab_lo - y0[s]) / dy
-  t_b <- (slab_hi - y0[s]) / dy
-  t_from <- pmax(pmin(t_a, t_b), 0)
-  t_to <- pmin(pmax(t_a, t_b), 1)
-  t_from[flat] <- 0
-  t_to[flat] <- 1
-  dx <- x1[s] - x0[s]
-  x_a <- x0[s] + t_from * dx
-  x_b <- x0[s] + t_to * dx
-  lo <- pmin(x_a, x_b) - margin - slack
-  hi <- pmax(x_a, x_b) + margin + slack
-  # a slab the segment does not reach, a flat segment's included, is empty
-  lo[t_from > t_to] <- Inf
-  run <- label_row_run(index, rows$row, lo, hi)
-  points <- label_run_points(index, s, run$first, run$last)
-  q <- points$query
-  p <- points$point
-  count_label_work(length(p))
-  dist <- dist_to_edge(px[p], py[p], x0[q], y0[q], x1[q], y1[q])
-  tabulate(q[dist < margin], nbins = n)
+  count_label_work(out$work)
+  out$counts
 }
 
 #' Count the ink points within the margins of each box
@@ -3277,7 +3214,7 @@ leader_crossing_length <- function(
       ci <- near$box[keep]
       nj <- near$point[keep]
       count_label_work(length(nj))
-      dist <- dist_to_edge(
+      dist <- label_dist_to_edge(
         nodes$x[nj],
         nodes$y[nj],
         start_x[ci],
@@ -3624,9 +3561,14 @@ nearest_node_index <- function(x, y, nodes) {
 #' @noRd
 rect_point_dist <- function(xmin, ymin, xmax, ymax, px, py) {
   count_label_work(max(length(xmin), length(px)))
-  dx <- pmax.int(xmin - px, px - xmax, 0)
-  dy <- pmax.int(ymin - py, py - ymax, 0)
-  sqrt(dx^2 + dy^2)
+  lk_rect_point_dist(
+    as.double(xmin),
+    as.double(ymin),
+    as.double(xmax),
+    as.double(ymax),
+    as.double(px),
+    as.double(py)
+  )
 }
 
 #' Overlap area of axis-aligned rectangle pairs
@@ -3647,9 +3589,16 @@ rect_overlap_area <- function(
   bymax
 ) {
   count_label_work(max(length(axmin), length(bxmin)))
-  overlap_w <- pmax.int(0, pmin.int(axmax, bxmax) - pmax.int(axmin, bxmin))
-  overlap_h <- pmax.int(0, pmin.int(aymax, bymax) - pmax.int(aymin, bymin))
-  overlap_w * overlap_h
+  lk_rect_overlap_area(
+    as.double(axmin),
+    as.double(aymin),
+    as.double(axmax),
+    as.double(aymax),
+    as.double(bxmin),
+    as.double(bymin),
+    as.double(bxmax),
+    as.double(bymax)
+  )
 }
 
 #' Distance from segments to axis-aligned rectangles
@@ -3667,38 +3616,41 @@ rect_overlap_area <- function(
 #' @noRd
 rect_segment_dist <- function(xmin, ymin, xmax, ymax, x1, y1, x2, y2) {
   n <- length(xmin)
-  # the clipping and the four corner distances; the two endpoint distances
-  # count themselves
+  # the clipping and the four corner distances, then the two endpoint
+  # distances
   count_label_work(5 * n)
-
-  p <- list(x1 - x2, x2 - x1, y1 - y2, y2 - y1)
-  q <- list(x1 - xmin, xmax - x1, y1 - ymin, ymax - y1)
-  enter <- numeric(n)
-  exit <- rep(1, n)
-  outside <- logical(n)
-  for (k in 1:4) {
-    zero <- p[[k]] == 0
-    # A segment running parallel to this rectangle side lies entirely
-    # beyond it when q < 0.
-    outside <- outside | (zero & q[[k]] < 0)
-    t_hit <- q[[k]] / p[[k]]
-    entering <- !zero & p[[k]] < 0
-    leaving <- !zero & p[[k]] > 0
-    enter[entering] <- pmax.int(enter[entering], t_hit[entering])
-    exit[leaving] <- pmin.int(exit[leaving], t_hit[leaving])
-  }
-  intersects <- !outside & enter <= exit
-
-  dist <- pmin.int(
-    rect_point_dist(xmin, ymin, xmax, ymax, x1, y1),
-    rect_point_dist(xmin, ymin, xmax, ymax, x2, y2),
-    dist_to_edge(xmin, ymin, x1, y1, x2, y2),
-    dist_to_edge(xmin, ymax, x1, y1, x2, y2),
-    dist_to_edge(xmax, ymin, x1, y1, x2, y2),
-    dist_to_edge(xmax, ymax, x1, y1, x2, y2)
+  count_label_work(max(n, length(x1)))
+  count_label_work(max(n, length(x2)))
+  stopifnot(
+    length(ymin) == n,
+    length(xmax) == n,
+    length(ymax) == n,
+    length(x1) == n,
+    length(y1) == n,
+    length(x2) == n,
+    length(y2) == n
   )
-  dist[intersects] <- 0
-  dist
+  lk_rect_segment_dist(
+    as.double(xmin),
+    as.double(ymin),
+    as.double(xmax),
+    as.double(ymax),
+    as.double(x1),
+    as.double(y1),
+    as.double(x2),
+    as.double(y2)
+  )
+}
+
+label_dist_to_edge <- function(px, py, x, y, xend, yend) {
+  lk_dist_to_edge(
+    as.double(px),
+    as.double(py),
+    as.double(x),
+    as.double(y),
+    as.double(xend),
+    as.double(yend)
+  )
 }
 
 # Layer machinery for the automatic label geoms. The stat gathers everything
