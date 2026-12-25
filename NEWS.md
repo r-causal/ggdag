@@ -28,6 +28,8 @@
 
 * `ggdag_adjustment_set()` and `ggdag_paths()` list only the levels they have rows for in their legends. A legend key is built from the layer rows carrying its value, so `adjusted`, `blocked by adjustment`, and the path types the DAG has no paths of appeared as labels beside empty boxes. Each plot keeps the whole vocabulary as its scale limits, so no colour or shape moves when a level is left out of the legend.
 
+* The legend keys of `geom_dag_point()`, `geom_dag_node()`, and the other DAG layers draw a shape given by name, such as `shape = "circle filled"`, as the shape it names. The keys handed the name to grid as it stood, which draws its first letter, so `epicmodel::plot_dag()` drew a "c" for each fill in its legend.
+
 * `scale_adjusted()` gains `include_linetype`, `include_shape`, `include_color`, and `include_alpha`, which leave out the scale each one names. All four are `TRUE` by default, so `scale_adjusted()` still adds the alpha and edge alpha scales ggdag 0.2.13 always added, which code that maps `edge_alpha` to the adjustment status, such as `see::plot.check_dag()`, relies on to draw its edges, and now also adds a color scale for the adjustment status.
 
 * `scale_adjusted()` gains a `breaks` argument, which names the adjustment statuses to list in the legend. It was already documented but was not an argument of the function.

@@ -95,6 +95,18 @@ build_key_arrow_grob <- function(
   }
 }
 
+# The plotting symbol a legend key draws for `shape`. ggplot2 takes a shape by
+# name, such as "circle filled", and translates it to its number when it draws
+# a layer, so the keys translate it too: grid draws a character `pch` as its
+# first letter.
+key_point_shape <- function(shape) {
+  shape <- shape %||% 19
+  if (is.character(shape)) {
+    shape <- ggplot2::translate_shape_string(shape)
+  }
+  shape
+}
+
 #' DAG point legend key (25% size)
 #'
 #' A custom legend key function that draws points at 25% of their normal size
@@ -114,7 +126,7 @@ draw_key_dag_point <- function(data, params, size) {
   grob <- pointsGrob(
     0.5,
     0.5,
-    pch = data$shape %||% 19,
+    pch = key_point_shape(data$shape),
     gp = gpar(
       col = alpha(data$colour %||% "black", data$alpha %||% 1),
       fill = alpha(data$fill %||% data$colour %||% "black", data$alpha %||% 1),
@@ -153,7 +165,7 @@ draw_key_dag_combined <- function(data, params, size) {
     pointsGrob(
       0.2,
       0.5,
-      pch = data$shape %||% 19,
+      pch = key_point_shape(data$shape),
       gp = gpar(
         col = alpha(data$colour %||% "black", data$alpha %||% 1),
         fill = alpha(
@@ -192,7 +204,7 @@ draw_key_dag_combined <- function(data, params, size) {
     pointsGrob(
       0.8,
       0.5,
-      pch = data$shape %||% 19,
+      pch = key_point_shape(data$shape),
       gp = gpar(
         col = alpha(data$colour %||% "black", data$alpha %||% 1),
         fill = alpha(
@@ -232,7 +244,7 @@ draw_key_dag_collider <- function(data, params, size) {
     pointsGrob(
       0.2,
       0.75,
-      pch = data$shape %||% 19,
+      pch = key_point_shape(data$shape),
       gp = gpar(
         col = alpha(data$colour %||% "black", data$alpha %||% 1),
         fill = alpha(
@@ -246,7 +258,7 @@ draw_key_dag_collider <- function(data, params, size) {
     pointsGrob(
       0.2,
       0.25,
-      pch = data$shape %||% 19,
+      pch = key_point_shape(data$shape),
       gp = gpar(
         col = alpha(data$colour %||% "black", data$alpha %||% 1),
         fill = alpha(
@@ -260,7 +272,7 @@ draw_key_dag_collider <- function(data, params, size) {
     pointsGrob(
       0.8,
       0.5,
-      pch = data$shape %||% 19,
+      pch = key_point_shape(data$shape),
       gp = gpar(
         col = alpha(data$colour %||% "black", data$alpha %||% 1),
         fill = alpha(
