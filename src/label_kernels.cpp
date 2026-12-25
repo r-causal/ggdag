@@ -7,7 +7,10 @@
 // turned off for this file here rather than with a compiler flag, which
 // would not be portable: Clang honours the standard pragma, and GCC, which
 // ignores it, takes its own. The pragmas come before every function they
-// must govern.
+// must govern. Only the Clang branch, on arm64 macOS, has been run against
+// the R kernels outside CI; test-label-auto-exactness.R and
+// test-label-auto-kernels.R check the GCC branch, and Linux and Windows on
+// x86_64, wherever the package's checks run.
 #if defined(__clang__)
 #pragma STDC FP_CONTRACT OFF
 #elif defined(__GNUC__)
