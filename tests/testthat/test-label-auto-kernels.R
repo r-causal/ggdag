@@ -443,3 +443,214 @@ test_that("the compiled candidate scores are the R ones", {
     }
   }
 })
+
+test_that("the compiled sparse sums accumulate as rowSums() does on any R build", {
+  # rows whose sum depends on the accumulator: in double, 1 + 2^-60 is 1 and
+  # 2^53 + 1 is 2^53, which a long double with a 64-bit mantissa keeps apart
+  row <- c(1L, 1L, 1L, 2L, 2L, 2L, 3L, 3L)
+  col <- c(1L, 2L, 3L, 3L, 1L, 2L, 2L, 1L)
+  value <- c(1, 2^-60, -1, -2^53, 2^53, 1, 0.1, 0.2)
+  n <- 4L
+  in_double <- vapply(
+    seq_len(n),
+    function(r) {
+      sum <- 0
+      for (v in value[row == r][order(col[row == r])]) {
+        sum <- sum + v
+      }
+      sum
+    },
+    numeric(1)
+  )
+  dense <- matrix(0, n, 3)
+  dense[cbind(row, col)] <- value
+  expect_identical(lk_sparse_row_sums(row, col, value, n, FALSE), in_double)
+  if (capabilities("long.double")) {
+    expect_identical(
+      lk_sparse_row_sums(row, col, value, n, TRUE),
+      rowSums(dense)
+    )
+  }
+  # the engine's sums take the accumulator rowSums() takes on this build
+  expect_identical(sparse_row_sums(row, col, value, n), rowSums(dense))
+  expect_identical(
+    sparse_row_sums(row, col, value, n),
+    reference_kernels$sparse_row_sums(row, col, value, n)
+  )
+})
+
+# Inputs that sit exactly on the kernels' comparisons, where a `<` written
+# as `<=`, a slack dropped, or a sum taken in another order would show.
+test_that("the compiled ink counts agree on points exactly at the margin", {
+  slack <- label_index_slack
+  # a point whose key equals the lower end of a box's wide run, one exactly
+  # `margin` beside a box in a row the box covers whole, and one exactly
+  # `margin` above it
+  px <- c(10 - 1 - slack, 21, 15, 3, 40, 12)
+  py <- c(9, 9, 21, 9, 15, 9)
+  rows <- label_row_index(px, py, 2)
+  expect_same_kernel(
+    package_call(row_box_counts(rows, 10, 0, 20, 20, 1, px, py)),
+    reference_call(
+      reference_kernels$row_box_counts(rows, 10, 0, 20, 20, 1, px, py)
+    )
+  )
+  # points exactly `margin` from a flat, a vertical and a sloping segment
+  sx <- c(0, 30, 40)
+  sy <- c(10, 0, 0)
+  ex <- c(20, 30, 43)
+  ey <- c(10, 20, 4)
+  qx <- c(5, 31, 40 + 0.8, 5, 29)
+  qy <- c(11, 5, 0 - 0.6, 9, 7)
+  rows <- label_row_index(qx, qy, 2)
+  expect_same_kernel(
+    package_call(row_segment_counts(rows, sx, sy, ex, ey, 1, qx, qy)),
+    reference_call(
+      reference_kernels$row_segment_counts(rows, sx, sy, ex, ey, 1, qx, qy)
+    )
+  )
+})
+
+test_that("the compiled crossings agree on leaders exactly at their limits", {
+  clearance <- label_edge_clearance
+  # leaders whose direction equals a range's end, whose length equals the
+  # reach, whose bounding box only touches the box, and that pass exactly
+  # the clearance from the box
+  segment <- list(
+    x0 = rep(0, 6),
+    y0 = rep(0, 6),
+    x1 = c(10, 0, -10, 10, 30, 6),
+    y1 = c(0, 10, 0, 10, 26, -8)
+  )
+  angle <- label_pseudo_angle(segment$y1, segment$x1)
+  o <- order(angle)
+  rays <- list(
+    k = seq_along(angle)[o],
+    angle = angle[o],
+    length = sqrt(segment$x1^2 + segment$y1^2)[o]
+  )
+  bbox <- list(
+    xmin = pmin(segment$x0, segment$x1) - clearance,
+    xmax = pmax(segment$x0, segment$x1) + clearance,
+    ymin = pmin(segment$y0, segment$y1) - clearance,
+    ymax = pmax(segment$y0, segment$y1) + clearance
+  )
+  box <- list(
+    xmin = c(11, -5, 4, 2),
+    ymin = c(-3, 11, 10 + clearance, 1),
+    xmax = c(15, 5, 9, 8),
+    ymax = c(3, 15, 14, 3)
+  )
+  js <- 1:4
+  from <- c(angle[1], angle[2], angle[4], -2)
+  to <- c(angle[1], angle[2], angle[4], 2)
+  reach <- c(10, 10, sqrt(200), 0)
+  package <- package_call(lk_crossing_pairs(
+    rays$k,
+    rays$angle,
+    rays$length,
+    from,
+    to,
+    js,
+    reach,
+    js,
+    bbox$xmin,
+    bbox$xmax,
+    bbox$ymin,
+    bbox$ymax,
+    box$xmin,
+    box$ymin,
+    box$xmax,
+    box$ymax,
+    segment$x0,
+    segment$y0,
+    segment$x1,
+    segment$y1,
+    clearance
+  ))
+  reference <- reference_call(
+    reference_kernels$crossing_pairs(
+      rays,
+      from,
+      to,
+      js,
+      reach,
+      js,
+      bbox,
+      box,
+      segment
+    )
+  )
+  expect_identical(package$value[c("k", "j")], reference$value)
+  expect_identical(package$value$work, reference$work)
+  expect_gt(length(reference$value$k), 0)
+})
+
+test_that("the compiled scores agree on terms that are arbitrary doubles", {
+  # terms that are not multiples of a power of two, so that summing them in
+  # another order rounds differently
+  withr::with_seed(11, {
+    n <- 4000
+    within <- stats::runif(n, 0, 50) * 10^stats::runif(n, -3, 3)
+    band <- as.double(sample(0:9, n, replace = TRUE))
+    violating <- stats::runif(n) < 0.3
+    hard <- ifelse(
+      violating,
+      stats::runif(n, 0, 500) * exp(stats::runif(n, -3, 0)),
+      0
+    )
+    overlap <- ifelse(
+      stats::runif(n) < 0.2,
+      stats::runif(n, 0, 6) * stats::runif(n, 0, 7),
+      0
+    )
+    crossings <- as.integer(ifelse(
+      stats::runif(n) < 0.2,
+      sample(1:3, n, replace = TRUE),
+      0
+    ))
+  })
+  expect_identical(
+    lk_score_candidates(
+      within,
+      crossings,
+      band,
+      violating,
+      hard,
+      overlap,
+      0.2 * label_leader_box_cost,
+      label_crossing_band,
+      30
+    ),
+    reference_kernels$score_candidates(
+      within,
+      band,
+      violating,
+      hard,
+      overlap,
+      crossings,
+      0.2,
+      30
+    )
+  )
+})
+
+test_that("the compiled areas and distances carry a NaN through as R does", {
+  expect_identical(
+    rect_overlap_area(c(0, NaN), 0, c(1, 1), 1, 0, 0, 1, c(NaN, 1)),
+    reference_kernels$rect_overlap_area(
+      c(0, NaN),
+      0,
+      c(1, 1),
+      1,
+      0,
+      0,
+      1,
+      c(NaN, 1)
+    )
+  )
+  expect_identical(
+    rect_point_dist(0, 0, 1, 1, c(NaN, 3), c(2, NaN)),
+    reference_kernels$rect_point_dist(0, 0, 1, 1, c(NaN, 3), c(2, NaN))
+  )
+})
