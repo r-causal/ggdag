@@ -117,8 +117,8 @@ test_that("the budget grows with the label count and is capped", {
   expect_identical(label_work_rate, 6e4)
   expect_identical(budgets[[5]], 117117952)
   expect_identical(budgets[[5]] %% 1024, 0)
-  # the cap holds the engine on a 1000-node scene to the time ggrepel takes
-  # over the same labels, about half a minute
+  # the cap holds the engine on a 1000-node scene to a little over the
+  # 30-second time limit geom_dag_label_repel() sets on ggrepel by default
   expect_identical(budgets[[7]], 1.2e8)
 })
 

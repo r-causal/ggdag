@@ -140,12 +140,12 @@ whole, and a line break already in the label is kept, with the text on
 either side of it wrapped on its own. \code{NULL}, the default, and \code{NA} wrap
 nothing.}
 
-\item{parse}{If \code{TRUE}, each label is parsed into an expression and drawn
-as described in \link[grDevices:plotmath]{grDevices::plotmath}, so \code{"beta[1]"} draws a subscripted
-beta. The expression is what is measured and placed. \code{wrap} does not
+\item{parse}{If \code{TRUE}, each label is parsed into an expression and drawn as
+described in \link[grDevices:plotmath]{grDevices::plotmath}, so \code{"beta[1]"} draws a beta with the
+subscript 1. The expression is what is measured and placed. \code{wrap} does not
 apply to a parsed label, whose line breaks are the expression's own. A
-label that parses to several expressions, such as \code{"alpha\\nbeta"}, is
-drawn as its first, with a warning; join the parts into one expression,
+label that parses to several expressions, such as \code{"alpha\\nbeta"}, is drawn
+as its first, with a warning; join the parts into one expression,
 such as \code{"atop(alpha, beta)"}, to draw them all.}
 
 \item{box.padding}{Accepted for compatibility with the repel label geoms
@@ -248,14 +248,15 @@ leaves them out of the picture instead of drawing them on the ink, and
 
 The search has a work budget, counted in the geometric comparisons it
 makes, so it costs the same and places the same way on every run. The
-budget has a floor that the canonical DAGs, the labelled quick plots, and
+budget has a floor that the canonical DAGs, the labeled quick plots, and
 the scenes the package pins use a quarter of at most. Random DAGs of up to
 50 nodes drawn at 7 x 5 inches stay under it too, but some come close: one
 of 50 nodes needs 90 percent of it. At that size a dense plot reaches it
 from about 50 to 80 labels, as a dense random DAG of 80 nodes does, which
 needs a third more. Past about 170 labels the budget grows with their
-number, up to a cap from about 200 labels that holds a plot of 1000 to
-about the time \code{\link[=geom_dag_label_repel]{geom_dag_label_repel()}} takes. Most plots that reach the
+number, up to a cap from about 200 labels that holds the placement of
+1000 to a little over the 30-second time limit \code{\link[=geom_dag_label_repel]{geom_dag_label_repel()}}
+sets on its own placement by default. Most plots that reach the
 budget place some labels elsewhere than an unbounded search would. Once
 the budget is spent the search stops: a label not yet searched is given its
 first anchor or the variant of it slid back inside the panel, a label not

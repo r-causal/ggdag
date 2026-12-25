@@ -1,6 +1,9 @@
 # The directions the label placer measures are worked out with arithmetic
-# that every platform rounds the same way, so that a plot places its labels
-# the same way on every platform. A maths library's cosine, sine, and
+# that every platform rounds the same way, so that, given the same nodes,
+# edges, and label boxes, the placement does not depend on the platform's
+# math library. (The label boxes come from the graphics device's font
+# metrics, which can differ, and the overlap sums use long double precision
+# where R has it.) A math library's cosine, sine, and
 # arctangent may each be a unit in the last place off, and differently on
 # each platform: the cosine and sine of macOS are, for three of the 36 ray
 # angles.
@@ -221,7 +224,7 @@ test_that("the ray directions are the correctly rounded cosines and sines", {
   )
 })
 
-test_that("rays other than the default 36 take the maths library's directions", {
+test_that("rays other than the default 36 take the math library's directions", {
   for (n in c(1L, 8L, 24L, 37L)) {
     rays <- label_ray_directions(n)
     angle <- seq(0, 2 * pi, length.out = n + 1)[-(n + 1)]

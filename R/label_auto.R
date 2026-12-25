@@ -116,22 +116,21 @@ count_label_work <- function(pairs) {
   invisible()
 }
 
-# The budget grows with the label count as `label_work_rate * n^1.43`, the
-# rate the work of the saturated scenes grows at, rounded down to a whole
-# multiple of 1024 pairs so that a maths library's power function, which may
-# be a unit in the last place off, gives the same budget on every platform.
-# It is never more than the cap, which holds the engine on a 1000-node scene
-# drawn at 7 x 5 inches to about the CPU time ggrepel takes over the same
-# labels, about 35 seconds under load; the cap is reached from about 200
-# labels. Nor is it less than the
-# floor, seven times the most work any calibration scene in
-# helper-label-budget.R needs (the pinned fixture scenes, the canonical
-# DAGs, and the labelled quick plots, at 7 x 5 and 4 x 3 inches) but one,
-# the 30-node spline scene at 4 x 3, which needs twice the work of any
-# other. The floor is set that high so that crowded plots of up to 50
-# labels are searched in full: the random DAG of 50 nodes of the recorded
-# corpus, drawn at 7 x 5 inches, needs 90 percent of it, and the dense DAG
-# of 80 nodes at that size needs a third more than it.
+# The budget grows with the label count as `label_work_rate * n^1.43`, the rate
+# the work of the saturated scenes grows at, rounded down to a whole multiple of
+# 1024 pairs so that a math library's power function, which may be a unit in the
+# last place off, gives the same budget on every platform. It is never more than
+# the cap, which holds the engine on a 1000-node scene drawn at 7 x 5 inches to
+# a little over the 30-second time limit geom_dag_label_repel() sets on ggrepel
+# by default: about 39 seconds of CPU time on a loaded machine. The cap is
+# reached from about 200 labels. Nor is it less than the floor, seven times the
+# most work any calibration scene in helper-label-budget.R needs (the pinned
+# fixture scenes, the canonical DAGs, and the labeled quick plots, at 7 x 5 and
+# 4 x 3 inches) but one, the 30-node spline scene at 4 x 3, which needs twice
+# the work of any other. The floor is set that high so that crowded plots of up
+# to 50 labels are searched in full: the random DAG of 50 nodes of the recorded
+# corpus, drawn at 7 x 5 inches, needs 90 percent of it, and the dense DAG of 80
+# nodes at that size needs a third more than it.
 label_work_fixture <- 1.35e7
 label_work_floor <- 7 * label_work_fixture
 label_work_rate <- 6e4
@@ -217,7 +216,7 @@ label_ray_slack <- 1e-9
 
 # The directions of the 36 rays the off-grid candidates are placed on, at the
 # angles `seq(0, 2 * pi, length.out = 37)[-37]`: the cosine and sine of each,
-# correctly rounded. A maths library's cos() and sin() may be a unit in the
+# correctly rounded. A math library's cos() and sin() may be a unit in the
 # last place off, and differently on each platform (those of macOS are, for
 # three of these), and every candidate and leader, and so the placement,
 # would follow. Written out, they are the same on every platform.
@@ -1856,7 +1855,7 @@ label_local_grid_candidates <- function(
 #' @param n_rays Number of rays, counterclockwise from east.
 #' @return A list of `angle`, in radians, and the unit vector `x`, `y` of
 #'   each ray: the correctly rounded values of `label_ray_cos` and
-#'   `label_ray_sin` for the default 36 rays, and the maths library's cos()
+#'   `label_ray_sin` for the default 36 rays, and the math library's cos()
 #'   and sin() for any other number.
 #' @noRd
 label_ray_directions <- function(n_rays) {
@@ -1872,9 +1871,11 @@ label_ray_directions <- function(n_rays) {
 #' A stand-in for `atan2(dy, dx)` that increases with the angle, counted
 #' counterclockwise from east, and is computed with an addition and a
 #' division, which every platform rounds the same way, where atan2() is
-#' left to the maths library. It is 0 to the east, 1 to the north, 2 to the
-#' west, and -1 to the south, in (-2, 2], and 0 for the zero vector, as
-#' atan2() is. It never changes faster than the angle, so a range of it
+#' left to the math library. It is 0 to the east, 1 to the north, 2 to the
+#' west, and -1 to the south, from -2 to 2 with both ends included, and 0
+#' for the zero vector, as atan2() is. It is -2 only for a vector so nearly
+#' due west, on its south side, that its difference from 2 rounds away. It
+#' never changes faster than the angle, so a range of it
 #' widened by some slack covers the angles the range covers widened by at
 #' least as much.
 #'
@@ -5623,14 +5624,15 @@ densify_polyline <- function(px, py, spacing) {
 #'
 #' The search has a work budget, counted in the geometric comparisons it
 #' makes, so it costs the same and places the same way on every run. The
-#' budget has a floor that the canonical DAGs, the labelled quick plots, and
+#' budget has a floor that the canonical DAGs, the labeled quick plots, and
 #' the scenes the package pins use a quarter of at most. Random DAGs of up to
 #' 50 nodes drawn at 7 x 5 inches stay under it too, but some come close: one
 #' of 50 nodes needs 90 percent of it. At that size a dense plot reaches it
 #' from about 50 to 80 labels, as a dense random DAG of 80 nodes does, which
 #' needs a third more. Past about 170 labels the budget grows with their
-#' number, up to a cap from about 200 labels that holds a plot of 1000 to
-#' about the time [geom_dag_label_repel()] takes. Most plots that reach the
+#' number, up to a cap from about 200 labels that holds the placement of
+#' 1000 to a little over the 30-second time limit [geom_dag_label_repel()]
+#' sets on its own placement by default. Most plots that reach the
 #' budget place some labels elsewhere than an unbounded search would. Once
 #' the budget is spent the search stops: a label not yet searched is given its
 #' first anchor or the variant of it slid back inside the panel, a label not
@@ -5695,12 +5697,12 @@ densify_polyline <- function(px, py, spacing) {
 #'   whole, and a line break already in the label is kept, with the text on
 #'   either side of it wrapped on its own. `NULL`, the default, and `NA` wrap
 #'   nothing.
-#' @param parse If `TRUE`, each label is parsed into an expression and drawn
-#'   as described in [grDevices::plotmath], so `"beta[1]"` draws a subscripted
-#'   beta. The expression is what is measured and placed. `wrap` does not
+#' @param parse If `TRUE`, each label is parsed into an expression and drawn as
+#'   described in [grDevices::plotmath], so `"beta[1]"` draws a beta with the
+#'   subscript 1. The expression is what is measured and placed. `wrap` does not
 #'   apply to a parsed label, whose line breaks are the expression's own. A
-#'   label that parses to several expressions, such as `"alpha\nbeta"`, is
-#'   drawn as its first, with a warning; join the parts into one expression,
+#'   label that parses to several expressions, such as `"alpha\nbeta"`, is drawn
+#'   as its first, with a warning; join the parts into one expression,
 #'   such as `"atop(alpha, beta)"`, to draw them all.
 #' @param box.padding Accepted for compatibility with the repel label geoms
 #'   and ignored.
