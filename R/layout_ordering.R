@@ -521,7 +521,7 @@ order_layers <- function(
           before[, -1L] <- counts[, -m, drop = FALSE] %*%
             outer(ahead, ahead, "<=")
         }
-        return(contrib + as.integer(counts %*% t(before)))
+        return(contrib + as.vector(counts %*% t(before)))
       }
       hit <- which(outer(fixed_pos, fixed_pos, ">"))
       if (length(hit) == 0L) {
