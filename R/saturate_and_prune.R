@@ -268,8 +268,13 @@ dag_prune <- function(.tdy_dag, edges) {
   pruned_data <- dplyr::filter(dag_data, dplyr::row_number() %nin% matches$row)
 
   # a node keeps its place in the DAG even when every one of its edges is
-  # pruned, so give it back as a row with no edge
-  lost_nodes <- setdiff(all_node_names(dag_data), all_node_names(pruned_data))
+  # pruned, so give it back as a row with no edge, and so does a node that is
+  # still the end of an edge but has lost every row of its own, since a node
+  # is drawn from the rows it names
+  lost_nodes <- union(
+    setdiff(all_node_names(dag_data), all_node_names(pruned_data)),
+    setdiff(as.character(dag_data$name), as.character(pruned_data$name))
+  )
   if (length(lost_nodes) > 0) {
     pruned_data <- dplyr::bind_rows(
       pruned_data,

@@ -218,7 +218,7 @@
 
 * Corrected documentation: the `time_points` argument of `time_ordered_coords()` defaults to a sequence from 1 to the number of time periods, not to the number of variables.
 
-* `dag_prune()` now keeps a node whose every edge is pruned, as an isolated node. It protected such a node only when the node had exactly one edge to begin with and a row of its own to be converted, so pruning both edges of a node at once removed the node itself, batch pruning disagreed with pruning the same edges one at a time, and a node that only ever ends an edge was removed along with the edge.
+* `dag_prune()` now keeps a node whose every edge is pruned, as an isolated node. It protected such a node only when the node had exactly one edge to begin with and a row of its own to be converted, so pruning both edges of a node at once removed the node itself, batch pruning disagreed with pruning the same edges one at a time, and a node that only ever ends an edge was removed along with the edge. A node whose only outgoing edge is pruned while it is still the end of another edge also keeps a row of its own, so it is still drawn: in the help example, pruning `x -> y` from a saturated `dagify(y ~ x, x ~ z)` left `x` as the end of `z -> x` only, and the plot left it out.
 
 * `dag_prune()` no longer sets every edge direction to `NA` when the `direction` column holds text rather than a factor, which is the shape `as_tidy_dagitty()` produces for a data frame that supplies its own coordinates. It rebuilt the column from factor codes, so the corrupted directions were then compiled into the DAG. Reordering the levels of a factor `direction` column had the same effect.
 
