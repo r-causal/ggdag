@@ -594,6 +594,37 @@ two_time_point_edges <- function(k, e, seed) {
   rbind(edges, data.frame(name = sinks, to = NA_character_))
 }
 
+# `tiers` time points of `k` nodes each, node j of each pointing to node j of
+# the next, and `e` directed edges picked at random from the `k^2` pairs
+# joining each time point to the one after the next.
+skip_layout_edges <- function(tiers, k, e, seed) {
+  sets <- lapply(seq_len(tiers), function(i) paste0("s", i, "_", seq_len(k)))
+  matched <- do.call(
+    rbind,
+    lapply(seq_len(tiers - 1L), function(i) {
+      data.frame(name = sets[[i]], to = sets[[i + 1L]])
+    })
+  )
+  skips <- withr::with_seed(seed, {
+    do.call(
+      rbind,
+      lapply(seq_len(tiers - 2L), function(i) {
+        pairs <- expand.grid(
+          name = sets[[i]],
+          to = sets[[i + 2L]],
+          stringsAsFactors = FALSE
+        )
+        pairs[sort(sample(nrow(pairs), e)), ]
+      })
+    )
+  })
+  rbind(
+    matched,
+    skips,
+    data.frame(name = sets[[tiers]], to = NA_character_)
+  )
+}
+
 # The weight the size guard gives the layer ordering of `directed`, worked
 # out here from its definition: for each two adjacent time points, of `s1`
 # and `s2` nodes, joined by `n` directed edges, the smaller of `n^2` and
@@ -769,7 +800,9 @@ test_that("the size guard weighs every pair the geometry stages trace", {
   parts <- split_edge_types(edges)
   directed <- parts$directed
   bidirected <- parts$bidirected
-  straight <- length(overlap_candidates(directed, layer_assign, all_nodes)$w)
+  candidates <- overlap_candidates(directed, layer_assign, all_nodes)
+  straight <- length(candidates$w)
+  crossed <- length(unique(candidates$w))
   spanning <- directed[
     abs(layer_assign[directed$to] - layer_assign[directed$name]) >= 2,
   ]
@@ -785,6 +818,8 @@ test_that("the size guard weighs every pair the geometry stages trace", {
   expect_equal(
     layout_work(directed, bidirected, layer_assign, spanning_arcs = FALSE),
     straight +
+      3 * nrow(spanning) +
+      15 * crossed +
       0.65 * traced_bidirected +
       nrow(directed)^2 / 300 +
       ordering +
@@ -794,6 +829,8 @@ test_that("the size guard weighs every pair the geometry stages trace", {
   expect_equal(
     layout_work(directed, bidirected, layer_assign, spanning_arcs = TRUE),
     straight +
+      3 * nrow(spanning) +
+      15 * crossed +
       traced_spans +
       0.65 * traced_bidirected +
       nrow(directed)^2 / 300 +
@@ -829,8 +866,20 @@ test_that("the size guard weighs the rerun of the correction where one can happe
   )
   pairs <- count_span_pairs(parts$directed, layer_assign)
   traced_bidirected <- nrow(parts$bidirected) * (length(layer_assign) - 2)
-  unrerun <- nrow(parts$directed)^2 /
-    300 +
+  long_edges <- sum(
+    abs(
+      layer_assign[parts$directed$to] - layer_assign[parts$directed$name]
+    ) >=
+      2
+  )
+  crossed <- length(unique(
+    overlap_candidates(parts$directed, layer_assign, names(layer_assign))$w
+  ))
+  unrerun <- 3 *
+    long_edges +
+    15 * crossed +
+    nrow(parts$directed)^2 /
+      300 +
     ordering_weight(parts$directed, layer_assign) +
     comparison_weight(parts$directed, layer_assign) +
     30 * length(layer_assign)
@@ -935,6 +984,51 @@ test_that("the size guard weighs every node", {
   expect_identical(
     guarded,
     compute_time_ordered_layout(chain(1500), force_y = FALSE)
+  )
+})
+
+test_that("the size guard weighs the long edges of many small time points", {
+  # 60 time points of 6 nodes, joined node to node and by 26 edges from each
+  # time point to the one after the next. The greedy correction moves the
+  # nodes in the long edges' way on every pass, and the layout took about 1.7
+  # times as long as a saturated DAG of 11 time points of 5 while it weighed
+  # under the limit
+  edges <- skip_layout_edges(60, 6, 26, seed = 260)
+  parts <- split_edge_types(edges)
+  layer_assign <- longest_path_layers(edges)
+  spans <- abs(
+    layer_assign[parts$directed$to] - layer_assign[parts$directed$name]
+  )
+  expect_identical(sum(spans >= 2), 58L * 26L)
+  # Every node but those of the first and last time points is passed over
+  crossed <- overlap_candidates(
+    parts$directed,
+    layer_assign,
+    names(layer_assign)
+  )$w
+  expect_length(unique(crossed), 58L * 6L)
+  expect_equal(
+    guard_work(edges),
+    count_span_pairs(parts$directed, layer_assign) +
+      3 * 58 * 26 +
+      15 * 58 * 6 +
+      nrow(parts$directed)^2 / 300 +
+      ordering_weight(parts$directed, layer_assign) +
+      comparison_weight(parts$directed, layer_assign) +
+      30 * length(layer_assign)
+  )
+  expect_gt(guard_work(edges), max_layout_work)
+
+  guarded <- expect_guarded_layout(edges)
+  expect_identical(
+    guarded,
+    compute_time_ordered_layout(edges, force_y = FALSE)
+  )
+
+  # Time points of two nodes joined by four long edges each are still refined
+  expect_lt(
+    guard_work(skip_layout_edges(120, 2, 4, seed = 320)),
+    max_layout_work
   )
 })
 
