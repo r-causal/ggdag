@@ -93,13 +93,21 @@ test_that("the 30-node labelled scene places its labels on the live layout", {
 
   # The pinned scenes above use fixed coordinates, so a layout change cannot
   # reach them. This checks the same scene as the time-ordered layout lays it
-  # out now, against the labels the engine reports unresolved there: 5 under
-  # straight routing and 8 under spline. The bound was one label while the
-  # engine counted only the boxes left on the ink. It now also reports a
-  # label whose leader crosses another leader, passes a square node's
-  # corner, or runs through a node, which on the same placement of the
-  # previous engine counts 7 and 8, so the bounds below are that accounting,
-  # not a worse placement, and a label more on either route is a regression.
+  # out now, against the labels the engine reports unresolved there: at most
+  # 5 under straight routing and 8 under spline. A label is unresolved when
+  # `label_box_overlap_counts()` counts anything against it: a node its box
+  # comes too near, a drawn edge its box hits, another box it overlaps, the
+  # panel's edge it spills over, and, for a label drawn with a leader, each
+  # other node and each other label's box its leader runs through. The bound
+  # was one label while the engine counted only the box terms. Counted this
+  # way, the placement the engine of commit b8ac0a2c makes of this scene
+  # leaves 7 labels unresolved under straight routing and 8 under spline. By
+  # the box terms alone the current engine leaves 4 and 5 boxes on the
+  # drawing where that engine left 1 and 2: it runs a leader through a node
+  # only as a last resort and keeps the box on the drawing instead. The
+  # routed edges' chord fallback does not cause this, since with the fallback
+  # off the current engine leaves the same 5 and 8. A label more on either
+  # route is a regression.
   most_unresolved <- c(straight = 5, spline = 8)
   for (route in c("straight", "spline")) {
     placed <- withCallingHandlers(

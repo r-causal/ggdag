@@ -504,9 +504,10 @@ hit_labels <- function(scene) {
 # and millimetres, which move them by up to about 1e-14 mm. A box the engine
 # places exactly on a limit it works to, the panel inset or the leaderless
 # ring at `min.segment.length`, can read as a hair past it, so a limit is
-# read with this much slack: far below anything drawn, and the size of the
-# engine's own nudge inside the border, `label_slide_nudge`.
-quality_readback_tolerance <- 1e-9
+# read with this much slack: far below anything drawn, and below the
+# engine's own nudge inside the border, `label_slide_nudge`, so that a box
+# nudged past a limit instead of inside it is still caught.
+quality_readback_tolerance <- 1e-12
 
 # The labels whose boxes come closer than half a node radius to the panel
 # border.

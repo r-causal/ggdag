@@ -537,8 +537,8 @@ test_that("the wrapped 30-node scene keeps its labels near their nodes", {
   # mean, inside the seven and a half node radii, 45 mm here, that the
   # engine treats as the near field at all; the pins leave room around the
   # mean and stop just past that bound. The mean was 15.9 mm, then 18.8 mm,
-  # before the routed edges' chord fallback drew one of the scene's spline
-  # routes as its straight line and moved the labels about it. The leaders
+  # before the routed edges' chord fallback drew three of the scene's spline
+  # routes as their straight lines and moved the labels about them. The leaders
   # used to be longer, a
   # 44.8 mm longest and a 20.2 mm mean, while a leader that ran through
   # another node or under another label's box was only priced; such a spot
@@ -608,9 +608,9 @@ test_that("the fixture 30-node scene places no label far from its node", {
   #
   # The rule's own bound on a leader is five reaches plus half the box
   # diagonal, about 57 mm here; measured, the longest leader is 48.4 mm under
-  # spline and 43.0 mm under straight, against 73.8 and 56.5 before the
-  # tier. The spline leader was 39.5 mm before the routed edges' chord
-  # fallback drew one of the scene's routes as its straight line.
+  # spline and 42.9 mm under straight, against 73.8 and 56.5 before the
+  # tier. The spline leader was 42.9 mm before the routed edges' chord
+  # fallback drew three of the scene's routes as their straight lines.
   for (route in c("spline", "straight")) {
     capture <- occlusion_capture(
       "very_big",
@@ -629,10 +629,11 @@ test_that("the fixture 30-node scene places no label far from its node", {
     # leader runs through another node or under another label's box. Under
     # straight routing Alcohol, Diabetes, and Medication sit on the ink and
     # Heart disease keeps a leader through a node, its last resort. Under
-    # spline routing the seven named each keep a leader the engine reports
-    # this way: the chord fallback, which draws one route of the scene as its
-    # straight line, moved the labels about that line, and took the list from
-    # six labels to these seven.
+    # spline routing the seven named all have their boxes on the drawing, and
+    # none of their leaders runs through a node or another label's box. The
+    # chord fallback, which draws three routes of the scene as their straight
+    # lines, moved the labels about those lines: it took the list from six
+    # labels to these seven, with two more boxes on the drawing than before.
     expect_identical(
       capture$placement$unresolved,
       unresolved[[route]],
