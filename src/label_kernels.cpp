@@ -43,6 +43,14 @@ inline double r_pmin(double a, double b) {
   return b < a ? b : a;
 }
 
+// A count held in a double, as a length: 0 when it is not positive or is
+// NaN, which converting to an integer type directly leaves undefined. The
+// inputs are checked before they get here, so this only keeps a bad one
+// from walking memory.
+inline R_xlen_t whole_count(double x) {
+  return x > 0 ? static_cast<R_xlen_t>(x) : 0;
+}
+
 // The number of elements of the sorted `v` below `x` (`findInterval(x, v,
 // left.open = TRUE)`) and at or below it (`findInterval(x, v)`).
 R_xlen_t count_below(const cpp11::doubles& v, double x) {
@@ -258,7 +266,7 @@ cpp11::list lk_cell_pairs(cpp11::integers start, cpp11::integers order,
                                 col0, row0, n_cols, n_rows);
     spans[b] = s;
     double cells = s.n_col * s.n_row;
-    n_cell[b] = static_cast<R_xlen_t>(cells);
+    n_cell[b] = whole_count(cells);
     work += cells;
     for (R_xlen_t k = 0; k < n_cell[b]; k++) {
       R_xlen_t c = span_cell(s, k, n_rows);
@@ -282,10 +290,12 @@ cpp11::list lk_cell_pairs(cpp11::integers start, cpp11::integers order,
 }
 
 // sparse_row_sums(): each row summed in increasing column order in the
-// accumulator rowSums() uses, long double.
+// accumulator rowSums() uses: long double, or double on an R built without
+// long double, which `long_double` says.
 [[cpp11::register]]
 cpp11::doubles lk_sparse_row_sums(cpp11::integers row, cpp11::integers col,
-                                  cpp11::doubles value, int n) {
+                                  cpp11::doubles value, int n,
+                                  bool long_double) {
   R_xlen_t m = row.size();
   cpp11::writable::doubles out(static_cast<R_xlen_t>(n));
   for (int i = 0; i < n; i++) out[i] = 0;
@@ -332,9 +342,15 @@ cpp11::doubles lk_sparse_row_sums(cpp11::integers row, cpp11::integers col,
       bc[b] = kc;
       bv[b] = kv;
     }
-    long double acc = 0;
-    for (R_xlen_t a = lo; a < hi; a++) acc += bv[a];
-    out[i - 1] = static_cast<double>(acc);
+    if (long_double) {
+      long double acc = 0;
+      for (R_xlen_t a = lo; a < hi; a++) acc += bv[a];
+      out[i - 1] = static_cast<double>(acc);
+    } else {
+      double acc = 0;
+      for (R_xlen_t a = lo; a < hi; a++) acc += bv[a];
+      out[i - 1] = acc;
+    }
   }
   return out;
 }
@@ -360,7 +376,7 @@ cpp11::list lk_row_box_counts(cpp11::doubles key, cpp11::integers order,
       double hi = ymax[b] + margin + slack;
       double from = r_pmax(std::floor(lo / h) - ix.row0, 0);
       double to = r_pmin(std::floor(hi / h) - ix.row0, ix.n_rows - 1);
-      R_xlen_t nr = static_cast<R_xlen_t>(r_pmax(0, to - from + 1));
+      R_xlen_t nr = whole_count(to - from + 1);
       for (R_xlen_t r = 0; r < nr; r++) {
         double row = from + static_cast<double>(r + 1) - 1;
         double bottom = (row + ix.row0) * h;
@@ -425,7 +441,7 @@ cpp11::list lk_row_segment_counts(cpp11::doubles key, cpp11::integers order,
       double hi = r_pmax(y0[s], y1[s]) + margin + slack;
       double from = r_pmax(std::floor(lo / h) - ix.row0, 0);
       double to = r_pmin(std::floor(hi / h) - ix.row0, ix.n_rows - 1);
-      R_xlen_t nr = static_cast<R_xlen_t>(r_pmax(0, to - from + 1));
+      R_xlen_t nr = whole_count(to - from + 1);
       for (R_xlen_t r = 0; r < nr; r++) {
         double row = from + static_cast<double>(r + 1) - 1;
         double bottom = (row + ix.row0) * h;
@@ -580,7 +596,7 @@ cpp11::list lk_overlap_entries(
                                 Y1 + half_h, cell, col0, row0, n_cols, n_rows);
     double cells = s.n_col * s.n_row;
     work += cells;
-    R_xlen_t n_cell = static_cast<R_xlen_t>(cells);
+    R_xlen_t n_cell = whole_count(cells);
     for (R_xlen_t k = 0; k < n_cell; k++) {
       R_xlen_t c = span_cell(s, k, n_rows);
       for (R_xlen_t pos = start[c]; pos < start[c + 1]; pos++) {

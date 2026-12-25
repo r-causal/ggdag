@@ -2622,9 +2622,14 @@ sparse_row_sums <- function(row, col, value, n) {
     as.integer(row),
     as.integer(col),
     as.double(value),
-    as.integer(n)
+    as.integer(n),
+    label_long_double
   )
 }
+
+# Whether rowSums() sums in long double, as it does unless R was built
+# without it; the sparse sums follow it.
+label_long_double <- isTRUE(capabilities("long.double"))
 
 #' Index node centres for the box and leader tests
 #'

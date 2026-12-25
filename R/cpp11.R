@@ -20,8 +20,8 @@ lk_cell_pairs <- function(start, order, cell, col0, row0, n_cols, n_rows, xmin, 
   .Call(`_ggdag_lk_cell_pairs`, start, order, cell, col0, row0, n_cols, n_rows, xmin, ymin, xmax, ymax)
 }
 
-lk_sparse_row_sums <- function(row, col, value, n) {
-  .Call(`_ggdag_lk_sparse_row_sums`, row, col, value, n)
+lk_sparse_row_sums <- function(row, col, value, n, long_double) {
+  .Call(`_ggdag_lk_sparse_row_sums`, row, col, value, n, long_double)
 }
 
 lk_row_box_counts <- function(key, order, row0, n_rows, span, x0, height, xmin, ymin, xmax, ymax, margin, px, py, slack) {

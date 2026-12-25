@@ -41,10 +41,10 @@ extern "C" SEXP _ggdag_lk_cell_pairs(SEXP start, SEXP order, SEXP cell, SEXP col
   END_CPP11
 }
 // label_kernels.cpp
-cpp11::doubles lk_sparse_row_sums(cpp11::integers row, cpp11::integers col, cpp11::doubles value, int n);
-extern "C" SEXP _ggdag_lk_sparse_row_sums(SEXP row, SEXP col, SEXP value, SEXP n) {
+cpp11::doubles lk_sparse_row_sums(cpp11::integers row, cpp11::integers col, cpp11::doubles value, int n, bool long_double);
+extern "C" SEXP _ggdag_lk_sparse_row_sums(SEXP row, SEXP col, SEXP value, SEXP n, SEXP long_double) {
   BEGIN_CPP11
-    return cpp11::as_sexp(lk_sparse_row_sums(cpp11::as_cpp<cpp11::decay_t<cpp11::integers>>(row), cpp11::as_cpp<cpp11::decay_t<cpp11::integers>>(col), cpp11::as_cpp<cpp11::decay_t<cpp11::doubles>>(value), cpp11::as_cpp<cpp11::decay_t<int>>(n)));
+    return cpp11::as_sexp(lk_sparse_row_sums(cpp11::as_cpp<cpp11::decay_t<cpp11::integers>>(row), cpp11::as_cpp<cpp11::decay_t<cpp11::integers>>(col), cpp11::as_cpp<cpp11::decay_t<cpp11::doubles>>(value), cpp11::as_cpp<cpp11::decay_t<int>>(n), cpp11::as_cpp<cpp11::decay_t<bool>>(long_double)));
   END_CPP11
 }
 // label_kernels.cpp
@@ -103,7 +103,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_ggdag_lk_row_box_counts",     (DL_FUNC) &_ggdag_lk_row_box_counts,     15},
     {"_ggdag_lk_row_segment_counts", (DL_FUNC) &_ggdag_lk_row_segment_counts, 15},
     {"_ggdag_lk_score_candidates",   (DL_FUNC) &_ggdag_lk_score_candidates,    9},
-    {"_ggdag_lk_sparse_row_sums",    (DL_FUNC) &_ggdag_lk_sparse_row_sums,     4},
+    {"_ggdag_lk_sparse_row_sums",    (DL_FUNC) &_ggdag_lk_sparse_row_sums,     5},
     {NULL, NULL, 0}
 };
 }
