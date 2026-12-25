@@ -9,9 +9,11 @@
 # test-label-auto-engine.R checks.
 #
 # label-fuzz-fallback.rds holds the current engine's placements of five
-# problems in which the fallback moves a label off the nodes, checked in
-# test-label-auto-fallback.R, which also checks that each move leaves every
-# resolved label as it is.
+# problems that leave labels over nodes beside labels placed clear, checked
+# in test-label-auto-fallback.R, which also checks that each move leaves
+# every resolved label as it is. The fallback moves labels off the nodes in
+# two of them, seeds 122 and 980; in seeds 16, 29, and 39 it finds no spot
+# that disturbs nothing, and moves no label.
 #
 # Regenerate only when the placement of these problems is intended to
 # change.
