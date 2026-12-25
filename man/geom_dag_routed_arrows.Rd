@@ -203,14 +203,18 @@ enough for its arrowhead.
 The router cannot always keep a route clear of the nodes: a gap between
 layers can be too narrow for the orthogonal runs it holds, and a spline can
 find no curve past a crowded stretch. When such a route passes through a
-node, and the edge's straight line passes less deep inside every node than
-the route does, the edge is drawn as that straight line instead, cut back
-at its two nodes as an unrouted edge is: a straight line that grazes a node
-is easier to read than a route drawn across one. Each edge is judged on its
-own, so the fallback is as deterministic as the routing: the other edges
-keep their routes, an edge whose straight line passes as deep inside a node
-as its route does keeps its route, and so does an edge that shares its two
-nodes with another edge.
+node, and the deepest the edge's straight line passes inside any node is at
+least 0.05 mm less than the deepest the route passes inside one, the edge
+is drawn as that straight line instead, cut back at its two nodes as an
+unrouted edge is: a straight line that grazes a node is easier to read than
+a route drawn across one. Only the deepest pass of each is compared, so a
+straight line may pass inside more nodes than the route did. Each edge is
+judged on its own, so the fallback is as deterministic as the routing: the
+other edges keep their routes, an edge whose straight line passes about as
+deep inside a node as its route does keeps its route, and so does an edge
+that shares its two nodes with another edge, or whose straight line, cut
+back at its two nodes, would be too short to hold its arrowhead and a
+shaft of 3 mm.
 
 A routed path is stroked at one width along its length, so
 \code{linewidth_head} and \code{linewidth_fins} taper only the arcs drawn for

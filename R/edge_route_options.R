@@ -483,8 +483,9 @@ route_opts_field_map <- function() {
 # The router's constants for one reference radius under a user object. An
 # object is a partial specification, so a field it does not set reaches the
 # router exactly as no object at all does. A route that lost its clearance
-# and went deeper into a node than its chord goes into any comes back as the
-# chord, so the arrow layer draws it and the label engine traces it that way.
+# and passed deeper into a node than its chord passes into any comes back as
+# the chord (see `chord_fallback_edges()`), so the arrow layer draws it and
+# the label engine traces it that way.
 route_opts_from <- function(
   options,
   r_ref,
