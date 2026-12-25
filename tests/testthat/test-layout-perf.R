@@ -21,8 +21,10 @@
 # They pin interactive speed on large_epi, the largest canonical DAG:
 # order_layers() under 40 ms and compute_time_ordered_layout() under 100 ms
 # (median over bench::mark() iterations). They also pin the refined layout of
-# seeded random DAGs of 80 and 150 nodes under 1 and 3 seconds, and the
-# ordering of two layers of 250 nodes each under a second.
+# seeded random DAGs of 80 and 150 nodes under 1 and 3 seconds, the
+# ordering of two layers of 250 nodes each under a second, and the overlap
+# count of 2,000 straight edges against 722 nodes under a quarter of a
+# second.
 
 # A seeded random DAG over x1, ..., xn, shaped like the engine's real input:
 # each pair i < j is joined by x_i -> x_j with probability p, and every node
@@ -543,6 +545,49 @@ guard_work <- function(edges, spanning_arcs = FALSE) {
   )
 }
 
+# Two time points of `k` nodes each, joined by `e` directed edges picked at
+# random from the `k^2` pairs, every node with no outgoing edge given a
+# to = NA row.
+two_time_point_edges <- function(k, e, seed) {
+  pairs <- expand.grid(
+    name = paste0("a", seq_len(k)),
+    to = paste0("b", seq_len(k)),
+    stringsAsFactors = FALSE
+  )
+  edges <- pairs[sort(withr::with_seed(seed, sample(nrow(pairs), e))), ]
+  sinks <- setdiff(
+    c(paste0("a", seq_len(k)), paste0("b", seq_len(k))),
+    edges$name
+  )
+  rbind(edges, data.frame(name = sinks, to = NA_character_))
+}
+
+# The weight the size guard gives the layer ordering of `directed`, worked
+# out here from its definition: for each two adjacent time points, of `s1`
+# and `s2` nodes, joined by `n` directed edges, the smaller of `n^2` and
+# `s1 * s2 * (s1 + s2) / 8`, at 1/130 of a straight pair.
+ordering_weight <- function(directed, layer_assign) {
+  directed <- directed[!is.na(directed$to), , drop = FALSE]
+  from <- layer_assign[directed$name]
+  to <- layer_assign[directed$to]
+  sizes <- table(factor(layer_assign, levels = 0:max(layer_assign)))
+  total <- 0
+  for (b in seq_len(max(layer_assign))) {
+    n <- sum(pmin(from, to) == b - 1 & abs(to - from) == 1)
+    s1 <- as.numeric(sizes[[b]])
+    s2 <- as.numeric(sizes[[b + 1]])
+    total <- total + min(as.numeric(n)^2, s1 * s2 * (s1 + s2) / 8)
+  }
+  total / 130
+}
+
+# The weight the size guard gives the comparison of the two candidate
+# layouts, which measures every (drawn directed edge, node) pair for overlaps,
+# at 1/200 of a straight pair.
+comparison_weight <- function(directed, layer_assign) {
+  sum(!is.na(directed$to)) * length(layer_assign) / 200
+}
+
 # Lay `edges` out within `seconds`, expecting the size guard's message.
 expect_guarded_layout <- function(edges, ..., seconds = 30) {
   setTimeLimit(elapsed = seconds, transient = TRUE)
@@ -700,11 +745,16 @@ test_that("the size guard weighs every pair the geometry stages trace", {
   expect_gt(traced_spans, 0L)
   expect_identical(traced_bidirected, 2L * (length(all_nodes) - 2L))
   expect_false(correction_can_rerun(directed, bidirected, all_nodes))
+  ordering <- ordering_weight(directed, layer_assign)
+  comparison <- comparison_weight(directed, layer_assign)
+  expect_gt(ordering, 0)
   expect_equal(
     layout_work(directed, bidirected, layer_assign, spanning_arcs = FALSE),
     straight +
       0.65 * traced_bidirected +
       nrow(directed)^2 / 300 +
+      ordering +
+      comparison +
       30 * length(all_nodes)
   )
   expect_equal(
@@ -713,6 +763,8 @@ test_that("the size guard weighs every pair the geometry stages trace", {
       traced_spans +
       0.65 * traced_bidirected +
       nrow(directed)^2 / 300 +
+      ordering +
+      comparison +
       30 * length(all_nodes)
   )
 })
@@ -743,7 +795,11 @@ test_that("the size guard weighs the rerun of the correction where one can happe
   )
   pairs <- count_span_pairs(parts$directed, layer_assign)
   traced_bidirected <- nrow(parts$bidirected) * (length(layer_assign) - 2)
-  unrerun <- nrow(parts$directed)^2 / 300 + 30 * length(layer_assign)
+  unrerun <- nrow(parts$directed)^2 /
+    300 +
+    ordering_weight(parts$directed, layer_assign) +
+    comparison_weight(parts$directed, layer_assign) +
+    30 * length(layer_assign)
   # Closing the bands scores each (drawn edge, node) pair for up to 14
   # placements
   drawn_directed <- sum(!is.na(parts$directed$to))
@@ -868,6 +924,40 @@ test_that("a few hundred bidirected arcs over 200 nodes count towards the guard"
     guarded,
     compute_time_ordered_layout(with_bidirected, force_y = FALSE)
   )
+})
+
+test_that("two time points joined by many straight edges count towards the size guard", {
+  # 361 nodes in each of two time points, joined by 2,000 directed edges. No
+  # edge passes over a node, but ordering the two time points compares every
+  # pair of the edges between them, and the refinement counts the crossings
+  # of every pair and measures every edge against every node: refining the
+  # layout took about twice as long as a saturated DAG of 11 time points of
+  # 5 while it weighed under the limit
+  edges <- two_time_point_edges(361, 2000, seed = 41)
+  expect_gt(guard_work(edges), max_layout_work)
+  guarded <- expect_guarded_layout(edges)
+  expect_identical(
+    guarded,
+    compute_time_ordered_layout(edges, force_y = FALSE)
+  )
+
+  # Two time points of 200 joined by 1,000 edges are refined in less time
+  # than the saturated DAG
+  expect_lt(
+    guard_work(two_time_point_edges(200, 1000, seed = 5)),
+    max_layout_work
+  )
+})
+
+test_that("the size guard weighs the ordering of small time points by its matrix count", {
+  # Two time points of 60 joined by 2,400 edges: the ordering counts their
+  # crossings from a 60 by 60 table of the edges rather than pair by pair,
+  # so the 5.76 million pairs of edges weigh as the table does
+  edges <- two_time_point_edges(60, 2400, seed = 27)
+  layer_assign <- longest_path_layers(edges)
+  directed <- split_edge_types(edges)$directed
+  expect_equal(ordering_weight(directed, layer_assign), 60 * 60 * 120 / 8 / 130)
+  expect_lt(guard_work(edges), max_layout_work)
 })
 
 # Performance ------------------------------------------------------------------
@@ -1027,4 +1117,32 @@ test_that("order_layers orders two layers of 250 nodes within a second", {
     memory = FALSE
   )
   expect_lt(as.numeric(timing$median), 1)
+})
+
+test_that("count_node_edge_overlaps measures 2,000 straight edges against 722 nodes within a quarter of a second", {
+  skip_on_cran()
+  skip_on_ci()
+  # Opt-in pin; see the header comment for the GGDAG_RUN_PERF_TESTS contract.
+  skip_if(
+    Sys.getenv("GGDAG_RUN_PERF_TESTS") == "",
+    "GGDAG_RUN_PERF_TESTS is not set"
+  )
+  skip_if_not_installed("bench")
+
+  edges <- two_time_point_edges(361, 2000, seed = 41)
+  layout <- compute_time_ordered_layout(edges, force_y = FALSE)
+  coords <- data.frame(
+    name = layout$name,
+    x = layout$x * 180,
+    y = layout$y * 85,
+    stringsAsFactors = FALSE
+  )
+
+  timing <- bench::mark(
+    count_node_edge_overlaps(coords, edges, 26),
+    iterations = 5,
+    filter_gc = FALSE,
+    memory = FALSE
+  )
+  expect_lt(as.numeric(timing$median), 0.25)
 })

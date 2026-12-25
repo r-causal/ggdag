@@ -533,6 +533,13 @@ test_that("count_node_edge_overlaps: counts what measuring one edge at a time co
     count_node_edge_overlaps(coords, edges, 26, curvature),
     one_at_a_time(coords, edges, 26, curvature)
   )
+  # and as many pairs of straight edges alone, with a few edges from a node
+  # to itself
+  edges$to[1:5] <- edges$name[1:5]
+  expect_identical(
+    count_node_edge_overlaps(coords, edges, 26),
+    one_at_a_time(coords, edges, 26, rep(0, 1000))
+  )
 })
 
 test_that("count_node_edge_overlaps: rows with to = NA are ignored", {
