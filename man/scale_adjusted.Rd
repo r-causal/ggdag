@@ -9,7 +9,7 @@ scale_adjusted(
   include_linetype = TRUE,
   include_shape = TRUE,
   include_color = TRUE,
-  include_alpha = FALSE,
+  include_alpha = TRUE,
   breaks = ggplot2::waiver()
 )
 
@@ -26,7 +26,9 @@ collider edges? Default is TRUE.}
 Default is TRUE.}
 
 \item{include_alpha}{Logical. Include alpha scales for de-emphasizing edges
-from adjusted variables? Default is FALSE.}
+from adjusted variables? Default is TRUE, as in ggdag 0.2.13, where the
+alpha scales were always included. Set it to \code{FALSE} when a layer maps
+\code{alpha} or \code{edge_alpha} to something other than the adjustment status.}
 
 \item{breaks}{The adjustment statuses to list in the legend. The default,
 \code{waiver()}, lists both. A plot whose layers have no rows of one status

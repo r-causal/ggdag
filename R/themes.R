@@ -249,7 +249,9 @@ dag_theme <- function(presets, ...) {
 #' @param include_color Logical. Include color scale for adjustment status?
 #'   Default is TRUE.
 #' @param include_alpha Logical. Include alpha scales for de-emphasizing edges
-#'   from adjusted variables? Default is FALSE.
+#'   from adjusted variables? Default is TRUE, as in ggdag 0.2.13, where the
+#'   alpha scales were always included. Set it to `FALSE` when a layer maps
+#'   `alpha` or `edge_alpha` to something other than the adjustment status.
 #' @param breaks The adjustment statuses to list in the legend. The default,
 #'   `waiver()`, lists both. A plot whose layers have no rows of one status
 #'   should leave it out: ggplot2 builds each legend key from the rows carrying
@@ -263,7 +265,7 @@ scale_adjusted <- function(
   include_linetype = TRUE,
   include_shape = TRUE,
   include_color = TRUE,
-  include_alpha = FALSE,
+  include_alpha = TRUE,
   breaks = ggplot2::waiver()
 ) {
   # Guides that share an `order` still merge into a single legend, so the shape
