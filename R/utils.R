@@ -692,3 +692,47 @@ keep_last_named <- function(dots) {
 present_levels <- function(values, levels) {
   intersect(levels, unique(as.character(values)))
 }
+
+#' Restore the random number generator when the calling function exits
+#'
+#' When `envir` exits, the global generator is put back as it was: the
+#' previous `.Random.seed` is restored, or removed if the session had none.
+#'
+#' @param envir The frame whose exit restores the generator.
+#' @return `NULL`, invisibly.
+#' @noRd
+local_preserved_rng <- function(envir = parent.frame()) {
+  had_seed <- exists(".Random.seed", envir = globalenv(), inherits = FALSE)
+  old_seed <- if (had_seed) {
+    get(".Random.seed", envir = globalenv(), inherits = FALSE)
+  }
+  restore <- function() {
+    if (had_seed) {
+      assign(".Random.seed", old_seed, envir = globalenv())
+    } else if (exists(".Random.seed", envir = globalenv(), inherits = FALSE)) {
+      rm(".Random.seed", envir = globalenv())
+    }
+  }
+  do.call(
+    base::on.exit,
+    list(as.call(list(restore)), add = TRUE),
+    envir = envir
+  )
+  invisible(NULL)
+}
+
+#' Seed the random number generator for the rest of the calling function
+#'
+#' Sets `seed` and restores the global generator when `envir` exits, as
+#' `local_preserved_rng()` does, so seeding a layout never changes the
+#' random numbers drawn after it.
+#'
+#' @param seed A seed for [set.seed()].
+#' @param envir The frame whose exit restores the generator.
+#' @return `NULL`, invisibly.
+#' @noRd
+local_rng_seed <- function(seed, envir = parent.frame()) {
+  local_preserved_rng(envir)
+  set.seed(seed)
+  invisible(NULL)
+}

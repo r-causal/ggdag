@@ -66,6 +66,12 @@ dag_saturate <- function(
   seed = NULL,
   ...
 ) {
+  # The layout below is seeded where it is computed, as before, but dagitty
+  # draws from the generator on its own, so a seeded call keeps every draw
+  # it makes from reaching the session
+  if (!is.null(seed)) {
+    local_preserved_rng()
+  }
   .dag <- pull_dag(.tdy_dag)
   edges_df <- .dag |>
     get_dagitty_edges() |>

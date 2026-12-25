@@ -70,7 +70,7 @@ tidy_dagitty <- function(
   use_existing_coords = TRUE
 ) {
   if (!is.null(seed)) {
-    set.seed(seed)
+    local_rng_seed(seed)
   }
 
   if (!dagitty::is.dagitty(.dagitty)) {
@@ -327,7 +327,7 @@ as_tidy_dagitty.data.frame <- function(
   ...
 ) {
   if (!is.null(seed)) {
-    set.seed(seed)
+    local_rng_seed(seed)
   }
 
   # the axis the layers run along belongs to the coordinates the data is laid
@@ -430,7 +430,7 @@ as_tidy_dagitty.list <- function(
   ...
 ) {
   if (!is.null(seed)) {
-    set.seed(seed)
+    local_rng_seed(seed)
   }
 
   if (length(x) == 0) {
