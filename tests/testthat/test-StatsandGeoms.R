@@ -1094,18 +1094,17 @@ test_that("the DAG legend keys draw a shape given by name", {
     geom_dag_point(aes(fill = .data$status), shape = "circle filled")
   legend <- ggplot2::ggplotGrob(p)$grobs
   legend <- legend[grepl("guide-box", vapply(legend, \(g) g$name %||% "", ""))]
-  points <- list()
-  walk <- function(grob) {
-    if (inherits(grob, "points")) {
-      points[[length(points) + 1]] <<- grob
-    }
-    for (child in c(grob$children, grob$grobs)) {
-      walk(child)
-    }
+  points_in <- function(grob) {
+    own <- if (inherits(grob, "points")) list(grob)
+    c(
+      own,
+      unlist(
+        lapply(c(grob$children, grob$grobs), points_in),
+        recursive = FALSE
+      )
+    )
   }
-  for (grob in legend) {
-    walk(grob)
-  }
+  points <- unlist(lapply(legend, points_in), recursive = FALSE)
   expect_gt(length(points), 0)
   expect_true(all(vapply(points, \(pt) all(pt$pch == 21), logical(1))))
 })
