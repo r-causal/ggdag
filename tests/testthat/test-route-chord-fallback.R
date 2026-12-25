@@ -826,6 +826,45 @@ test_that("an edge keeps its route for want of a shaft only where the layer woul
   expect_gt(decided, 0)
 })
 
+test_that("the labels trace the chords a layer with a fixed resection draws", {
+  skip_on_cran()
+  skip_if_not_installed("ragg")
+  withr::local_options(
+    ggdag.edge_engine = "ggarrow",
+    ggdag.edge_route = "orthogonal",
+    ggdag.edge_cap = NULL,
+    ggdag.node_size = NULL
+  )
+
+  # The label engine routes the scene again to trace the edges, and its
+  # router must cut back each end as the layer does to draw the same chords:
+  # cut as squares, the 18-node scenes of seeds 41 and 42 traced two edges on
+  # routes the layer draws as chords, up to 8.3 mm away
+  for (seed in c(41, 42)) {
+    plot <- ggplot2::ggplot(
+      tidy_dagitty(fallback_random_dag(18, seed)),
+      aes_dag()
+    ) +
+      geom_dag_routed_arrows(route = "orthogonal", resect = 7.32) +
+      geom_dag_point(shape = 22, size = 16) +
+      geom_dag_text_auto(colour = "black", size = 3)
+    # the scene is crowded, and the labels it cannot place clear are beside
+    # the point here
+    found <- withCallingHandlers(
+      label_route_deviations(plot, 5, 3.5),
+      ggdag_label_unresolved_warning = function(cnd) rlang::cnd_muffle(cnd)
+    )
+    label <- paste("18 nodes from seed", seed)
+    expect_equal(found$traced_points, found$drawn_points, label = label)
+    expect_equal(
+      found$deviation,
+      rep(0, nrow(found)),
+      tolerance = 1e-10,
+      label = label
+    )
+  }
+})
+
 test_that("a chord's depth into a square node is measured within the square", {
   # `m` is a square of half side 6 at (20, 0), its corner radius 6 sqrt(2).
   # The chord from `a` to `c` runs 6.5 mm off its centre, half a millimetre
