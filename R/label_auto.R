@@ -116,15 +116,16 @@ count_label_work <- function(pairs) {
 # The budget grows with the label count as `label_work_rate * n^1.43`, the
 # rate the work of the saturated scenes grows at, and is never more than
 # the cap, which bounds the very largest graphs. Nor is it less than the
-# floor, six times the most work any calibration scene in
+# floor, seven times the most work any calibration scene in
 # helper-label-budget.R needs (the pinned fixture scenes, the canonical
 # DAGs, and the labelled quick plots, at 7 x 5 and 4 x 3 inches) but one,
 # the 30-node spline scene at 4 x 3, which needs twice the work of any
-# other. The floor is set that high so that most crowded plots of up to 50
-# labels are searched in full: a dense random DAG of 50 nodes drawn at
-# 7 x 5 inches needs between two thirds of it and all of it.
+# other. The floor is set that high so that crowded plots of up to 50
+# labels are searched in full: the random DAG of 50 nodes of the recorded
+# corpus, drawn at 7 x 5 inches, needs 90 percent of it, and the dense DAG
+# of 80 nodes at that size needs a third more than it.
 label_work_fixture <- 1.35e7
-label_work_floor <- 6 * label_work_fixture
+label_work_floor <- 7 * label_work_fixture
 label_work_rate <- 6e4
 label_work_power <- 1.43
 label_work_cap <- 7.5e8
@@ -5466,11 +5467,11 @@ densify_polyline <- function(px, py, spacing) {
 #' makes, so it costs the same and places the same way on every run. The
 #' budget grows with the number of labels from a floor that the canonical
 #' DAGs, the labelled quick plots, and the scenes the package pins stay well
-#' under, as do most dense random DAGs of up to 50 nodes drawn at 7 x 5
-#' inches. A crowded plot can reach it from about 50 labels, and most such
-#' plots then place some labels elsewhere than an unbounded search would.
-#' Once the
-#' budget is spent the search stops: a label not yet searched is given its
+#' under, as do random DAGs of up to 50 nodes drawn at 7 x 5 inches. At
+#' that size a dense plot reaches it from about 50 to 80 labels: a random
+#' DAG of 50 nodes needs as much as 90 percent of it, and a dense one of 80
+#' nodes a third more than it. Most plots that reach it place some labels
+#' elsewhere than an unbounded search would. Once the budget is spent the search stops: a label not yet searched is given its
 #' first anchor or the variant of it slid back inside the panel, a label not
 #' yet placed takes the spot it would take alone, and no further spot is
 #' tried. A plot that stops this way and leaves labels unresolved says so in
