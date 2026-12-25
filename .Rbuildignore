@@ -38,3 +38,5 @@ docs
 ^tests/testthat/fixtures/make-resect-fixtures\.R$
 ^tests/testthat/fixtures/make-route-fixtures\.R$
 ^tests/testthat/fixtures/make-label-ray-directions\.py$
+^tests/testthat/fixtures/make-label-scene-layouts\.R$
+^tests/testthat/fixtures/make-route-scene-layouts\.R$
