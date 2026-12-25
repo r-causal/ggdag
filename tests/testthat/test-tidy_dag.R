@@ -759,3 +759,74 @@ test_that("force_y = FALSE silences the size guard in as_tidy_dagitty()", {
     class = "ggdag_layout_size_guard"
   )
 })
+
+# The seed argument ------------------------------------------------------------
+
+# Every call that takes `seed`, each laying out the same DAG with the
+# random `nicely` layout. The DAG is built before the call, because dagitty
+# draws from the generator itself.
+seeded_dag <- m_bias()
+seeded_layout_calls <- list(
+  tidy_dagitty = function(seed) {
+    tidy_dagitty(seeded_dag, seed = seed, layout = "nicely")
+  },
+  as_tidy_dagitty.dagitty = function(seed) {
+    as_tidy_dagitty(seeded_dag, seed = seed, layout = "nicely")
+  },
+  as_tidy_dagitty.data.frame = function(seed) {
+    as_tidy_dagitty(
+      data.frame(name = c("x", "z"), to = c("y", "y")),
+      seed = seed,
+      layout = "nicely"
+    )
+  },
+  as_tidy_dagitty.list = function(seed) {
+    as_tidy_dagitty(list(c("x", "z"), "y"), seed = seed, layout = "nicely")
+  },
+  dag_saturate = function(seed) {
+    dag_saturate(seeded_dag, seed = seed, layout = "nicely")
+  }
+)
+
+test_that("a seeded layout leaves the global random number generator as it was", {
+  withr::local_preserve_seed()
+  for (nm in names(seeded_layout_calls)) {
+    set.seed(99)
+    before <- get(".Random.seed", envir = globalenv())
+    seeded_layout_calls[[nm]](1234)
+    expect_identical(
+      get(".Random.seed", envir = globalenv()),
+      before,
+      label = paste(nm, "leaves .Random.seed")
+    )
+  }
+})
+
+test_that("a seeded layout leaves an unseeded session unseeded", {
+  withr::local_preserve_seed()
+  for (nm in names(seeded_layout_calls)) {
+    if (exists(".Random.seed", envir = globalenv(), inherits = FALSE)) {
+      rm(".Random.seed", envir = globalenv())
+    }
+    seeded_layout_calls[[nm]](1234)
+    expect_false(
+      exists(".Random.seed", envir = globalenv(), inherits = FALSE),
+      label = paste(nm, "creates .Random.seed")
+    )
+  }
+})
+
+test_that("a seeded layout is the layout drawn after setting that seed", {
+  withr::local_preserve_seed()
+  for (nm in names(seeded_layout_calls)) {
+    seeded <- pull_dag_data(seeded_layout_calls[[nm]](1234))
+    set.seed(1234)
+    after_set_seed <- pull_dag_data(seeded_layout_calls[[nm]](NULL))
+    expect_identical(seeded, after_set_seed, label = nm)
+    expect_identical(
+      pull_dag_data(seeded_layout_calls[[nm]](1234)),
+      seeded,
+      label = nm
+    )
+  }
+})
