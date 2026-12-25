@@ -2156,13 +2156,14 @@ prefer_spread_grid <- function(
 
 # The most work, as `layout_work()` weighs it, that the force simulation and
 # the greedy correction take on. Measured against a saturated DAG of 11 time
-# points of 5 nodes, which weighs about 29,000 and is refined in about a
-# second and a half, on random, saturated, layered, and chain DAGs, and on
-# DAGs of two or a few time points joined by thousands of edges, with and
-# without bidirected edges and traced arcs, in one part and in many: every
-# DAG measured below this limit was laid out in under 1.5 times as long as
-# that reference. A 150-node DAG with 360 edges weighs about 16,000, a
-# 300-node DAG with 550 edges about 39,000, a chain of 1,200 nodes about
+# points of 5 nodes, which weighs about 33,000 and is refined in about two
+# seconds, on random, saturated, layered, chain, and hub DAGs, on DAGs of
+# many small time points joined by edges that skip a time point or more, and
+# on DAGs of two or a few time points joined by thousands of edges, with and
+# without bidirected edges and traced arcs, in one part and in many: the
+# slowest DAG measured below this limit was laid out in 1.45 times as long
+# as that reference. A 150-node DAG with 360 edges weighs about 18,600, a
+# 300-node DAG with 550 edges about 43,000, a chain of 1,200 nodes about
 # 48,000, two time points of 361 nodes joined by 2,000 edges about 73,000,
 # 50 nodes joined by 35 directed and 1,057 bidirected edges about 75,000,
 # and 38 nodes joined by 3 directed and 700 bidirected edges about 37,600,
@@ -2215,6 +2216,11 @@ count_span_pairs <- function(directed, layer_assign) {
 #'   candidate layouts measures for overlaps, at 1/200 of a straight pair;
 #' * every node, at 30 pairs each, because the force simulation pulls each
 #'   node towards its neighbors one node at a time on every iteration;
+#' * every directed edge that spans two or more time points, at 3 pairs
+#'   each, and every node on a time point such an edge passes over, at 15
+#'   pairs each, because the greedy correction moves those nodes off the
+#'   edges and spaces their time points again on every pass, one fix at a
+#'   time (see `count_long_edges()`);
 #' * when `correction_can_rerun()` says closing the bands between the parts
 #'   of the DAG can rerun the greedy correction, the traced bidirected pairs
 #'   again and 0.4 of the straight and spanning pairs, because the rerun
@@ -2260,7 +2266,10 @@ layout_work <- function(directed, bidirected, layer_assign, spanning_arcs) {
     0
   }
   drawn_pairs <- sum(!is.na(directed$to)) * length(layer_assign)
+  long <- count_long_edges(directed, layer_assign)
   pairs +
+    3 * long$edges +
+    15 * long$crossed_nodes +
     traced_spans +
     0.65 * traced_bidirected +
     nrow(directed)^2 / 300 +
@@ -2268,6 +2277,40 @@ layout_work <- function(directed, bidirected, layer_assign, spanning_arcs) {
     drawn_pairs / 200 +
     30 * length(layer_assign) +
     rerun
+}
+
+#' Count the long edges and the nodes they pass over
+#'
+#' A directed edge that spans two or more time points passes over every node
+#' on the time points strictly between its endpoints. On DAGs of many small
+#' time points, the greedy correction finds such a node in the way of most
+#' long edges on every pass and runs all its passes, so its time follows the
+#' long edges and the nodes they pass over more closely than the pairs.
+#'
+#' @param directed Data frame of directed edges with `name` and `to`.
+#' @param layer_assign Named integer vector (node -> 0-based layer).
+#' @return A list of `edges`, the number of directed edges that span two or
+#'   more time points, and `crossed_nodes`, the number of nodes on a time
+#'   point one of them passes over: the distinct nodes of the pair list
+#'   `overlap_candidates()` builds.
+#' @noRd
+count_long_edges <- function(directed, layer_assign) {
+  n_layers <- if (length(layer_assign) > 0) max(layer_assign) + 1L else 0L
+  from <- layer_assign[directed$name]
+  to <- layer_assign[directed$to]
+  lo <- pmin(from, to)
+  hi <- pmax(from, to)
+  long <- !is.na(lo) & hi - lo >= 2
+  if (!any(long)) {
+    return(list(edges = 0L, crossed_nodes = 0L))
+  }
+  # An edge from layer lo to layer hi passes over layers lo + 1 to hi - 1,
+  # which sit at positions lo + 2 to hi of the 1-based tallies
+  marks <- tabulate(lo[long] + 2L, n_layers + 1L) -
+    tabulate(hi[long] + 1L, n_layers + 1L)
+  crossed <- cumsum(marks)[seq_len(n_layers)] > 0
+  sizes <- tabulate(layer_assign + 1L, n_layers)
+  list(edges = sum(long), crossed_nodes = sum(sizes[crossed]))
 }
 
 #' Count the pairs of edges the layer ordering compares
