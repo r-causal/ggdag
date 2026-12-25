@@ -949,7 +949,9 @@ close_empty_bands <- function(y, edge_lo, edge_hi, node_gap) {
 #'   `edges_df`.
 #' @param node_radius,node_gap,layer_gap Geometry of the layout.
 #' @param recorrect Function taking and returning `positions` that reruns
-#'   the greedy correction.
+#'   the greedy correction. It must leave every node's position along the
+#'   time axis, `$x`, as it was: the overlap counts of the placements tried
+#'   are kept by their `$y` alone.
 #' @return `positions`, with the separating bands closed.
 #' @noRd
 close_separating_bands <- function(
@@ -2139,16 +2141,18 @@ prefer_spread_grid <- function(
 
 # The most work, as `layout_work()` weighs it, that the force simulation and
 # the greedy correction take on. Measured against a saturated DAG of 11 time
-# points of 5 nodes, which weighs about 28,600 and is refined in about a
-# second and a half, on random, saturated, layered, and chain DAGs with and
+# points of 5 nodes, which weighs about 29,000 and is refined in about a
+# second and a half, on random, saturated, layered, and chain DAGs, and on
+# DAGs of two or a few time points joined by thousands of edges, with and
 # without bidirected edges and traced arcs, in one part and in many: every
-# DAG measured below this limit was refined in under 1.5 times as long as
+# DAG measured below this limit was laid out in under 1.5 times as long as
 # that reference. A 150-node DAG with 360 edges weighs about 16,000, a
-# 300-node DAG with 550 edges about 36,000, a chain of 1,200 nodes about
-# 41,000, 50 nodes joined by 35 directed and 1,057 bidirected edges about
-# 75,000, and 38 nodes joined by 3 directed and 700 bidirected edges about
-# 37,600, the last two because the parts their directed edges leave apart
-# make the layout close the bands between them.
+# 300-node DAG with 550 edges about 39,000, a chain of 1,200 nodes about
+# 48,000, two time points of 361 nodes joined by 2,000 edges about 73,000,
+# 50 nodes joined by 35 directed and 1,057 bidirected edges about 75,000,
+# and 38 nodes joined by 3 directed and 700 bidirected edges about 37,600,
+# the last two because the parts their directed edges leave apart make the
+# layout close the bands between them.
 max_layout_work <- 35000
 
 #' Count the (edge, node) pairs the geometry stages visit
@@ -2177,18 +2181,23 @@ count_span_pairs <- function(directed, layer_assign) {
 
 #' Weigh the work the geometry stages would do on a DAG
 #'
-#' Counts the checks the force simulation and the greedy correction repeat on
-#' every iteration or pass, in units of one (edge, intermediate node) pair of
-#' the straight-line check:
+#' Counts the checks the layout repeats on every sweep, iteration, or pass,
+#' in units of one (edge, intermediate node) pair of the straight-line
+#' check:
 #'
-#' * every such pair, which both stages visit;
+#' * every such pair, which the force simulation and the greedy correction
+#'   both visit;
 #' * under traced spanning arcs, the same pairs again, because each spanning
 #'   edge is also traced as its arc against the nodes it passes over;
 #' * every (bidirected edge, other node) pair, because a bidirected arc is
 #'   traced against every node, which costs about 0.65 of a straight pair;
-#' * the pairs of directed edges, which the layer ordering and the comparison
-#'   of the two candidate layouts count crossings over, at 1/300 of a
-#'   straight pair each;
+#' * the pairs of directed edges, which the comparison of the two candidate
+#'   layouts counts crossings over, at 1/300 of a straight pair each;
+#' * the pairs of directed edges between each two adjacent time points,
+#'   which the layer ordering compares on every sweep, at 1/130 of a
+#'   straight pair each (see `count_ordering_pairs()`);
+#' * every (drawn directed edge, node) pair, which the comparison of the two
+#'   candidate layouts measures for overlaps, at 1/200 of a straight pair;
 #' * every node, at 30 pairs each, because the force simulation pulls each
 #'   node towards its neighbors one node at a time on every iteration;
 #' * when `correction_can_rerun()` says closing the bands between the parts
@@ -2196,13 +2205,17 @@ count_span_pairs <- function(directed, layer_assign) {
 #'   again and 0.4 of the straight and spanning pairs, because the rerun
 #'   repeats the correction for each candidate layout, and every (drawn
 #'   edge, node) pair 14 times, the most placements the close scores for
-#'   the two candidate layouts, at 0.01 of a straight pair for an edge
-#'   traced as an arc and 0.003 for a straight one.
+#'   the two candidate layouts: at 0.01 of a straight pair for a bidirected
+#'   edge, and for a directed edge when spanning edges are traced as arcs,
+#'   and at 0.003 for a directed edge otherwise.
 #'
-#' The weights were fitted to the time each part takes. A node's pushes in
-#' the force simulation are accumulated in one vector operation, so the
-#' pairs that come within the clearance cost no more than the pairs that do
-#' not, and the pair count covers them.
+#' The weights were fitted to the time each part takes. The layer ordering
+#' runs whether or not the layout is refined, and is weighed with the rest
+#' because the limit bounds the time the whole layout takes: a DAG whose
+#' ordering takes much of that time leaves the refinement less of it. A
+#' node's pushes in the force simulation are accumulated in one vector
+#' operation, so the pairs that come within the clearance cost no more than
+#' the pairs that do not, and the pair count covers them.
 #'
 #' @param directed Data frame of directed edges with `name` and `to`.
 #' @param bidirected Data frame of the bidirected edges traced as arcs.
@@ -2231,12 +2244,47 @@ layout_work <- function(directed, bidirected, layer_assign, spanning_arcs) {
   } else {
     0
   }
+  drawn_pairs <- sum(!is.na(directed$to)) * length(layer_assign)
   pairs +
     traced_spans +
     0.65 * traced_bidirected +
     nrow(directed)^2 / 300 +
+    count_ordering_pairs(directed, layer_assign) / 130 +
+    drawn_pairs / 200 +
     30 * length(layer_assign) +
     rerun
+}
+
+#' Count the pairs of edges the layer ordering compares
+#'
+#' The ordering counts the crossings between each two adjacent time points
+#' on every sweep, either pair by pair over the directed edges between them
+#' or, where that is cheaper, from a table of those edges by their two
+#' endpoints, whose products take about `s1 * s2 * (s1 + s2)` steps for time
+#' points of `s1` and `s2` nodes. `count_crossings_bilayer()` and the
+#' ordering's own counts take the table when it needs no more than eight
+#' times the pairs, so each two adjacent time points count the smaller of
+#' the `n^2` ordered pairs of their `n` edges and an eighth of those steps.
+#'
+#' @param directed Data frame of directed edges with `name` and `to`.
+#' @param layer_assign Named integer vector (node -> 0-based layer).
+#' @return A single number.
+#' @noRd
+count_ordering_pairs <- function(directed, layer_assign) {
+  joined <- !is.na(directed$to)
+  n_layers <- if (length(layer_assign) > 0) max(layer_assign) + 1L else 0L
+  if (!any(joined) || n_layers < 2L) {
+    return(0)
+  }
+  from <- layer_assign[directed$name[joined]]
+  to <- layer_assign[directed$to[joined]]
+  adjacent <- abs(to - from) == 1
+  # boundary b joins layers b - 1 and b
+  edges <- as.numeric(tabulate(pmax(from, to)[adjacent], n_layers - 1L))
+  sizes <- as.numeric(tabulate(layer_assign + 1L, n_layers))
+  s1 <- sizes[-n_layers]
+  s2 <- sizes[-1L]
+  sum(pmin(edges^2, s1 * s2 * (s1 + s2) / 8))
 }
 
 #' Whether closing the bands can rerun the greedy correction

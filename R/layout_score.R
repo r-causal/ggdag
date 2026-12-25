@@ -225,16 +225,38 @@ count_node_edge_overlaps <- function(
   if (n_nodes == 0L || n_edges == 0L) {
     return(0L)
   }
+  # Nodes and endpoints compared as integer ids, which is the comparison of
+  # their names without the string comparisons
+  ids <- unique(coords$name)
+  node_id <- match(coords$name, ids)
+  from_id <- match(edges_df$name, ids)
+  to_id <- match(edges_df$to, ids)
   block <- max(1L, floor(2^20 / n_nodes))
   overlaps <- 0L
   for (first in seq(1L, n_edges, by = block)) {
     edge <- seq.int(first, min(n_edges, first + block - 1L))
-    i <- rep(edge, each = n_nodes)
-    node <- rep(seq_len(n_nodes), times = length(edge))
-    other <- coords$name[node] != edges_df$name[i] &
-      coords$name[node] != edges_df$to[i]
-    i <- i[other]
-    node <- node[other]
+    own <- rep(node_id, times = length(edge))
+    other <- own != rep(from_id[edge], each = n_nodes) &
+      own != rep(to_id[edge], each = n_nodes)
+
+    # A block of straight edges is measured over all of its pairs, laid out
+    # node by node within each edge, and the pairs of an edge with its own
+    # ends are left out of the count rather than out of the arithmetic
+    if (isTRUE(all(curvature[edge] == 0))) {
+      clearance <- dist_to_edge(
+        rep(coords$x, times = length(edge)),
+        rep(coords$y, times = length(edge)),
+        rep(x[edge], each = n_nodes),
+        rep(y[edge], each = n_nodes),
+        rep(xend[edge], each = n_nodes),
+        rep(yend[edge], each = n_nodes)
+      )
+      overlaps <- overlaps + sum(other & clearance < node_radius)
+      next
+    }
+
+    i <- rep(edge, each = n_nodes)[other]
+    node <- rep(seq_len(n_nodes), times = length(edge))[other]
     if (length(i) == 0L) {
       next
     }
