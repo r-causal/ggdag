@@ -4919,8 +4919,8 @@ trace_curved_obstacles <- function(edges, spec, n = routed_fixed_path_n) {
 #'   and optionally the caps `cap_fins` and `cap_head` and the flags
 #'   `square_fins` and `square_head`.
 #' @param spec The routing columns of the same rows, as the stat carried them,
-#'   including `route_follow_head`, whether the heads of the routed layer that
-#'   draws the edge follow the nodes.
+#'   including `route_follow_head` and `route_follow_fins`, whether the heads
+#'   and the fins of the routed layer that draws the edge follow the nodes.
 #' @param nodes Node centres in millimetres with their `radius`, the `name`
 #'   each node is routed under by the routed layer (the position key of its
 #'   npc coordinates), and the `outline`, `square`, and `gap` the routed layer
@@ -4960,6 +4960,7 @@ route_label_obstacles <- function(edges, spec, nodes, par, bounds) {
       node_size = spec_column(spec, "route_node_size", NA_real_)[first],
       cap = spec$route_cap[first],
       follow_head = spec_column(spec, "route_follow_head", NA)[first] %in% TRUE,
+      follow_fins = spec_column(spec, "route_follow_fins", NA)[first] %in% TRUE,
       layer = spec_column(spec, "route_layer", NA_integer_)[first],
       scene = spec_column(spec, "route_scene", NA_integer_)[first],
       curvature = spec$curvature[first],
@@ -5145,7 +5146,10 @@ route_label_obstacles <- function(edges, spec, nodes, par, bounds) {
       stringsAsFactors = FALSE
     )
     # the router's chord fallback reads how the arrow layer cuts back each
-    # end, which a layer says only of a scene it draws alone, as it does
+    # end, which a layer says only of a scene it draws alone, and of no edge
+    # it pins, as the layer does; where several layers draw the scene, an end
+    # no layer of it follows the nodes at is cut by a length, not at the
+    # square
     if (!narrow_rows) {
       edge_input$cut_from <- cap_fins[in_scene]
       edge_input$cut_to <- cap_head[in_scene]
@@ -5153,7 +5157,6 @@ route_label_obstacles <- function(edges, spec, nodes, par, bounds) {
       edge_input$cut_square_to <- chords$square_head[in_scene] %in% TRUE
     }
     if (!is.null(scene_pinned) && nrow(scene_pinned) > 0) {
-      # a pinned edge is never drawn as its chord
       if (!narrow_rows) {
         scene_pinned$cut_from <- NA_real_
         scene_pinned$cut_to <- NA_real_
@@ -5172,6 +5175,18 @@ route_label_obstacles <- function(edges, spec, nodes, par, bounds) {
       scene_radius
     }
     follow <- c(chords$follow_head[in_scene], pinned$follow_head[own_pinned])
+    if (narrow_rows) {
+      follow_fins <- c(
+        chords$follow_fins[in_scene],
+        pinned$follow_fins[own_pinned]
+      )
+      if (!any(follow)) {
+        edge_input$cut_square_to <- FALSE
+      }
+      if (!any(follow_fins)) {
+        edge_input$cut_square_from <- FALSE
+      }
+    }
     scene_caps <- c(caps[in_scene], pinned_caps[own_pinned])
     cap <- max(scene_caps)
     router_nodes <- router_nodes_for(

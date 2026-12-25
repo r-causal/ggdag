@@ -999,7 +999,8 @@ repel_edge_points <- function(
 # rebuilds the drawn path from it at draw time, with the value each column
 # holds for an edge no routed layer draws. `route_follow_head` says whether
 # the heads of the routed layer drawing the edge follow the nodes, which is
-# when that layer hands the router each node's own cap. `route_ornaments`
+# when that layer hands the router each node's own cap, and
+# `route_follow_fins` whether its fins do. `route_ornaments`
 # carries the ornaments the layer draws, `route_layer` the index of the layer
 # among the plot's layers, `route_scene` the index of the first layer of the
 # scene the layer is routed in, and `route_node_size` the node size the layer
@@ -1012,6 +1013,7 @@ route_spec_blanks <- list(
   route_node_size = NA_real_,
   route_cap = NA_real_,
   route_follow_head = NA,
+  route_follow_fins = NA,
   route_ornaments = list(NULL),
   route_layer = NA_integer_,
   route_scene = NA_integer_,
@@ -1062,6 +1064,7 @@ dedupe_routed_geometry <- function(geometry) {
     "route_layer_axis",
     "route_cap",
     "route_follow_head",
+    "route_follow_fins",
     "route_scene",
     "curvature"
   )
@@ -1106,6 +1109,10 @@ routed_chord_points <- function(geometry, panel) {
     route_cap = rep(spec_column(geometry, "route_cap", NA_real_), each = 2),
     route_follow_head = rep(
       spec_column(geometry, "route_follow_head", NA),
+      each = 2
+    ),
+    route_follow_fins = rep(
+      spec_column(geometry, "route_follow_fins", NA),
       each = 2
     ),
     route_layer = rep(
@@ -1167,6 +1174,7 @@ routed_fixed_points <- function(
         PANEL = panel,
         route_cap = spec_column(geometry, "route_cap", NA_real_)[[i]],
         route_follow_head = spec_column(geometry, "route_follow_head", NA)[[i]],
+        route_follow_fins = spec_column(geometry, "route_follow_fins", NA)[[i]],
         route_layer = spec_column(geometry, "route_layer", NA_integer_)[[i]],
         route_scene = spec_column(geometry, "route_scene", NA_integer_)[[i]],
         route_fixed = TRUE,
@@ -2352,6 +2360,7 @@ routed_layer_geometry <- function(
     route_cap = routed_row_caps(layer, layer_data, plot),
     # the routed grob reads the same flag from the rows the layer wrote
     route_follow_head = routed_layer_follows_head(layer),
+    route_follow_fins = routed_layer_follows_fins(layer),
     stringsAsFactors = FALSE
   )
   geometry$route_options <- rep(

@@ -563,13 +563,27 @@ makeContent.dag_routed_edges <- function(x) {
     curvature = curvature,
     stringsAsFactors = FALSE
   )
-  # the router's chord fallback reads how the layer cuts back each end; where
-  # other layers draw edges of the panel's scene, every layer hands the router
-  # the same edges, so none of them says, and the router cuts each end by the
-  # cap and shape of its node
+  # the router's chord fallback reads how the layer cuts back each end, and
+  # an edge pinned to its arc or to its straight line is never drawn as its
+  # chord. Where other layers draw edges of the panel's scene, every layer
+  # hands the router the same edges, so none says how it cuts its own and the
+  # router cuts each end by the cap and shape of its node, except that where
+  # no layer of the scene follows the nodes at an end, every layer cuts that
+  # end by a length, and no end there is cut at the square.
   if (length(theirs) == 0) {
     cuts <- routed_end_cuts(edges, par)
+    pinned <- !is.na(curvature)
+    for (column in names(cuts)) {
+      cuts[[column]][pinned] <- NA
+    }
     edge_input[names(cuts)] <- cuts
+  } else {
+    if (!scene$follow) {
+      edge_input$cut_square_to <- FALSE
+    }
+    if (!scene$follow_fins) {
+      edge_input$cut_square_from <- FALSE
+    }
   }
   # an arc the user asked for is never rerouted, but the router still has to
   # see where it goes, so it arrives as a placed obstacle rather than a chord
@@ -716,25 +730,34 @@ finite_max <- function(x) {
 # reads them, and another layer's rows by their `routed_cap`. The scene's
 # single `cap` is the largest of them, so that every layer's edges get the
 # stubs of the longest cap among them, and the heads of the scene `follow`
-# the nodes where any layer's heads do. A node the router knows the outline
-# of then stops the edges at the farther of its own cap and the largest cap
-# of the layers whose heads do not follow the nodes, `fixed`, which is
-# `NULL` when every layer's heads follow them. For a panel only the layer
-# draws, these are the layer's own cap and whether its heads follow.
+# the nodes where any layer's heads do, and its fins `follow_fins` them
+# where any layer's fins do. A node the router knows the outline of then
+# stops the edges at the farther of its own cap and the largest cap of the
+# layers whose heads do not follow the nodes, `fixed`, which is `NULL` when
+# every layer's heads follow them. For a panel only the layer draws, these
+# are the layer's own cap and whether its heads and fins follow.
 routed_scene_caps <- function(edges, resect, theirs, scene_layers) {
   caps <- rep_len(routed_cap_contributions(edges, resect), nrow(edges))
   follow <- rep(isTRUE(edges$.ggdag_follow_head[1]), nrow(edges))
+  follow_fins <- rep(isTRUE(edges$.ggdag_follow_fins[1]), nrow(edges))
   if (length(theirs) > 0) {
     caps[theirs] <- as.numeric(edges$routed_cap[theirs])
+    layers <- scene_layers[as.character(edges$routed[theirs])]
     follow[theirs] <- vapply(
-      as.character(edges$routed[theirs]),
-      function(layer) isTRUE(scene_layers[[layer]]$follow_head),
+      layers,
+      function(layer) isTRUE(layer$follow_head),
+      logical(1)
+    )
+    follow_fins[theirs] <- vapply(
+      layers,
+      function(layer) isTRUE(layer$follow_fins),
       logical(1)
     )
   }
   list(
     cap = finite_max(caps),
     follow = any(follow),
+    follow_fins = any(follow_fins),
     fixed = if (all(follow)) NULL else finite_max(caps[!follow])
   )
 }
@@ -1986,7 +2009,8 @@ routed_union_layer <- function(layer) {
 
 # The other routed layers of the scene the routed layer `self` routes in
 # `plot`, named by their index among the plot's layers: the ornaments each
-# draws (`routed_layer_ornaments()`) and whether its heads follow the nodes.
+# draws (`routed_layer_ornaments()`) and whether its heads and its fins
+# follow the nodes.
 routed_scene_layers <- function(self, plot) {
   members <- list()
   for (i in seq_along(plot$layers)) {
@@ -1996,7 +2020,8 @@ routed_scene_layers <- function(self, plot) {
     }
     members[[as.character(i)]] <- list(
       ornaments = routed_layer_ornaments(other),
-      follow_head = routed_layer_follows_head(other)
+      follow_head = routed_layer_follows_head(other),
+      follow_fins = routed_layer_follows_fins(other)
     )
   }
   members
@@ -2006,6 +2031,12 @@ routed_scene_layers <- function(self, plot) {
 # resects each by that node's own cap.
 routed_layer_follows_head <- function(layer) {
   isTRUE(layer$node_aware_caps) && "end_cap" %in% layer$node_cap_ends
+}
+
+# Whether the fins of `layer` follow the nodes they meet, so that the layer
+# resects each by that node's own cap.
+routed_layer_follows_fins <- function(layer) {
+  isTRUE(layer$node_aware_caps) && "start_cap" %in% layer$node_cap_ends
 }
 
 # The data of the routed layer `self` with `.ggdag_route` marking the rows of
@@ -2283,8 +2314,15 @@ dag_routed_arrow_layer <- function(
 #' `resect_head`, or `resect_fins`, or the `edge_cap` of a quick plot, fixes
 #' the length, that end is cut back by that length, whatever the node's
 #' shape. Where several routed layers draw the edges of one orthogonal
-#' scene, each line is cut back by the cap and shape of its nodes, so that
-#' every layer routes the same scene.
+#' scene, every layer routes the same scene, so the line is cut back at each
+#' end by the cap the router gives the node there, which the heads set, and
+#' at the square only where a layer of the scene follows the nodes at that
+#' end. Two cases are read otherwise than the layers draw them: a scene whose
+#' layers cut one end differently, some following the nodes and others
+#' fixing the length or fixing different lengths, and fins the layers cut
+#' by another length than the cap the router gives the node, such as the
+#' node's own cap where the fins follow the nodes and the heads are fixed, or
+#' a fixed length where the heads follow them.
 #'
 #' A routed path is stroked at one width along its length, so
 #' `linewidth_head` and `linewidth_fins` taper only the arcs drawn for

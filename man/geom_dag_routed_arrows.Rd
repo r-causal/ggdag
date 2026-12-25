@@ -220,8 +220,15 @@ along a diagonal is farther from the centre than the cap; where \code{resect},
 \code{resect_head}, or \code{resect_fins}, or the \code{edge_cap} of a quick plot, fixes
 the length, that end is cut back by that length, whatever the node's
 shape. Where several routed layers draw the edges of one orthogonal
-scene, each line is cut back by the cap and shape of its nodes, so that
-every layer routes the same scene.
+scene, every layer routes the same scene, so the line is cut back at each
+end by the cap the router gives the node there, which the heads set, and
+at the square only where a layer of the scene follows the nodes at that
+end. Two cases are read otherwise than the layers draw them: a scene whose
+layers cut one end differently, some following the nodes and others
+fixing the length or fixing different lengths, and fins the layers cut
+by another length than the cap the router gives the node, such as the
+node's own cap where the fins follow the nodes and the heads are fixed, or
+a fixed length where the heads follow them.
 
 A routed path is stroked at one width along its length, so
 \code{linewidth_head} and \code{linewidth_fins} taper only the arcs drawn for
