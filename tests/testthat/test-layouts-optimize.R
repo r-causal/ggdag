@@ -101,14 +101,28 @@ test_that("time_ordered_coords(): optimize = FALSE reproduces the spread tibble"
   )
 })
 
-test_that("time_ordered_coords(): optimize defaults to TRUE", {
-  expect_identical(formals(time_ordered_coords)$optimize, TRUE)
+test_that("time_ordered_coords(): optimize defaults to FALSE, so .vars gives coordinates as in ggdag 0.2.13", {
+  expect_identical(formals(time_ordered_coords)$optimize, FALSE)
 
-  # behavior: both manual forms return closures without naming the argument
-  expect_true(is.function(time_ordered_coords(list("a", "b"))))
-  expect_true(is.function(
-    time_ordered_coords(data.frame(name = c("a", "b"), time = c(1, 2)))
-  ))
+  # the coordinates ggdag 0.2.13 returned for the same calls
+  vars <- list("a", c("b1", "b2"), c("c1", "c2", "c3"), "d")
+  expect_equal(
+    time_ordered_coords(vars),
+    tibble::tibble(
+      name = c("a", "b1", "b2", "c1", "c2", "c3", "d"),
+      x = c(1, 2, 2, 3, 3, 3, 4),
+      y = c(0, -1, 1, -1, 0, 1, 0)
+    ),
+    ignore_attr = "layout_direction"
+  )
+  expect_equal(
+    time_ordered_coords(
+      data.frame(name = c("x", "y", "z"), time = c(1, 2, 2)),
+      direction = "y"
+    ),
+    tibble::tibble(name = c("x", "y", "z"), x = c(0, -1, 1), y = c(1, 2, 2)),
+    ignore_attr = "layout_direction"
+  )
 })
 
 test_that("auto mode (.vars = NULL) still returns the auto closure", {
