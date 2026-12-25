@@ -216,23 +216,68 @@ count_node_edge_overlaps <- function(
   xend <- coords$x[match(edges_df$to, coords$name)]
   yend <- coords$y[match(edges_df$to, coords$name)]
 
+  # Every (edge, node) pair is measured at once, a block of edges at a time
+  # so that no block holds more than about a million pairs. Each distance
+  # is the arithmetic the one-edge helpers do, element by element, so the
+  # count is the one they give.
+  n_nodes <- nrow(coords)
+  n_edges <- nrow(edges_df)
+  if (n_nodes == 0L || n_edges == 0L) {
+    return(0L)
+  }
+  block <- max(1L, floor(2^20 / n_nodes))
   overlaps <- 0L
-  for (i in seq_len(nrow(edges_df))) {
-    other <- coords$name != edges_df$name[i] & coords$name != edges_df$to[i]
-    if (!any(other)) {
+  for (first in seq(1L, n_edges, by = block)) {
+    edge <- seq.int(first, min(n_edges, first + block - 1L))
+    i <- rep(edge, each = n_nodes)
+    node <- rep(seq_len(n_nodes), times = length(edge))
+    other <- coords$name[node] != edges_df$name[i] &
+      coords$name[node] != edges_df$to[i]
+    i <- i[other]
+    node <- node[other]
+    if (length(i) == 0L) {
       next
     }
-    px <- coords$x[other]
-    py <- coords$y[other]
+    px <- coords$x[node]
+    py <- coords$y[node]
+    clearance <- numeric(length(i))
 
-    if (curvature[i] == 0) {
-      clearance <- dist_to_edge(px, py, x[i], y[i], xend[i], yend[i])
-    } else {
-      pts <- sample_curved_edge(x[i], y[i], xend[i], yend[i], curvature[i])
-      dists <- sqrt(
-        outer(px, pts$x, `-`)^2 + outer(py, pts$y, `-`)^2
+    straight <- curvature[i] == 0
+    s <- which(straight)
+    clearance[s] <- dist_to_edge(
+      px[s],
+      py[s],
+      x[i[s]],
+      y[i[s]],
+      xend[i[s]],
+      yend[i[s]]
+    )
+
+    # A curved edge is measured to the points sample_curved_edge() traces,
+    # which arc_points() traces for many edges at once; the smallest squared
+    # distance has the square root of the smallest distance, because the
+    # square root is monotone and correctly rounded
+    bent <- which(!straight)
+    if (length(bent) > 0L) {
+      arcs <- unique(i[bent])
+      pts <- arc_points(
+        x[arcs],
+        y[arcs],
+        xend[arcs],
+        yend[arcs],
+        curvature[arcs]
       )
-      clearance <- apply(dists, 1, min)
+      row <- match(i[bent], arcs)
+      bx <- px[bent]
+      by <- py[bent]
+      squared <- (bx - pts$x[row, 1])^2 + (by - pts$y[row, 1])^2
+      for (j in seq_len(ncol(pts$x))[-1]) {
+        squared <- pmin(
+          squared,
+          (bx - pts$x[row, j])^2 + (by - pts$y[row, j])^2
+        )
+      }
+      clearance[bent] <- sqrt(squared)
     }
 
     overlaps <- overlaps + sum(clearance < node_radius)

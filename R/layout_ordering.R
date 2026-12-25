@@ -489,7 +489,10 @@ order_layers <- function(
   # lets one matrix serve every permutation of the layer.
   crossing_contributions <- function(i, current) {
     k <- length(current)
-    contrib <- integer(k * k)
+    # Kept in double, which counts exactly up to 2^53: two wide, densely
+    # joined layers cross more often than an integer holds, and a swap
+    # adds to a count already near the limit
+    contrib <- numeric(k * k)
     add_boundary <- function(contrib, own_idx, fixed_pos) {
       n_e <- length(fixed_pos)
       if (n_e < 2L) {
@@ -581,8 +584,8 @@ order_layers <- function(
   # Greedy fallback for wide layers: adjacent transpositions in index order,
   # strict improvements only. The objective sums contribution entries over
   # the candidate's ordered node pairs plus the bidirected adjacency
-  # penalty, exact integer and half-integer arithmetic throughout, so the
-  # values match a direct per-candidate recount bit for bit.
+  # penalty, whole and half numbers held exactly in double throughout, so
+  # the values match a direct per-candidate recount bit for bit.
   refine_greedy <- function(current, i) {
     k <- length(current)
     contrib <- crossing_contributions(i, current)
@@ -598,7 +601,7 @@ order_layers <- function(
     # The crossing count of the starting order sums every ordered node pair
     # once. Swapping two adjacent nodes reverses only their own pair, so each
     # candidate's count follows from the incumbent's by that one pair's
-    # entries, in exact integer arithmetic, without the quadratic recount.
+    # entries, exactly in double, without the quadratic recount.
     idx <- seq_len(k)
     pair_a <- rep(seq_len(k - 1L), times = seq.int(k - 1L, 1L))
     pair_b <- unlist(lapply(seq_len(k - 1L), function(a) seq.int(a + 1L, k)))

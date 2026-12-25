@@ -682,7 +682,8 @@ but are pinned to different times: {.val {pin_values + 1L}}."
 #' @param edges_df Data frame with `name` and `to` columns. Rows with
 #'   `to = NA` or naming nodes absent from `layer_assign` are ignored.
 #' @param layer_assign Named integer vector (node -> 0-based layer index).
-#' @return Integer count of crossings.
+#' @return Count of crossings: an integer, or a double past the integer
+#'   range.
 #' @noRd
 count_crossings <- function(layer_nodes, edges_df, layer_assign) {
   directed <- edges_df[!is.na(edges_df$to), , drop = FALSE]
@@ -978,8 +979,29 @@ close_separating_bands <- function(
       stringsAsFactors = FALSE
     )
   }
+  # The candidates often repeat a placement, as when narrowing leaves the
+  # held bands as they were, so each placement is counted once. Every
+  # candidate moves nodes only within their time points, so the positions
+  # along the time axis are the same throughout
+  counted <- new.env(parent = emptyenv())
+  counted$placements <- list()
   nodes_on_edges <- function(pos) {
-    count_node_edge_overlaps(coords_of(pos), edges_df, node_radius, curvature)
+    for (seen in counted$placements) {
+      if (identical(seen$y, pos$y)) {
+        return(seen$n)
+      }
+    }
+    n <- count_node_edge_overlaps(
+      coords_of(pos),
+      edges_df,
+      node_radius,
+      curvature
+    )
+    counted$placements[[length(counted$placements) + 1L]] <- list(
+      y = pos$y,
+      n = n
+    )
+    n
   }
   edge_crossings <- function(pos) {
     count_edge_crossings(coords_of(pos), edges_df)
@@ -1021,7 +1043,8 @@ close_separating_bands <- function(
   }
   # A band is never narrowed below the width a closed band is left with, so
   # nodes drawn larger than a layer gap stay clear of one another
-  for (width in pmax(c(1, 1.25, 1.4) * layer_gap, node_gap)) {
+  # Widths a large node gap raises to the same value are tried once
+  for (width in unique(pmax(c(1, 1.25, 1.4) * layer_gap, node_gap))) {
     narrowed <- close_held_by(held, !bidirected, width)
     if (nodes_on_edges(narrowed) <= limit) {
       return(narrowed)
@@ -2118,13 +2141,14 @@ prefer_spread_grid <- function(
 # the greedy correction take on. Measured against a saturated DAG of 11 time
 # points of 5 nodes, which weighs about 28,600 and is refined in about a
 # second and a half, on random, saturated, layered, and chain DAGs with and
-# without bidirected edges and traced arcs: every DAG measured below this
-# limit was refined in under 1.5 times as long as that reference, and every
-# DAG that took twice as long or more weighs above 50,000. A 150-node DAG
-# with 360 edges weighs about 16,000, a 300-node DAG with 550 edges about
-# 36,000, a chain of 1,200 nodes about 41,000, and 50 nodes joined by 35
-# directed and 1,057 bidirected edges, which reruns the correction, about
-# 67,500.
+# without bidirected edges and traced arcs, in one part and in many: every
+# DAG measured below this limit was refined in under 1.5 times as long as
+# that reference. A 150-node DAG with 360 edges weighs about 16,000, a
+# 300-node DAG with 550 edges about 36,000, a chain of 1,200 nodes about
+# 41,000, 50 nodes joined by 35 directed and 1,057 bidirected edges about
+# 75,000, and 38 nodes joined by 3 directed and 700 bidirected edges about
+# 37,600, the last two because the parts their directed edges leave apart
+# make the layout close the bands between them.
 max_layout_work <- 35000
 
 #' Count the (edge, node) pairs the geometry stages visit
@@ -2170,7 +2194,10 @@ count_span_pairs <- function(directed, layer_assign) {
 #' * when `correction_can_rerun()` says closing the bands between the parts
 #'   of the DAG can rerun the greedy correction, the traced bidirected pairs
 #'   again and 0.4 of the straight and spanning pairs, because the rerun
-#'   repeats the correction for each candidate layout.
+#'   repeats the correction for each candidate layout, and every (drawn
+#'   edge, node) pair 14 times, the most placements the close scores for
+#'   the two candidate layouts, at 0.01 of a straight pair for an edge
+#'   traced as an arc and 0.003 for a straight one.
 #'
 #' The weights were fitted to the time each part takes. A node's pushes in
 #' the force simulation are accumulated in one vector operation, so the
@@ -2188,11 +2215,19 @@ layout_work <- function(directed, bidirected, layer_assign, spanning_arcs) {
   traced_spans <- if (isTRUE(spanning_arcs)) pairs else 0
   traced_bidirected <- nrow(bidirected) * max(length(layer_assign) - 2, 0)
   # The rerun repeats the correction's passes over the traced arcs and a
-  # part of its passes over the straight pairs
+  # part of its passes over the straight pairs, and closing the bands scores
+  # up to seven placements for each of the two candidate layouts, each over
+  # every (drawn edge, node) pair
   rerun <- if (
     correction_can_rerun(directed, bidirected, names(layer_assign))
   ) {
-    0.65 * traced_bidirected + 0.4 * (pairs + traced_spans)
+    drawn_directed <- sum(!is.na(directed$to))
+    scored <- 14 *
+      length(layer_assign) *
+      (0.01 *
+        nrow(bidirected) +
+        (if (isTRUE(spanning_arcs)) 0.01 else 0.003) * drawn_directed)
+    0.65 * traced_bidirected + 0.4 * (pairs + traced_spans) + scored
   } else {
     0
   }
@@ -2632,7 +2667,7 @@ compute_time_ordered_layout <- function(
           "This DAG is too large for the time-ordered layout to refine, so
            nodes are spaced evenly within each time point.",
           "i" = "Set {.code force_y = FALSE} to space them evenly without this
-                 message, or, where a call takes no layout arguments, set
+                 message, or, where a call takes no layout arguments, call
                  {.code {option_route}}."
         ),
         class = c("ggdag_layout_size_guard", "ggdag_message")
