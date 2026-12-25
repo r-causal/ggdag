@@ -657,6 +657,175 @@ test_that("a chord is cut back at a square end where it crosses the square", {
   expect_false(fallback(c(22, 0), 10, c(TRUE, TRUE)))
 })
 
+test_that("a chord is cut back at each end as the arrow layer cuts that end", {
+  # Two squares of cap 7.32 whose centres are 15 mm apart in x and in y, so
+  # the chord is 21.21 mm long, with `m` 3 mm off it, which clears it, while
+  # the route passes through its centre. An end that follows a square is cut
+  # where the chord crosses the square, 10.35 mm from the centre, and an end
+  # whose resection is fixed is cut by that length, whatever the node's shape
+  fallback <- function(cuts = NULL) {
+    mid <- c(7.5, 7.5) + c(3, -3) / sqrt(2)
+    nodes <- data.frame(
+      x = c(0, 15, mid[[1]]),
+      y = c(0, 15, mid[[2]]),
+      r = c(6, 6, 2),
+      face = c(6, 6, 2),
+      cap = c(7.32, 7.32, 8),
+      square = c(TRUE, TRUE, FALSE)
+    )
+    chord_fallback_edges(
+      nodes,
+      1L,
+      2L,
+      list(data.frame(x = c(0, mid[[1]], 15), y = c(0, mid[[2]], 15))),
+      FALSE,
+      "orthogonal",
+      cuts = cuts
+    )
+  }
+  cuts <- function(cut_from, cut_to, square_from, square_to) {
+    list(
+      cut_from = cut_from,
+      cut_to = cut_to,
+      square_from = square_from,
+      square_to = square_to
+    )
+  }
+  # both ends follow their squares and cut 10.35 mm each, leaving 0.51 mm
+  expect_false(fallback())
+  expect_false(fallback(cuts(7.32, 7.32, TRUE, TRUE)))
+  # both fixed at 7.32 mm leave 6.57 mm, room for the arrowhead and a shaft
+  expect_true(fallback(cuts(7.32, 7.32, FALSE, FALSE)))
+  # the fins fixed at 7.32 mm and the head following its square leave 3.54
+  expect_true(fallback(cuts(7.32, 7.32, FALSE, TRUE)))
+  # the fins fixed at 9 mm and the head following its square leave 1.86
+  expect_false(fallback(cuts(9, 7.32, FALSE, TRUE)))
+})
+
+test_that("an end the layer gives no cut of its own is cut by its node's", {
+  nodes <- data.frame(cap = c(5, 6, 7), square = c(TRUE, FALSE, NA))
+  from <- c(1L, 2L, 3L)
+  to <- c(2L, 3L, 1L)
+  expect_identical(
+    chord_end_cuts(NULL, nodes, from, to),
+    list(
+      cut_from = c(5, 6, 7),
+      cut_to = c(6, 7, 5),
+      square_from = c(TRUE, FALSE, FALSE),
+      square_to = c(FALSE, FALSE, TRUE)
+    )
+  )
+  edges <- data.frame(
+    from = from,
+    to = to,
+    cut_from = c(2, NA, 4),
+    cut_to = c(NA, 3, 3),
+    cut_square_from = c(FALSE, NA, TRUE),
+    cut_square_to = c(NA, NA, FALSE)
+  )
+  expect_identical(
+    chord_end_cuts(edges, nodes, from, to),
+    list(
+      cut_from = c(2, 6, 4),
+      cut_to = c(6, 3, 3),
+      square_from = c(FALSE, FALSE, TRUE),
+      square_to = c(FALSE, FALSE, FALSE)
+    )
+  )
+})
+
+test_that("an edge keeps its route for want of a shaft only where the layer would cut one off", {
+  skip_on_cran()
+  skip_if_not_installed("ragg")
+  withr::local_options(
+    ggdag.edge_cap = NULL,
+    ggdag.node_size = NULL,
+    ggdag.edge_route = NULL
+  )
+
+  # Where the user fixes the edge cap or the resection, the arrow layer cuts
+  # each end by that length, as at a circle, and cuts at the square only an
+  # end that follows a square node. Each scene is drawn three ways: as it
+  # stands, with every chord the fallback would draw kept whatever its
+  # length, and with none. For each edge the fallback would draw as its
+  # chord, the length the layer leaves of that chord between its two cuts
+  # decides whether it is drawn as the chord. The 18-node ggdag_adjust() plot
+  # of seed 41 with `edge_cap = 8` kept v14 -> v18 on a route through a node
+  # though the layer leaves 3.51 mm of its chord
+  adjust <- function(n) {
+    \(tdy) {
+      ggdag_adjust(
+        tdy,
+        var = sprintf("v%02d", seq(2, n, by = 2)),
+        collider_lines = FALSE,
+        edge_cap = 8
+      )
+    }
+  }
+  squares <- function(...) {
+    \(tdy) {
+      ggplot2::ggplot(tdy, aes_dag()) +
+        geom_dag_routed_arrows(route = "orthogonal", ...) +
+        geom_dag_point(shape = 22, size = 16) +
+        geom_dag_text()
+    }
+  }
+  scenes <- list(
+    list("edge_cap = 8, seed 41", 41, adjust(18)),
+    list("resect = 7.32, seed 41", 41, squares(resect = 7.32)),
+    list("resect = 7.32, seed 42", 42, squares(resect = 7.32)),
+    list("resect_head = 7.32, seed 41", 41, squares(resect_head = 7.32)),
+    list("resect_head = 7.32, seed 42", 42, squares(resect_head = 7.32))
+  )
+  same_path <- function(a, b) {
+    length(a$x) == length(b$x) &&
+      max(abs(a$x - b$x), abs(a$y - b$y)) < 1e-9
+  }
+  decided <- 0
+  for (scene in scenes) {
+    label <- paste0("18 nodes, ", scene[[1]])
+    withr::local_options(
+      ggdag.edge_engine = "ggarrow",
+      ggdag.edge_route = "orthogonal"
+    )
+    p <- scene[[3]](tidy_dagitty(fallback_random_dag(18, scene[[2]])))
+    call <- routed_router_inputs(p, 5, 3.5)[[1]]
+    need <- max(3, call$opts$head_reach + call$opts$fins_reach)
+    drawn <- routed_arrow_drawings(p, 5, 3.5)[[1]]
+    every <- testthat::with_mocked_bindings(
+      routed_arrow_drawings(p, 5, 3.5)[[1]],
+      chord_cut_length = function(chord, cap, square) Inf
+    )
+    none <- testthat::with_mocked_bindings(
+      routed_arrow_drawings(p, 5, 3.5)[[1]],
+      chord_cut_length = function(chord, cap, square) -Inf
+    )
+    n <- length(every$paths)
+    fins <- rep_len(every$fins, n)
+    head <- rep_len(every$head, n)
+    for (k in seq_len(n)) {
+      chord <- every$paths[[k]]
+      if (same_path(chord, none$paths[[k]])) {
+        next
+      }
+      left <- sqrt(diff(chord$x)^2 + diff(chord$y)^2) - fins[[k]] - head[[k]]
+      expect_length(chord$x, 2)
+      expect_identical(
+        same_path(drawn$paths[[k]], chord),
+        left >= need,
+        label = sprintf(
+          "%s: the edge drawn %s, whose chord the layer cuts to %.2f mm",
+          label,
+          k,
+          left
+        )
+      )
+      decided <- decided + (left >= need)
+    }
+  }
+  expect_gt(decided, 0)
+})
+
 test_that("a chord's depth into a square node is measured within the square", {
   # `m` is a square of half side 6 at (20, 0), its corner radius 6 sqrt(2).
   # The chord from `a` to `c` runs 6.5 mm off its centre, half a millimetre
