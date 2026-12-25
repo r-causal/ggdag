@@ -17,9 +17,10 @@
 # The first two do not hold where the gap between two layers is narrower
 # than a node's cap, the reach of its head, and a corner: no vertical run in
 # such a gap clears the nodes of both layers and still leaves the run into a
-# head long enough for it. Such a route that would pass within a node the
-# edge's straight chord clears is drawn as the chord instead, so the second
-# fails only for edges whose chords pass within a node as well. The scenes
+# head long enough for it. Such a route that would pass deeper within a node
+# than the edge's straight chord passes within any is drawn as the chord
+# instead, so the second fails only for edges whose chords pass within a node
+# as well. The scenes
 # and devices where they fail are pinned as known failures below; the third
 # holds everywhere.
 
@@ -153,16 +154,21 @@ test_that("the README adjustment sets keep their edges apart on every device", {
   # Where the gaps leave room for them, the first two invariants hold as
   # well: every ornament is on its run on the 10 by 6 inch device, and at
   # node size 14 with theme_dag() on the 7 by 5 and 7 by 6 inch devices, and
-  # no path passes within a node on the 10 by 6 inch device. Elsewhere they
-  # are known failures, pinned below.
+  # no path passes within a node on the 10 by 6 inch device, or at node size
+  # 14 on the 7 by 5 and 7 by 6 inch devices and with theme_dag() on the 6.5
+  # by 6 inch device as well. Elsewhere they are known failures, pinned
+  # below.
+  wide <- function(device) {
+    identical(device, c(7, 5)) || identical(device, c(7, 6))
+  }
   off_run_holds <- function(node_size, dag_theme, device) {
     identical(device, c(10, 6)) ||
-      (node_size == 14 &&
-        dag_theme &&
-        (identical(device, c(7, 5)) || identical(device, c(7, 6))))
+      (node_size == 14 && dag_theme && wide(device))
   }
   inside_holds <- function(node_size, dag_theme, device) {
-    identical(device, c(10, 6))
+    identical(device, c(10, 6)) ||
+      (node_size == 14 &&
+        (wide(device) || (dag_theme && identical(device, c(6.5, 6)))))
   }
 
   for (node_size in c(16, 14)) {
@@ -282,9 +288,10 @@ test_that("gaps too narrow for a cap, a head, and a corner break the first two i
   # both layers and still leaves the run into a head long enough for it. The
   # router places the run anyway, so edges are drawn through the nodes beside
   # the gap (invariant 2) and heads are drawn askew off short runs
-  # (invariant 1). An edge so routed through a node whose chord passes clear
-  # of every node is drawn as its chord, so the paths still within a node
-  # are those of edges whose chords pass within one too. These are the
+  # (invariant 1). An edge so routed through a node whose chord passes less
+  # deep into every node is drawn as its chord, so the paths still within a
+  # node are those chords, which pass less deep, and the routes of edges
+  # whose chords pass as deep or deeper. These are the
   # numbers of such failures in every scene where the first two invariants
   # break, as the router draws them now. A change to the spacing of narrow
   # gaps that clears some of them should lower these counts, and the table
@@ -294,16 +301,16 @@ test_that("gaps too narrow for a cap, a head, and a corner break the first two i
     dag_theme = rep(c(FALSE, TRUE, FALSE, TRUE), each = 7),
     device = rep(seq_along(readme_devices), 4),
     off_run = c(
-      c(7, 7, 7, 15, 18, 24, 0),
-      c(3, 3, 7, 9, 15, 21, 0),
-      c(6, 6, 7, 7, 15, 21, 0),
-      c(0, 0, 6, 7, 8, 15, 0)
+      c(6, 6, 6, 12, 15, 15, 0),
+      c(3, 3, 6, 6, 12, 15, 0),
+      c(6, 6, 6, 6, 12, 15, 0),
+      c(0, 0, 6, 6, 7, 12, 0)
     ),
     inside = c(
       c(1, 1, 1, 6, 6, 9, 0),
-      c(1, 1, 1, 6, 6, 9, 0),
-      c(1, 1, 1, 1, 6, 6, 0),
-      c(1, 1, 1, 1, 1, 6, 0)
+      c(1, 1, 1, 6, 6, 6, 0),
+      c(0, 0, 1, 1, 6, 6, 0),
+      c(0, 0, 0, 1, 1, 6, 0)
     )
   )
   readme <- readme[readme$off_run > 0 | readme$inside > 0, , drop = FALSE]
