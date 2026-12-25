@@ -28,3 +28,4 @@ docs
 ^tests/testthat/_snaps/.*\.new\.(svg|md)$
 ^Rplots\.pdf$
 ^jarl\.toml$
+^\.git$
