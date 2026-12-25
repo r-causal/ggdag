@@ -265,13 +265,11 @@ test_that("every calibration scene leaves much of its work budget spare", {
       used <- label_budget_work(scenes[[name]](), size)
       key <- sprintf("%s at %g x %g", name, size[[1]], size[[2]])
       expect_false(any(used$reached), label = paste(key, "reached its budget"))
-      # The floor is set from every scene but the 30-node spline scene at
-      # 4 x 3, which needs twice the work of any other: setting it from that
-      # one doubled the cost of every crowded plot the budget stops. That
-      # scene keeps a tenth of its budget spare instead of half.
-      share <- if (key == "fixture|very_big|spline at 4 x 3") 0.9 else 0.5
+      # The floor is six times the work of every scene but the 30-node
+      # spline scene at 4 x 3, which needs twice the work of any other and
+      # so still keeps more than half of the floor spare.
       expect_true(
-        all(used$work < used$budget * share),
+        all(used$work < used$budget * 0.5),
         label = sprintf(
           "%s used %s of its budget",
           key,

@@ -109,7 +109,7 @@ test_that("the engine's work on the pinned scenes stays where it was", {
 
   # The work the engine counts depends on its inputs alone, so unlike its
   # time it does not move with the load on the machine, and it follows the
-  # time at about a tenth of a microsecond a pair. Thirty labels over 4,823
+  # time at about a twentieth of a microsecond a pair. Thirty labels over 4,823
   # ink points under spline routing is the busiest pinned scene, and ten
   # labels over 751 points the smallest a reader is likely to label; each
   # limit stands about a tenth above the work measured.

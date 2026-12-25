@@ -249,10 +249,10 @@ leaves them out of the picture instead of drawing them on the ink, and
 The search has a work budget, counted in the geometric comparisons it
 makes, so it costs the same and places the same way on every run. The
 budget grows with the number of labels from a floor that the canonical
-DAGs, the labelled quick plots, and the scenes the package pins stay
-under, a 30-node DAG drawn at 4 x 3 inches among them. A crowded plot can reach it from about 30 labels: a dense random
-DAG of 30 to 50 nodes drawn at 7 x 5 inches does, and most such plots
-then place some labels elsewhere than an unbounded search would. Once the
+DAGs, the labelled quick plots, and the scenes the package pins stay well
+under, as do dense random DAGs of up to 50 nodes drawn at 7 x 5 inches.
+Denser plots can reach it from about 60 labels, and most such plots then
+place some labels elsewhere than an unbounded search would. Once the
 budget is spent the search stops: a label not yet searched is given its
 first anchor or the variant of it slid back inside the panel, a label not
 yet placed takes the spot it would take alone, and no further spot is

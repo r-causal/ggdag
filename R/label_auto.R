@@ -104,7 +104,7 @@ label_max_ejections <- 50L
 # spatial index), each weighted by its cost: a segment against a box costs
 # seven. The count depends on the inputs alone, so stopping at a budget of it
 # is deterministic, and it follows the engine's time closely, at about a
-# tenth of a microsecond per evaluation.
+# twentieth of a microsecond per evaluation.
 label_work <- new.env(parent = emptyenv())
 label_work$pairs <- 0
 
@@ -115,17 +115,19 @@ count_label_work <- function(pairs) {
 
 # The budget grows with the label count as `label_work_rate * n^1.43`, the
 # rate the work of the saturated scenes grows at, and is never more than
-# the cap, which bounds the very largest graphs. Nor is it less than twice
-# the most work any calibration scene in helper-label-budget.R needs (the
-# pinned fixture scenes, the canonical DAGs, and the labelled quick plots,
-# at 7 x 5 and 4 x 3 inches) but one, the 30-node spline scene at 4 x 3,
-# which needs twice the work of any other and still fits under it, so the
-# budget binds on none of them. Setting the floor from that scene would
-# double the cost of every crowded plot the budget stops.
+# the cap, which bounds the very largest graphs. Nor is it less than the
+# floor, six times the most work any calibration scene in
+# helper-label-budget.R needs (the pinned fixture scenes, the canonical
+# DAGs, and the labelled quick plots, at 7 x 5 and 4 x 3 inches) but one,
+# the 30-node spline scene at 4 x 3, which needs twice the work of any
+# other. The floor is set that high so that crowded plots of up to 50
+# labels are searched in full: a dense random DAG of 50 nodes drawn at
+# 7 x 5 inches needs about two thirds of it.
 label_work_fixture <- 1.35e7
-label_work_rate <- 2e4
+label_work_floor <- 6 * label_work_fixture
+label_work_rate <- 6e4
 label_work_power <- 1.43
-label_work_cap <- 2.5e8
+label_work_cap <- 7.5e8
 
 #' The work budget of the label placement engine
 #'
@@ -135,7 +137,7 @@ label_work_cap <- 2.5e8
 #' @noRd
 label_work_budget <- function(n) {
   pmin(
-    pmax(2 * label_work_fixture, label_work_rate * n^label_work_power),
+    pmax(label_work_floor, label_work_rate * n^label_work_power),
     label_work_cap
   )
 }
@@ -5456,10 +5458,10 @@ densify_polyline <- function(px, py, spacing) {
 #' The search has a work budget, counted in the geometric comparisons it
 #' makes, so it costs the same and places the same way on every run. The
 #' budget grows with the number of labels from a floor that the canonical
-#' DAGs, the labelled quick plots, and the scenes the package pins stay
-#' under, a 30-node DAG drawn at 4 x 3 inches among them. A crowded plot can reach it from about 30 labels: a dense random
-#' DAG of 30 to 50 nodes drawn at 7 x 5 inches does, and most such plots
-#' then place some labels elsewhere than an unbounded search would. Once the
+#' DAGs, the labelled quick plots, and the scenes the package pins stay well
+#' under, as do dense random DAGs of up to 50 nodes drawn at 7 x 5 inches.
+#' Denser plots can reach it from about 60 labels, and most such plots then
+#' place some labels elsewhere than an unbounded search would. Once the
 #' budget is spent the search stops: a label not yet searched is given its
 #' first anchor or the variant of it slid back inside the panel, a label not
 #' yet placed takes the spot it would take alone, and no further spot is
