@@ -93,7 +93,14 @@ test_that("the 30-node labelled scene places its labels on the live layout", {
 
   # The pinned scenes above use fixed coordinates, so a layout change cannot
   # reach them. This checks the same scene as the time-ordered layout lays it
-  # out now: at most one label is left on the ink under either edge route.
+  # out now, against the labels the engine reports unresolved there: 5 under
+  # straight routing and 8 under spline. The bound was one label while the
+  # engine counted only the boxes left on the ink. It now also reports a
+  # label whose leader crosses another leader, passes a square node's
+  # corner, or runs through a node, which on the same placement of the
+  # previous engine counts 7 and 8, so the bounds below are that accounting,
+  # not a worse placement, and a label more on either route is a regression.
+  most_unresolved <- c(straight = 5, spline = 8)
   for (route in c("straight", "spline")) {
     placed <- withCallingHandlers(
       with_perf_options(route, {
@@ -104,7 +111,7 @@ test_that("the 30-node labelled scene places its labels on the live layout", {
     )
     expect_lte(
       length(placed$unresolved),
-      1,
+      most_unresolved[[route]],
       label = paste(route, "unresolved labels on the live layout")
     )
   }
