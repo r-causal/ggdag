@@ -162,6 +162,31 @@ test_that("scale_adjusted creates correct scales", {
   expect_equal(scales_alpha[[5]]$limits, c("adjusted", "unadjusted"))
 })
 
+test_that("scale_adjusted() supplies the alpha scales by default", {
+  # ggdag 0.2.13 always added the alpha and edge alpha scales, and
+  # see::plot.check_dag() maps `edge_alpha` to the adjustment status with
+  # `scale_adjusted()` left to scale it. Without the edge alpha scale, ggraph
+  # treats the status as a continuous alpha and fails to draw the edges.
+  scales <- scale_adjusted()
+  aesthetics <- vapply(scales, \(scale) scale$aesthetics[[1]], character(1))
+  expect_true(all(c("alpha", "edge_alpha") %in% aesthetics))
+
+  adjusted <- dag_adjustment_sets(dagify(
+    y ~ x + b + c,
+    x ~ b,
+    exposure = "x",
+    outcome = "y"
+  ))
+  p <- ggplot(adjusted$data, aes(x = .data$x, y = .data$y)) +
+    geom_dag_edges(
+      aes(xend = .data$xend, yend = .data$yend, edge_alpha = .data$adjusted)
+    ) +
+    scale_adjusted()
+  built <- ggplot2::ggplot_build(p)
+  expect_setequal(unique(built$data[[1]]$edge_alpha), c(0.3, 1))
+  expect_no_error(ggplot2::ggplotGrob(p))
+})
+
 test_that("scale_dag is deprecated", {
   expect_warning(
     scales <- scale_dag(),
