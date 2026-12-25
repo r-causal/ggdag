@@ -4,15 +4,39 @@
 # over a node hides the node, where one over an edge or another label leaves
 # the node to be read. So a label left violating sits clear of the nodes and
 # inside the panel whenever it has such a spot that leaves every resolved
-# label as it is, and the resolved labels keep every property.
+# label as it is and overlaps no more labels than its spot over the node,
+# and the resolved labels keep every property.
+
+# The number of pairs of `boxes`, a data frame with columns `xmin`, `ymin`,
+# `xmax`, and `ymax`, that overlap.
+box_overlap_pairs <- function(boxes) {
+  pairs <- which(upper.tri(diag(nrow(boxes))), arr.ind = TRUE)
+  a <- boxes[pairs[, 1], ]
+  b <- boxes[pairs[, 2], ]
+  sum(
+    rect_overlap_area(
+      a$xmin,
+      a$ymin,
+      a$xmax,
+      a$ymax,
+      b$xmin,
+      b$ymin,
+      b$xmax,
+      b$ymax
+    ) >
+      0
+  )
+}
 
 test_that("a label left unresolved is drawn off the nodes when it can be", {
   skip_on_cran()
   skip_if_not_installed("ragg")
 
-  # long labels at 4 x 3 leave most of these labels unresolved, and each of
-  # them has a spot clear of every node and inside the panel that no resolved
-  # label holds
+  # long labels at 4 x 3 leave every one of these labels unresolved, and
+  # there is room off the nodes for only some of them: moved off the nodes
+  # all together, they lie over one another. Labels move off the nodes as
+  # long as each overlaps no more labels where it goes than where it was.
+  placer <- place_dag_labels
   scenes <- list(
     list(seed = 6, n = 10),
     list(seed = 5, n = 14)
@@ -20,25 +44,38 @@ test_that("a label left unresolved is drawn off the nodes when it can be", {
   for (scene in scenes) {
     dag <- random_label_dag(scene$seed, scene$n, style = "long")
     name <- sprintf("%d long labels, seed %d", scene$n, scene$seed)
-    drawn <- label_property_draw(
-      ggdag(dag, use_labels = TRUE) + theme_dag(),
-      c(4, 3)
-    )
+    plot <- ggdag(dag, use_labels = TRUE) + theme_dag()
+    drawn <- label_property_draw(plot, c(4, 3))
     expect_label_properties(
       drawn,
       name,
       unname(label_property_expected(label(dag)))
     )
+    kept <- local({
+      local_mocked_bindings(
+        place_dag_labels = function(...) placer(..., fallback = FALSE)
+      )
+      label_property_draw(plot, c(4, 3))
+    })
+
     panel <- drawn$panels[[1]]
     faults <- label_property_faults(panel)
     unresolved <- panel$counts > 0
     expect_gt(sum(unresolved), 0)
-    expect_identical(
-      faults$text[faults$box_node & unresolved],
-      character(),
+    expect_false(any(faults$any & !unresolved), label = name)
+
+    kept_panel <- kept$panels[[1]]
+    kept_faults <- label_property_faults(kept_panel)
+    expect_lt(
+      sum(faults$box_node & unresolved),
+      sum(kept_faults$box_node & kept_panel$counts > 0),
       label = paste(name, "unresolved labels over a node")
     )
-    expect_false(any(faults$any & !unresolved), label = name)
+    expect_lte(
+      box_overlap_pairs(label_property_boxes(panel)),
+      box_overlap_pairs(label_property_boxes(kept_panel)),
+      label = paste(name, "overlapping pairs")
+    )
   }
 })
 
@@ -113,28 +150,6 @@ test_that("moving a label off the nodes leaves every resolved label as it is", {
   }
 })
 
-# The number of pairs of the boxes in what `label_fuzz_faults()` returns
-# that overlap.
-fuzz_overlap_pairs <- function(faults) {
-  boxes <- faults$boxes
-  pairs <- which(upper.tri(diag(nrow(boxes))), arr.ind = TRUE)
-  a <- boxes[pairs[, 1], ]
-  b <- boxes[pairs[, 2], ]
-  sum(
-    rect_overlap_area(
-      a$xmin,
-      a$ymin,
-      a$xmax,
-      a$ymax,
-      b$xmin,
-      b$ymin,
-      b$xmax,
-      b$ymax
-    ) >
-      0
-  )
-}
-
 test_that("moving labels off the nodes makes no more labels overlap", {
   # synthetic problems in which several labels are left over nodes and the
   # spots off the nodes they can take lie over one another or over other
@@ -148,8 +163,8 @@ test_that("moving labels off the nodes makes no more labels overlap", {
     kept <- place_fuzz_scene(scene, budget = Inf, fallback = FALSE)
     placed <- place_fuzz_scene(scene, budget = Inf)
     expect_lte(
-      fuzz_overlap_pairs(label_fuzz_faults(scene, placed)),
-      fuzz_overlap_pairs(label_fuzz_faults(scene, kept)),
+      box_overlap_pairs(label_fuzz_faults(scene, placed)$boxes),
+      box_overlap_pairs(label_fuzz_faults(scene, kept)$boxes),
       label = paste(name, "overlapping pairs after the moves")
     )
     moved <- moved + sum(placed$x != kept$x | placed$y != kept$y)

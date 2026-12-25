@@ -172,7 +172,7 @@ test_that("a label stopped by the budget can still slide back into the panel", {
 test_that("a budget spent by the end of repair moves no label off the nodes", {
   # synthetic problems that the fallback changes when there is budget for it;
   # given exactly the work done up to the end of repair, it changes nothing
-  for (seed in c(4, 9)) {
+  for (seed in c(4, 10)) {
     scene <- label_fuzz_scene(seed)
     name <- sprintf("fuzz seed %d", seed)
     stats <- new.env()

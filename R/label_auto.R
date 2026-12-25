@@ -120,9 +120,9 @@ count_label_work <- function(pairs) {
 # helper-label-budget.R needs (the pinned fixture scenes, the canonical
 # DAGs, and the labelled quick plots, at 7 x 5 and 4 x 3 inches) but one,
 # the 30-node spline scene at 4 x 3, which needs twice the work of any
-# other. The floor is set that high so that crowded plots of up to 50
+# other. The floor is set that high so that most crowded plots of up to 50
 # labels are searched in full: a dense random DAG of 50 nodes drawn at
-# 7 x 5 inches needs about two thirds of it.
+# 7 x 5 inches needs between two thirds of it and all of it.
 label_work_fixture <- 1.35e7
 label_work_floor <- 6 * label_work_fixture
 label_work_rate <- 6e4
@@ -412,8 +412,9 @@ label_anchor_sign_y <- c(1, 1, -1, -1, 1, -1, 0, 0)
 #' @param fallback Whether a label left violating over a node or past the
 #'   panel is moved to its best candidate that is neither, when one leaves
 #'   every resolved label as it is: on no resolved box, clear of every
-#'   resolved leader, and with its own leader crossing no resolved box.
-#'   `FALSE` leaves every label where repair left it.
+#'   resolved leader, and with its own leader crossing no resolved box, and
+#'   when it overlaps no more of the other boxes than the label does where it
+#'   is. `FALSE` leaves every label where repair left it.
 #' @param detect_cycles Whether a sweep that ends a pass on a placement an
 #'   earlier pass ended on goes straight to the placement the pass cap would
 #'   stop it on; `FALSE` runs the passes in between, to the same placement.
@@ -1505,9 +1506,13 @@ place_dag_labels <- function(
   # that keeps the node clearance and stays inside the panel, among those
   # that leave every resolved label as it is: whose box overlaps no resolved
   # box and comes within the edge margin of no resolved label's leader, and
-  # whose own leader crosses no resolved box. Only labels left violating
-  # move, so every resolved label keeps its spot and stays resolved, and a
-  # label with no such spot stays where it is.
+  # whose own leader crosses no resolved box. Nor may the spot overlap more
+  # of the other boxes than the label's spot over the node does, so a move
+  # never adds an overlapping pair of labels: the labels moved here would
+  # otherwise pile onto the same few open spots, and onto the unresolved
+  # labels around them. Only labels left violating move, so every resolved
+  # label keeps its spot and stays resolved, and a label with no such spot
+  # stays where it is.
   # The budget stops this as it stops repair, between labels.
   if (fallback && !spent()) {
     violates <- vapply(seq_len(n), chosen_violates, logical(1))
@@ -1572,6 +1577,8 @@ place_dag_labels <- function(
       open[overlap_k[[i]][resolved[overlap_j[[i]]]]] <- FALSE
       open[crossing_k[[i]][resolved[crossing_j[[i]]]]] <- FALSE
       open[on_resolved_leader(i)] <- FALSE
+      hits <- tabulate(overlap_k[[i]][overlap_area[[i]] > 0], length(open))
+      open[hits > hits[chosen[i]]] <- FALSE
       spots <- which(open)
       if (length(spots) > 0) {
         chosen[i] <- spots[which.min(scored$total[spots])]
@@ -5459,9 +5466,10 @@ densify_polyline <- function(px, py, spacing) {
 #' makes, so it costs the same and places the same way on every run. The
 #' budget grows with the number of labels from a floor that the canonical
 #' DAGs, the labelled quick plots, and the scenes the package pins stay well
-#' under, as do dense random DAGs of up to 50 nodes drawn at 7 x 5 inches.
-#' Denser plots can reach it from about 60 labels, and most such plots then
-#' place some labels elsewhere than an unbounded search would. Once the
+#' under, as do most dense random DAGs of up to 50 nodes drawn at 7 x 5
+#' inches. A crowded plot can reach it from about 50 labels, and most such
+#' plots then place some labels elsewhere than an unbounded search would.
+#' Once the
 #' budget is spent the search stops: a label not yet searched is given its
 #' first anchor or the variant of it slid back inside the panel, a label not
 #' yet placed takes the spot it would take alone, and no further spot is
