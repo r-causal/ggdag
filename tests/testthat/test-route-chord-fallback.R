@@ -113,6 +113,116 @@ fallback_scene <- function(n, seed, route) {
   fallback_depths(routed_router_inputs(p, 7, 5)[[1]])
 }
 
+# For each edge `plot` would draw as its chord whatever the length the arrow
+# layer leaves of it, on a device `width` by `height` inches: the length the
+# layer leaves between its two cuts (`left`), the shortest it may be drawn
+# (`need`), and whether it is drawn as the chord (`chord`). The plot is drawn
+# three ways, as it stands, with every chord the fallback would draw kept
+# whatever its length, and with none, and the edges whose drawn paths differ
+# between the last two are the ones read, in every routed grob.
+fallback_cut_decisions <- function(plot, width, height) {
+  quiet <- function(expr) {
+    withCallingHandlers(
+      expr,
+      ggdag_label_unresolved_warning = function(cnd) rlang::cnd_muffle(cnd)
+    )
+  }
+  calls <- quiet(routed_router_inputs(plot, width, height))
+  need <- unique(vapply(
+    calls,
+    \(call) max(3, call$opts$head_reach + call$opts$fins_reach),
+    numeric(1)
+  ))
+  stopifnot(length(need) == 1)
+  drawings <- function(cut_length = NULL) {
+    if (is.null(cut_length)) {
+      return(quiet(routed_arrow_drawings(plot, width, height)))
+    }
+    testthat::with_mocked_bindings(
+      quiet(routed_arrow_drawings(plot, width, height)),
+      chord_cut_length = cut_length
+    )
+  }
+  drawn <- drawings()
+  every <- drawings(function(chord, cap, square) Inf)
+  none <- drawings(function(chord, cap, square) -Inf)
+  same_path <- function(a, b) {
+    length(a$x) == length(b$x) &&
+      max(abs(a$x - b$x), abs(a$y - b$y)) < 1e-9
+  }
+  rows <- list()
+  for (g in seq_along(every)) {
+    n <- length(every[[g]]$paths)
+    fins <- rep_len(every[[g]]$fins, n)
+    head <- rep_len(every[[g]]$head, n)
+    for (k in seq_len(n)) {
+      chord <- every[[g]]$paths[[k]]
+      if (same_path(chord, none[[g]]$paths[[k]])) {
+        next
+      }
+      rows[[length(rows) + 1]] <- data.frame(
+        grob = g,
+        edge = k,
+        points = length(chord$x),
+        left = sqrt(diff(chord$x)^2 + diff(chord$y)^2) - fins[[k]] - head[[k]],
+        need = need,
+        chord = same_path(drawn[[g]]$paths[[k]], chord)
+      )
+    }
+  }
+  do.call(rbind, rows)
+}
+
+# Every decision of `fallback_cut_decisions()` follows the length the layer
+# leaves of the chord, and the number of chords that length allows.
+expect_fallback_cuts <- function(decisions, label) {
+  for (i in seq_len(nrow(decisions))) {
+    row <- decisions[i, ]
+    expect_identical(row$points, 2L, label = label)
+    expect_identical(
+      row$chord,
+      row$left >= row$need,
+      label = sprintf(
+        "%s: the edge drawn %s by grob %s, whose chord the layer cuts to %.2f mm",
+        label,
+        row$edge,
+        row$grob,
+        row$left
+      )
+    )
+  }
+  sum(decisions$left >= decisions$need)
+}
+
+# The random DAG of `n` nodes from `seed` drawn by two orthogonal routed
+# layers of one scene, each drawing half the edges with the arguments `...`,
+# at square nodes, with automatic labels where `labels` is set.
+fallback_two_layer_plot <- function(n, seed, ..., labels = FALSE) {
+  half <- function(keep) {
+    function(x) dplyr::filter(x, .data$direction == "->", .data$half == keep)
+  }
+  tdy <- dplyr::mutate(
+    tidy_dagitty(fallback_random_dag(n, seed)),
+    half = (as.integer(factor(paste(name, to))) %% 2) == 0
+  )
+  layer <- function(keep) {
+    geom_dag_routed_arrows(
+      data_directed = half(keep),
+      route = "orthogonal",
+      ...
+    )
+  }
+  plot <- ggplot2::ggplot(tdy, aes_dag()) +
+    layer(TRUE) +
+    layer(FALSE) +
+    geom_dag_point(shape = 22, size = 16)
+  if (labels) {
+    plot + geom_dag_text_auto(colour = "black", size = 3)
+  } else {
+    plot + geom_dag_text()
+  }
+}
+
 # The scenes the routing survey draws: 12, 16, and 20 nodes from the first
 # five seeds, and for spline routing two 30 node scenes whose routes went
 # into a node their chords clear.
@@ -777,53 +887,122 @@ test_that("an edge keeps its route for want of a shaft only where the layer woul
     list("resect_head = 7.32, seed 41", 41, squares(resect_head = 7.32)),
     list("resect_head = 7.32, seed 42", 42, squares(resect_head = 7.32))
   )
-  same_path <- function(a, b) {
-    length(a$x) == length(b$x) &&
-      max(abs(a$x - b$x), abs(a$y - b$y)) < 1e-9
-  }
+  withr::local_options(
+    ggdag.edge_engine = "ggarrow",
+    ggdag.edge_route = "orthogonal"
+  )
   decided <- 0
   for (scene in scenes) {
-    label <- paste0("18 nodes, ", scene[[1]])
-    withr::local_options(
-      ggdag.edge_engine = "ggarrow",
-      ggdag.edge_route = "orthogonal"
-    )
     p <- scene[[3]](tidy_dagitty(fallback_random_dag(18, scene[[2]])))
-    call <- routed_router_inputs(p, 5, 3.5)[[1]]
-    need <- max(3, call$opts$head_reach + call$opts$fins_reach)
-    drawn <- routed_arrow_drawings(p, 5, 3.5)[[1]]
-    every <- testthat::with_mocked_bindings(
-      routed_arrow_drawings(p, 5, 3.5)[[1]],
-      chord_cut_length = function(chord, cap, square) Inf
-    )
-    none <- testthat::with_mocked_bindings(
-      routed_arrow_drawings(p, 5, 3.5)[[1]],
-      chord_cut_length = function(chord, cap, square) -Inf
-    )
-    n <- length(every$paths)
-    fins <- rep_len(every$fins, n)
-    head <- rep_len(every$head, n)
-    for (k in seq_len(n)) {
-      chord <- every$paths[[k]]
-      if (same_path(chord, none$paths[[k]])) {
-        next
-      }
-      left <- sqrt(diff(chord$x)^2 + diff(chord$y)^2) - fins[[k]] - head[[k]]
-      expect_length(chord$x, 2)
-      expect_identical(
-        same_path(drawn$paths[[k]], chord),
-        left >= need,
-        label = sprintf(
-          "%s: the edge drawn %s, whose chord the layer cuts to %.2f mm",
-          label,
-          k,
-          left
-        )
+    decided <- decided +
+      expect_fallback_cuts(
+        fallback_cut_decisions(p, 5, 3.5),
+        paste0("18 nodes, ", scene[[1]])
       )
-      decided <- decided + (left >= need)
+  }
+  expect_gt(decided, 0)
+})
+
+test_that("routed layers that share a scene and fix their cuts cut no chord at a square", {
+  skip_on_cran()
+  skip_if_not_installed("ragg")
+  withr::local_options(
+    ggdag.edge_engine = "ggarrow",
+    ggdag.edge_route = "orthogonal",
+    ggdag.edge_cap = NULL,
+    ggdag.node_size = NULL
+  )
+
+  # Routed layers that draw the edges of one orthogonal scene hand the
+  # router the same edges, so none says how it cuts its own; but where no
+  # layer of the scene follows the nodes at an end, every layer cuts that
+  # end by a length, and none cuts it at the square. The two layers of
+  # ggdag_adjustment_set(edge_cap = 8), which draw the blocked and the open
+  # edges, kept v01 -> v04 of the 12-node scene of seed 4 on a route through
+  # a node in two of its panels, though the layers leave 3.08 mm of its chord,
+  # and two layers that each draw half the edges at `resect = 7.32` kept five
+  # such routes in three of the survey's scenes
+  dag <- fallback_random_dag(12, 4)
+  dagitty::exposures(dag) <- "v06"
+  dagitty::outcomes(dag) <- "v12"
+  adjustment_set <- ggdag_adjustment_set(dag, edge_cap = 8)
+  decided <- expect_fallback_cuts(
+    fallback_cut_decisions(adjustment_set, 7, 5),
+    "ggdag_adjustment_set(edge_cap = 8), 12 nodes from seed 4"
+  )
+
+  for (scene in list(c(16, 2), c(20, 3), c(12, 4))) {
+    label <- sprintf(
+      "two layers at resect = 7.32, %s nodes from seed %s",
+      scene[[1]],
+      scene[[2]]
+    )
+    plot <- fallback_two_layer_plot(scene[[1]], scene[[2]], resect = 7.32)
+    decided <- decided +
+      expect_fallback_cuts(fallback_cut_decisions(plot, 5, 3.5), label)
+    # each layer still hands the router the same scene
+    inputs <- routed_router_inputs(plot, 5, 3.5)
+    for (input in inputs[-1]) {
+      expect_identical(input, inputs[[1]], label = label)
     }
   }
   expect_gt(decided, 0)
+})
+
+test_that("the labels hand the router the cuts the routed layers hand it", {
+  skip_on_cran()
+  skip_if_not_installed("ragg")
+  withr::local_options(
+    ggdag.edge_engine = "ggarrow",
+    ggdag.edge_route = NULL,
+    ggdag.edge_cap = NULL,
+    ggdag.node_size = NULL
+  )
+  traced <- function(plot) {
+    withCallingHandlers(
+      traced_router_input_mismatches(
+        drawn_and_traced_router_inputs(plot, 5, 3.5)
+      ),
+      ggdag_label_unresolved_warning = function(cnd) rlang::cnd_muffle(cnd)
+    )
+  }
+
+  # Two layers of one scene that fix the cut at the heads, or at both ends,
+  # cut no chord at a square there, and the labels trace them alike
+  for (args in list(list(resect = 7.32), list(resect_head = 7.32))) {
+    plot <- do.call(
+      fallback_two_layer_plot,
+      c(list(16, 2, labels = TRUE), args)
+    )
+    expect_identical(traced(plot), character(), label = names(args))
+  }
+
+  # A layer that pins some of its edges, to an arc or to the straight line,
+  # hands the router those edges with no cut, since it never draws them as
+  # their chords, and the labels do the same
+  tdy <- dplyr::mutate(
+    tidy_dagitty(fallback_random_dag(18, 41)),
+    cv = c(NA, NA, 0.3, NA, 0, NA, NA)[
+      1 + as.integer(factor(paste(name, to))) %% 7
+    ]
+  )
+  for (route in c("orthogonal", "spline")) {
+    for (resect in list(NULL, 7.32)) {
+      plot <- ggplot2::ggplot(tdy, aes_dag()) +
+        geom_dag_routed_arrows(
+          ggplot2::aes(edge_curvature = cv),
+          route = route,
+          resect = resect
+        ) +
+        geom_dag_point(shape = 22, size = 16) +
+        geom_dag_text_auto(colour = "black", size = 3)
+      expect_identical(
+        traced(plot),
+        character(),
+        label = paste(route, "with pinned edges, resect", resect %||% "follows")
+      )
+    }
+  }
 })
 
 test_that("the labels trace the chords a layer with a fixed resection draws", {
