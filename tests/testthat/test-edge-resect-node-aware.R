@@ -799,7 +799,9 @@ test_that("the label layer routes each routed layer with the caps that layer dra
 # fixtures/ggarrow-explicit-cap-routes.rds, regenerated only on purpose with
 # tests/testthat/fixtures/make-resect-fixtures.R. The epidemiology scenes,
 # whose nodes are all circles, draw exactly as they did before the caps
-# followed the nodes; the adjustment set differs from then only in that its
+# followed the nodes, but for two long orthogonal edges into one node
+# whose routes went through nodes their chords clear, which are drawn as
+# those chords; the adjustment set differs from then only in that its
 # square nodes are cleared around their half diagonals. A scene whose panel
 # is sized by text drawn outside it, as `explicit_cap_scene_font_sized`
 # records, is compared only where the default font measures like the

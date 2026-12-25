@@ -17,8 +17,11 @@
 # The first two do not hold where the gap between two layers is narrower
 # than a node's cap, the reach of its head, and a corner: no vertical run in
 # such a gap clears the nodes of both layers and still leaves the run into a
-# head long enough for it. The scenes and devices where they fail are pinned
-# as known failures below; the third holds everywhere.
+# head long enough for it. Such a route that would pass within a node the
+# edge's straight chord clears is drawn as the chord instead, so the second
+# fails only for edges whose chords pass within a node as well. The scenes
+# and devices where they fail are pinned as known failures below; the third
+# holds everywhere.
 
 # The invariants -------------------------------------------------------------------
 
@@ -55,6 +58,54 @@ test_that("every orthogonal ornament is drawn along the run its path ends on", {
     sum(found$ends$end == "fins") == 11
   )
   expect_equal(found$failures, character())
+})
+
+test_that("a node size mapped to the data keeps every ornament on its run", {
+  skip_if_not_installed("ragg")
+  withr::local_options(
+    ggdag.edge_cap = NULL,
+    ggdag.node_size = NULL,
+    ggdag.edge_route = NULL
+  )
+  dag <- dagify(
+    y ~ x + z + m,
+    m ~ x,
+    x ~ z,
+    z ~ ~w,
+    exposure = "x",
+    outcome = "y"
+  )
+  tidy_dag <- tidy_dagitty(dag) |>
+    dplyr::mutate(
+      s = nchar(name) + 3 * (name == "x") + 6 * (name == "y")
+    )
+  p <- withr::with_options(
+    list(ggdag.edge_engine = "ggarrow", ggdag.edge_route = "orthogonal"),
+    ggplot2::ggplot(tidy_dag, aes_dag()) +
+      geom_dag_edges() +
+      geom_dag_point(ggplot2::aes(size = s), alpha = 0.4) +
+      ggplot2::scale_size(range = c(5, 30)) +
+      geom_dag_text(colour = "black")
+  )
+
+  # The nodes are drawn from 5 to 30 points across, and the router is told
+  # the layer's single node size. Its gaps once kept a stub for a node of
+  # that size, so on a 6 by 4.3 inch device the run into y, drawn at size
+  # 30, was 12.5 mm against a 14.4 mm cut and the head of z -> y was drawn
+  # 3.8 degrees off it, and on a 5 by 3.5 inch device the heads of m -> y,
+  # z -> y, and z -> x were drawn up to 33 degrees off. Each gap now keeps
+  # the stub the largest node beside it needs.
+  for (device in list(c(6, 4.3), c(5, 3.5))) {
+    label <- sprintf(
+      "the mapped node sizes on a %s by %s inch device",
+      device[[1]],
+      device[[2]]
+    )
+    found <- orthogonal_invariants(p, width = device[[1]], height = device[[2]])
+    stopifnot(sum(found$ends$end == "head") == 5)
+    expect_equal(found$failures, character(), label = label)
+    expect_equal(found$covered, character(), label = label)
+  }
 })
 
 # The README scene ----------------------------------------------------------------
@@ -102,8 +153,8 @@ test_that("the README adjustment sets keep their edges apart on every device", {
   # Where the gaps leave room for them, the first two invariants hold as
   # well: every ornament is on its run on the 10 by 6 inch device, and at
   # node size 14 with theme_dag() on the 7 by 5 and 7 by 6 inch devices, and
-  # no path passes within a node at node size 14 with theme_dag() on the 10
-  # by 6 inch device. Elsewhere they are known failures, pinned below.
+  # no path passes within a node on the 10 by 6 inch device. Elsewhere they
+  # are known failures, pinned below.
   off_run_holds <- function(node_size, dag_theme, device) {
     identical(device, c(10, 6)) ||
       (node_size == 14 &&
@@ -111,7 +162,7 @@ test_that("the README adjustment sets keep their edges apart on every device", {
         (identical(device, c(7, 5)) || identical(device, c(7, 6))))
   }
   inside_holds <- function(node_size, dag_theme, device) {
-    node_size == 14 && dag_theme && identical(device, c(10, 6))
+    identical(device, c(10, 6))
   }
 
   for (node_size in c(16, 14)) {
@@ -167,11 +218,11 @@ test_that("the canonical DAGs keep the three invariants", {
     ggdag.edge_route = NULL
   )
 
-  # Every plain scene keeps the three invariants but the large_epi DAG at
-  # node size 30, whose gaps are too narrow for its nodes: its age -> smoking
-  # head is drawn from a 2.2 mm run against a 12.76 mm cut, and its
-  # age -> smoking and ses -> smoking run through the disc of gene. Those
-  # are known failures; its paths still share no stretch.
+  # Every plain scene keeps the three invariants. The large_epi DAG at node
+  # size 30 has gaps too narrow for its nodes, and its age -> smoking head
+  # was drawn from a 2.2 mm run against a 12.76 mm cut, with age -> smoking
+  # and ses -> smoking run through the disc of gene; both edges clear every
+  # node along their chords, and are drawn as them.
   for (name in names(canonical_dag_specs)) {
     for (node_size in c(16, 30)) {
       label <- sprintf(
@@ -181,11 +232,7 @@ test_that("the canonical DAGs keep the three invariants", {
       )
       found <- orthogonal_invariants(canonical_orthogonal_plot(name, node_size))
       stopifnot(nrow(found$ends) == length(canonical_dag_specs[[name]]))
-      if (name == "large_epi" && node_size == 30) {
-        expect_equal(found$shared, character(), label = label)
-      } else {
-        expect_equal(found$failures, character(), label = label)
-      }
+      expect_equal(found$failures, character(), label = label)
     }
   }
 
@@ -194,12 +241,13 @@ test_that("the canonical DAGs keep the three invariants", {
   # deep_confound the blocked b -> d and the open c -> d took one slot and
   # were drawn on one line for 16 mm. Routed as one scene, no two of their
   # edges share a stretch. In deep_confound the run into the head of u -> b
-  # is 0.53 mm shorter than its cut, and in large_epi age -> smoking runs
-  # 0.75 mm inside the square gene: both are known failures.
+  # is 0.53 mm shorter than its cut, a known failure. In large_epi
+  # age -> smoking ran 0.75 mm inside the square gene, which its chord
+  # clears, and it is drawn as its chord.
   known <- list(
     epidemiology = character(),
     deep_confound = "off_run",
-    large_epi = "inside"
+    large_epi = character()
   )
   for (name in names(canonical_adjustment_roles)) {
     label <- paste("the orthogonal routes of the adjustment sets of", name)
@@ -234,26 +282,28 @@ test_that("gaps too narrow for a cap, a head, and a corner break the first two i
   # both layers and still leaves the run into a head long enough for it. The
   # router places the run anyway, so edges are drawn through the nodes beside
   # the gap (invariant 2) and heads are drawn askew off short runs
-  # (invariant 1). These are the numbers of such failures in every scene
-  # where the first two invariants break, as the router draws them now. A
-  # change to the spacing of narrow gaps that clears some of them should
-  # lower these counts, and the table is to be updated with it: a count that
-  # rises is a regression.
+  # (invariant 1). An edge so routed through a node whose chord passes clear
+  # of every node is drawn as its chord, so the paths still within a node
+  # are those of edges whose chords pass within one too. These are the
+  # numbers of such failures in every scene where the first two invariants
+  # break, as the router draws them now. A change to the spacing of narrow
+  # gaps that clears some of them should lower these counts, and the table
+  # is to be updated with it: a count that rises is a regression.
   readme <- data.frame(
     node_size = rep(c(16, 16, 14, 14), each = 7),
     dag_theme = rep(c(FALSE, TRUE, FALSE, TRUE), each = 7),
     device = rep(seq_along(readme_devices), 4),
     off_run = c(
-      c(11, 12, 12, 18, 21, 24, 0),
-      c(3, 3, 12, 12, 18, 21, 0),
-      c(6, 6, 12, 15, 18, 24, 0),
-      c(0, 0, 6, 12, 13, 18, 0)
+      c(7, 7, 7, 15, 18, 24, 0),
+      c(3, 3, 7, 9, 15, 21, 0),
+      c(6, 6, 7, 7, 15, 21, 0),
+      c(0, 0, 6, 7, 8, 15, 0)
     ),
     inside = c(
-      c(12, 12, 12, 12, 12, 12, 12),
-      c(12, 12, 12, 12, 12, 12, 9),
-      c(12, 12, 12, 12, 12, 12, 9),
-      c(12, 12, 12, 12, 12, 12, 0)
+      c(1, 1, 1, 6, 6, 9, 0),
+      c(1, 1, 1, 6, 6, 9, 0),
+      c(1, 1, 1, 1, 6, 6, 0),
+      c(1, 1, 1, 1, 1, 6, 0)
     )
   )
   readme <- readme[readme$off_run > 0 | readme$inside > 0, , drop = FALSE]
@@ -281,22 +331,10 @@ test_that("gaps too narrow for a cap, a head, and a corner break the first two i
 
   scenes <- list(
     list(
-      label = "large_epi at node size 30",
-      plot = \() canonical_orthogonal_plot("large_epi", 30),
-      off_run = 1,
-      inside = 2
-    ),
-    list(
       label = "the adjustment sets of deep_confound",
       plot = \() canonical_adjustment_plot("deep_confound"),
       off_run = 2,
       inside = 0
-    ),
-    list(
-      label = "the adjustment sets of large_epi",
-      plot = \() canonical_adjustment_plot("large_epi"),
-      off_run = 0,
-      inside = 1
     )
   )
   for (scene in scenes) {
@@ -404,6 +442,8 @@ test_that("the arrivals out of a narrow gap take rows when the scene holds sever
   # onto the target's centre row, as one layer draws them; told the scene
   # holds the edges of several layers, it gives each a row of its own, since
   # an edge merged into the run of another layer's edge is drawn under it.
+  # The rows are those the router finds before it draws any route run
+  # through a node as its chord.
   nodes <- data.frame(
     name = c("a", "b", "c", "t"),
     x = c(0, 0, 0, 10),
@@ -411,23 +451,35 @@ test_that("the arrivals out of a narrow gap take rows when the scene holds sever
     r = 6
   )
   edges <- data.frame(from = c("a", "b", "c"), to = "t")
-  arrival_rows <- function(narrow_rows) {
+  route <- function(narrow_rows, chord_fallback = FALSE) {
+    opts <- route_opts_from(NULL, 6, narrow_rows = narrow_rows)
+    opts$chord_fallback <- chord_fallback
     routed <- route_edges_mm(
       nodes,
       edges,
       c(-20, -20, 40, 70),
       cap = 8,
       mode = "orthogonal",
-      opts = route_opts_from(NULL, 6, narrow_rows = narrow_rows)
+      opts = opts
     )
     stopifnot(routed$ortho$gaps$rung == 4)
+    routed
+  }
+  arrival_rows <- function(routed) {
     vapply(routed$paths, \(path) path$y[[nrow(path)]], numeric(1))
   }
 
-  expect_equal(arrival_rows(FALSE), c(12, 12, 12))
-  rows <- arrival_rows(TRUE)
+  expect_equal(arrival_rows(route(FALSE)), c(12, 12, 12))
+  rows <- arrival_rows(route(TRUE))
   expect_equal(sort(rows), c(8.4, 12, 15.6))
   expect_false(route_opts_from(NULL, 6)$narrow_rows)
+
+  # the row of c -> t takes it 3 mm through the disc of b, which its chord
+  # passes by, so the arrow layer draws it as that chord, into the centre
+  # of t
+  drawn <- route(TRUE, chord_fallback = TRUE)
+  expect_equal(drawn$meta$chord_fallback, c(FALSE, FALSE, TRUE))
+  expect_equal(arrival_rows(drawn), c(rows[1:2], 12))
 })
 
 test_that("orthogonal routed layers with the same settings route one scene", {

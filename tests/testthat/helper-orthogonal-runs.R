@@ -449,9 +449,12 @@ final_run <- function(x, y, tol = 1e-6) {
 # (`cut`); the angle, in degrees, between the direction ggarrow draws the
 # ornament in and that run (`angle`); and where the tip is drawn, both along
 # the run from the path's end (`along`) and across it (`across`), against
-# how far along the run the node's face lies plus `gap` (`expected`). A
-# square's face is its half side along the run from any port on it, and a
-# circle's is `sqrt(r^2 - o^2)` from a port offset `o` from its centre line.
+# how far along the run the tip belongs (`expected`): `gap` past a circle's
+# face, which is `sqrt(r^2 - o^2)` along the run from a port offset `o` from
+# its centre line, and on the square `gap` outside a square node's sides,
+# where the run leaves it. That is the half side plus `gap` along a run
+# square to the sides from any port on them, and farther along a run that
+# meets them at an angle, as the chord an edge falls back to does.
 # `tip_dx` and `tip_dy` place the tip about the node's centre.
 orthogonal_run_ends <- function(drawings, gap = 2) {
   purrr::map(drawings, \(drawn) {
@@ -496,11 +499,16 @@ orthogonal_run_ends <- function(drawings, gap = 2) {
           (end_x - nodes$x[node]) * u[[2]] - (end_y - nodes$y[node]) * u[[1]]
         )
         outline <- expected_outline_mm(nodes$shape[node], nodes$size[node])
-        face <- ifelse(
-          is_square_shape(nodes$shape[node]),
-          outline,
-          sqrt(pmax(outline^2 - offset^2, 0))
-        )
+        expected <- if (is_square_shape(nodes$shape[node])) {
+          square_exit_distance(
+            end_x - nodes$x[node],
+            end_y - nodes$y[node],
+            u,
+            outline + gap
+          )
+        } else {
+          sqrt(pmax(outline^2 - offset^2, 0)) + gap
+        }
 
         data.frame(
           panel = drawn$panel,
@@ -517,7 +525,7 @@ orthogonal_run_ends <- function(drawings, gap = 2) {
           across = abs(
             (tip[[1]] - end_x) * u[[2]] - (tip[[2]] - end_y) * u[[1]]
           ),
-          expected = face + gap,
+          expected = expected,
           tip_dx = tip[[1]] - nodes$x[node],
           tip_dy = tip[[2]] - nodes$y[node]
         )
@@ -527,6 +535,15 @@ orthogonal_run_ends <- function(drawings, gap = 2) {
       purrr::list_rbind()
   }) |>
     purrr::list_rbind()
+}
+
+# How far the ray from (`px`, `py`), inside the square of half side `half`
+# about the origin, runs in the unit direction `u` before it leaves the
+# square.
+square_exit_distance <- function(px, py, u, half) {
+  p <- c(px, py)
+  axes <- which(abs(u) > 1e-12)
+  min((half - sign(u[axes]) * p[axes]) / abs(u[axes]))
 }
 
 # Whether each end among `ends`, from `orthogonal_run_ends()`, is drawn on its
