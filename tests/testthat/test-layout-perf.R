@@ -620,16 +620,18 @@ comparison_weight <- function(directed, layer_assign) {
   sum(!is.na(directed$to)) * length(layer_assign) / 200
 }
 
-# Lay `edges` out within `seconds`, expecting the size guard's message.
+# Lay `edges` out within `seconds` of CPU time, expecting the size guard's
+# message. The limit is on CPU time rather than elapsed time, so a loaded
+# machine does not stop a layout the guard has made fast.
 expect_guarded_layout <- function(edges, ..., seconds = 30) {
-  setTimeLimit(elapsed = seconds, transient = TRUE)
-  on.exit(setTimeLimit(elapsed = Inf), add = TRUE)
+  setTimeLimit(cpu = seconds, transient = TRUE)
+  on.exit(setTimeLimit(cpu = Inf), add = TRUE)
   expect_message(
     guarded <- compute_time_ordered_layout(edges, ...),
     "too large",
     class = "ggdag_layout_size_guard"
   )
-  setTimeLimit(elapsed = Inf)
+  setTimeLimit(cpu = Inf)
   guarded
 }
 
@@ -984,12 +986,23 @@ test_that("two time points joined by many straight edges count towards the size 
 test_that("the size guard weighs the ordering of small time points by its matrix count", {
   # Two time points of 60 joined by 2,400 edges: the ordering counts their
   # crossings from a 60 by 60 table of the edges rather than pair by pair,
-  # so the 5.76 million pairs of edges weigh as the table does
+  # so the 5.76 million pairs of edges weigh as the table's 64,800 steps do
   edges <- two_time_point_edges(60, 2400, seed = 27)
   layer_assign <- longest_path_layers(edges)
   directed <- split_edge_types(edges)$directed
-  expect_equal(ordering_weight(directed, layer_assign), 60 * 60 * 120 / 8 / 130)
+  table_steps <- 60 * 60 * 120 / 8
+  expect_lt(table_steps, 2400^2)
+  expect_equal(count_ordering_pairs(directed, layer_assign), table_steps)
+  expect_equal(
+    guard_work(edges),
+    2400^2 / 300 + table_steps / 130 + 2400 * 120 / 200 + 30 * 120
+  )
   expect_lt(guard_work(edges), max_layout_work)
+  # Weighed pair by pair, the ordering would take the DAG past the limit
+  expect_gt(
+    guard_work(edges) - table_steps / 130 + 2400^2 / 130,
+    max_layout_work
+  )
 })
 
 # Performance ------------------------------------------------------------------
