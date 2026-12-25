@@ -533,16 +533,19 @@ test_that("the wrapped 30-node scene keeps its labels near their nodes", {
   # The near field of this scene at 7 x 5 is genuinely full: 30 labels on a
   # 171 x 120 mm panel, with the discs 14.5 mm apart across and 12.5 mm apart
   # down. What the tier buys is that no label crosses the picture to find
-  # room. The measured placement is a 26.3 mm longest leader and a 15.9 mm
+  # room. The measured placement is a 38.6 mm longest leader and a 19.0 mm
   # mean, inside the seven and a half node radii, 45 mm here, that the
   # engine treats as the near field at all; the pins leave room around the
-  # mean and stop just past that bound. The leaders used to be longer, a
+  # mean and stop just past that bound. The mean was 15.9 mm, then 18.8 mm,
+  # before the routed edges' chord fallback drew one of the scene's spline
+  # routes as its straight line and moved the labels about it. The leaders
+  # used to be longer, a
   # 44.8 mm longest and a 20.2 mm mean, while a leader that ran through
   # another node or under another label's box was only priced; such a spot
   # is now the last resort, and the labels that took one, Alcohol and
   # Depression among them, sit on the ink beside their own nodes instead.
   expect_lt(max(leaders), 46)
-  expect_lt(abs(mean(leaders) - 15.9), 3)
+  expect_lt(abs(mean(leaders) - 19.0), 3)
 
   # Occupation is the label the cascade sent 73 mm to the bottom-left border
   # while a 9 mm spot beside its own node stood empty.
@@ -586,12 +589,13 @@ test_that("the fixture 30-node scene places no label far from its node", {
 
   unresolved <- list(
     spline = c(
-      "Alcohol",
+      "Birth weight",
+      "BMI",
+      "Kidney disease",
+      "Heart disease",
       "Depression",
       "Diabetes",
-      "Healthcare access",
-      "Medication",
-      "Smoking"
+      "Healthcare access"
     ),
     straight = c("Alcohol", "Heart disease", "Diabetes", "Medication")
   )
@@ -603,9 +607,10 @@ test_that("the fixture 30-node scene places no label far from its node", {
   # that failed them would fail there too.
   #
   # The rule's own bound on a leader is five reaches plus half the box
-  # diagonal, about 57 mm here; measured, the longest leader is 39.5 mm under
-  # spline and 42.5 mm under straight, against 73.8 and 56.5 before the
-  # tier.
+  # diagonal, about 57 mm here; measured, the longest leader is 48.4 mm under
+  # spline and 43.0 mm under straight, against 73.8 and 56.5 before the
+  # tier. The spline leader was 39.5 mm before the routed edges' chord
+  # fallback drew one of the scene's routes as its straight line.
   for (route in c("spline", "straight")) {
     capture <- occlusion_capture(
       "very_big",
@@ -623,9 +628,11 @@ test_that("the fixture 30-node scene places no label far from its node", {
     # unresolved the way any other box on ink is, and so is a label whose
     # leader runs through another node or under another label's box. Under
     # straight routing Alcohol, Diabetes, and Medication sit on the ink and
-    # Heart disease keeps a leader through a node, its last resort; under
-    # spline routing Healthcare access keeps such a leader and the other five
-    # named sit on the ink.
+    # Heart disease keeps a leader through a node, its last resort. Under
+    # spline routing the seven named each keep a leader the engine reports
+    # this way: the chord fallback, which draws one route of the scene as its
+    # straight line, moved the labels about that line, and took the list from
+    # six labels to these seven.
     expect_identical(
       capture$placement$unresolved,
       unresolved[[route]],
