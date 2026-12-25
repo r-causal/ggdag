@@ -166,7 +166,7 @@
 #'   sets it when the scene holds the edges of more than one layer, where an
 #'   edge merged into the run of another layer's edge is drawn under it.
 #' @param chord_fallback Whether an edge whose route lost its clearance and
-#'   went into the disc of a node its straight chord stays out of is
+#'   went into a node deeper than its straight chord goes into any is
 #'   returned as that chord (see `chord_fallback_edges()`). The arrow layer
 #'   and the automatic label engine set it, through `route_opts_from()`, so
 #'   that both draw and trace the chord; left `FALSE`, every route is
@@ -331,7 +331,7 @@ route_constants <- function(
 #'   written, so under the default constants, where that cap is `Inf`, a
 #'   `TRUE` is not evidence that a bow was rebuilt over a cap.
 #'   `chord_fallback` marks an edge whose route lost its clearance and went
-#'   into the disc of a node its straight chord stays out of, and which is
+#'   into a node deeper than its straight chord goes into any, and which is
 #'   drawn as that chord instead when `opts$chord_fallback` is set (see
 #'   `chord_fallback_edges()`): its path
 #'   runs from centre to centre, its mode is `"straight"`, it is not
@@ -6170,21 +6170,81 @@ polyline_min_dist <- function(P, ox, oy) {
   )
 }
 
-# How far inside a node's disc a drawn path may pass, in mm, before it is
-# read as entering the disc: a graze this shallow is hidden under the line
+# How far inside a node a drawn path may pass, in mm, before it is read as
+# entering the node: a graze this shallow is hidden under the line
 chord_fallback_graze <- 0.05
+
+#' How far a polyline passes inside each of some nodes
+#'
+#' The depth into a circle is its radius less the polyline's distance from
+#' its centre. The depth into a square is its half side, `face`, less the
+#' polyline's distance from its centre along the farther of the two axes,
+#' which is how far inside the square's sides the polyline reaches. Both are
+#' negative for a polyline that stays out.
+#'
+#' @param P A two-column matrix of the polyline's points.
+#' @param idx The rows of `nodes` to measure.
+#' @return One depth per node of `idx`, in mm.
+#' @noRd
+polyline_node_depths <- function(P, nodes, idx) {
+  depth <- nodes$r[idx] - polyline_min_dist(P, nodes$x[idx], nodes$y[idx])
+  square <- which(nodes$square[idx])
+  if (length(square) > 0) {
+    k <- idx[square]
+    depth[square] <- nodes$face[k] -
+      polyline_min_chebyshev(P, nodes$x[k], nodes$y[k])
+  }
+  depth
+}
+
+#' The least distance from each point to a polyline along the farther axis
+#'
+#' Along one segment, the larger of the two axis distances from a point is
+#' convex and piecewise linear, so its least value over the segment is at an
+#' end of the segment, where one of the two distances is zero, or where the
+#' two are equal.
+#' @noRd
+polyline_min_chebyshev <- function(P, ox, oy) {
+  n <- nrow(P)
+  bx <- P[-1, 1] - P[-n, 1]
+  by <- P[-1, 2] - P[-n, 2]
+  vapply(
+    seq_along(ox),
+    function(k) {
+      ax <- P[-n, 1] - ox[[k]]
+      ay <- P[-n, 2] - oy[[k]]
+      ts <- cbind(
+        0,
+        1,
+        -ax / bx,
+        -ay / by,
+        (ay - ax) / (bx - by),
+        -(ax + ay) / (bx + by)
+      )
+      ts[!is.finite(ts)] <- 0
+      ts <- pmin(pmax(ts, 0), 1)
+      far <- pmax(abs(ax + bx * ts), abs(ay + by * ts))
+      min(far)
+    },
+    numeric(1)
+  )
+}
 
 #' The routed edges to draw as their chords instead
 #'
 #' An edge is drawn as its straight chord when its route could not be kept
-#' clear of the discs (`clearance_ok` is `FALSE`), its routed path enters
-#' the disc of a node other than its own two, and the chord between the two
-#' centres enters none: routing that edge drew it through a node the chord
-#' passes by. A path enters a disc when it passes more than
-#' `chord_fallback_graze` inside it. An edge that shares its two nodes with
-#' another edge keeps its route, since the chords of the two would be drawn
-#' on one line, and so does a fixed or straight edge. The test reads each
-#' edge on its own, so the result does not depend on the order of the edges.
+#' clear of the nodes (`clearance_ok` is `FALSE`), its routed path enters a
+#' node other than its own two, and the chord between the two centres
+#' passes less deep inside any such node than the route does: a route drawn
+#' through a node is a collision the reader sees, where a chord that grazes
+#' one by less is barely visible. Depths are those of
+#' `polyline_node_depths()`, into the circle or the square each node is
+#' drawn as, and a path enters a node when it passes more than
+#' `chord_fallback_graze` inside it. On a tie the route is kept. An edge that
+#' shares its two nodes with another edge keeps its route, since the chords
+#' of the two would be drawn on one line, and so does a fixed or straight
+#' edge. The test reads each edge on its own, so the result does not depend
+#' on the order of the edges.
 #'
 #' @param paths One `data.frame(x, y)` per edge, as routed.
 #' @param mode The routed mode of every edge.
@@ -6201,11 +6261,6 @@ chord_fallback_edges <- function(nodes, from, to, paths, clearance_ok, mode) {
       from != to &
       !shared
   )
-  depth <- function(P, others) {
-    max(
-      nodes$r[others] - polyline_min_dist(P, nodes$x[others], nodes$y[others])
-    )
-  }
   for (e in candidates) {
     ends <- c(from[[e]], to[[e]])
     others <- setdiff(seq_len(nrow(nodes)), ends)
@@ -6213,9 +6268,12 @@ chord_fallback_edges <- function(nodes, from, to, paths, clearance_ok, mode) {
     if (length(others) == 0 || nrow(path) < 2) {
       next
     }
+    route <- max(polyline_node_depths(cbind(path$x, path$y), nodes, others))
+    if (route <= chord_fallback_graze) {
+      next
+    }
     chord <- cbind(nodes$x[ends], nodes$y[ends])
-    out[[e]] <- depth(chord, others) <= chord_fallback_graze &&
-      depth(cbind(path$x, path$y), others) > chord_fallback_graze
+    out[[e]] <- max(polyline_node_depths(chord, nodes, others)) < route
   }
   out
 }
@@ -6298,9 +6356,9 @@ route_scene_mm <- function(
   resect_fins <- NULL
   ortho <- NULL
   assemble <- function() {
-    # a route that lost its clearance and went into a disc its chord stays
-    # out of is drawn as the chord, from centre to centre, and the arrow
-    # layer cuts it back by each end's own cap
+    # a route that lost its clearance and went deeper into a node than its
+    # chord goes into any is drawn as the chord, from centre to centre, and
+    # the arrow layer cuts it back by each end's own cap
     fallback <- if (mode == "straight" || !isTRUE(opts$chord_fallback)) {
       logical(n_edges)
     } else {
