@@ -2645,11 +2645,11 @@ sparse_row_sums <- function(row, col, value, n) {
 # without it; the sparse sums follow it.
 label_long_double <- isTRUE(capabilities("long.double"))
 
-#' Index node centres for the box and leader tests
+#' Index node centers for the box and leader tests
 #'
 #' @param nodes Nodes as `label_node_shapes()` returns them.
-#' @return A cell index of the node centres, as `label_cell_index()`
-#'   returns, with `reach`, the largest distance from a node centre to any
+#' @return A cell index of the node centers, as `label_cell_index()`
+#'   returns, with `reach`, the largest distance from a node center to any
 #'   point of its drawn shape: the radius of a disc, the half diagonal of a
 #'   square.
 #' @noRd
@@ -4921,7 +4921,7 @@ trace_curved_obstacles <- function(edges, spec, n = routed_fixed_path_n) {
 #' @param spec The routing columns of the same rows, as the stat carried them,
 #'   including `route_follow_head` and `route_follow_fins`, whether the heads
 #'   and the fins of the routed layer that draws the edge follow the nodes.
-#' @param nodes Node centres in millimetres with their `radius`, the `name`
+#' @param nodes Node centers in millimetres with their `radius`, the `name`
 #'   each node is routed under by the routed layer (the position key of its
 #'   npc coordinates), and the `outline`, `square`, and `gap` the routed layer
 #'   knows each drawn node by, `NA` where it knows none.
@@ -5283,13 +5283,13 @@ label_cap_columns <- c("cap_fins", "cap_head", "square_fins", "square_head")
 #' drawn tip lies on, because where the path crosses that square depends on
 #' the angle it arrives at, which is known only here, in millimetres. Each
 #' flagged end is turned into the straight-line cut `label_ink()` makes,
-#' measured from the end of the traced path, about the centre of the node at
+#' measured from the end of the traced path, about the center of the node at
 #' that end: the node nearest the path's end among `nodes`, which is the end
-#' itself for a path drawn to the centre.
+#' itself for a path drawn to the center.
 #'
 #' @param edges Traced obstacle points in millimetres with the columns of
 #'   `label_cap_columns`.
-#' @param nodes Node centres in millimetres.
+#' @param nodes Node centers in millimetres.
 #' @return `edges`, with every flagged cap cut and its flag cleared.
 #' @noRd
 label_square_caps <- function(edges, nodes) {

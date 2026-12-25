@@ -1195,7 +1195,7 @@ square_end_grob <- function(grob, data, ends, units) {
 #' Runs at draw time, inside the panel viewport, where the paths ggarrow is
 #' about to draw are known in millimetres. Each path is matched to the row it
 #' draws by its ends, and an end marked as meeting a square is resected where
-#' the path crosses the square of the half side the row carries, centred on
+#' the path crosses the square of the half side the row carries, centered on
 #' the node there.
 #'
 #' @param x A `dag_square_ends` gTree built by `square_end_grob()`.
@@ -2310,7 +2310,7 @@ dag_routed_arrow_layer <- function(
 #' back at its two nodes as the layer cuts it, would be shorter than 3 mm or
 #' than its arrowhead and fins together. Where the edges follow the nodes,
 #' the line is cut back at a square node where it crosses the square, which
-#' along a diagonal is farther from the centre than the cap; where `resect`,
+#' along a diagonal is farther from the center than the cap; where `resect`,
 #' `resect_head`, or `resect_fins`, or the `edge_cap` of a quick plot, fixes
 #' the length, that end is cut back by that length, whatever the node's
 #' shape. Where several routed layers draw the edges of one orthogonal

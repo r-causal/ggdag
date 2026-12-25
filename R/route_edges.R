@@ -162,7 +162,7 @@
 #'   router keeps other edges clear of.
 #' @param narrow_rows In orthogonal mode, whether the arrivals out of a gap
 #'   too narrow for a stub take rows at their targets as the arrivals out of
-#'   wider gaps do, rather than merging onto the centre row. The arrow layer
+#'   wider gaps do, rather than merging onto the center row. The arrow layer
 #'   sets it when the scene holds the edges of more than one layer, where an
 #'   edge merged into the run of another layer's edge is drawn under it.
 #' @param chord_fallback Whether an edge whose route lost its clearance and
@@ -269,7 +269,7 @@ route_constants <- function(
 #' Route the edges of a DAG in millimetres
 #'
 #' The entry point of the router. Nodes are discs of radius `r`; edges are
-#' chords between node centres. Edges with a non-missing `curvature` are
+#' chords between node centers. Edges with a non-missing `curvature` are
 #' user-curved and pass through untouched, drawn from their pre-sampled
 #' `fixed_path` when one is supplied and as their chord otherwise. Every
 #' other edge whose chord comes closer to a non-endpoint node than that
@@ -278,11 +278,11 @@ route_constants <- function(
 #' stay straight.
 #'
 #' @param nodes Data frame with columns `name`, `x`, `y`, and `r` (mm), and
-#'   optionally `cap`, the millimetres from each node's centre the arrow
+#'   optionally `cap`, the millimetres from each node's center the arrow
 #'   layer stops an edge at that node (`cap` for every node without one),
 #'   `square`, whether the node is drawn as a square, whose face is flat
-#'   so an offset port meets it at the same `cap` as a centre port, and
-#'   `face`, the millimetres from the centre to the outline a port's run
+#'   so an offset port meets it at the same `cap` as a center port, and
+#'   `face`, the millimetres from the center to the outline a port's run
 #'   meets, within which the orthogonal ports on a node's sides are placed:
 #'   the half side of a square, whose `r` is its half diagonal, and `r`
 #'   otherwise.
@@ -312,9 +312,9 @@ route_constants <- function(
 #'   nodes of one layer. A level chord, tilted by no more than the corner
 #'   radius, is drawn as the horizontal run on its target's line when it
 #'   joins adjacent layers or when no crossed disc blocks that run: the
-#'   head keeps the target's centre and the tail leaves its node through
+#'   head keeps the target's center and the tail leaves its node through
 #'   the port on that line. Such an edge keeps the mode `"straight"`,
-#'   which means it has no bend, not that it joins the two centres.
+#'   which means it has no bend, not that it joins the two centers.
 #' @param opts Constants from `route_constants()`.
 #' @return A list with `paths` (one `data.frame(x, y)` per edge, in input
 #'   order), `meta` (one row per edge: `edge`, `routed`, `mode`, `side`,
@@ -341,18 +341,18 @@ route_constants <- function(
 #'   is drawn as that chord instead when `opts$chord_fallback` is set (see
 #'   `chord_fallback_edges()`, which compares the deepest pass of each and
 #'   asks the chord to keep room for its ornaments): its path runs from
-#'   centre to centre, its mode is `"straight"`, it is not
+#'   center to center, its mode is `"straight"`, it is not
 #'   `routed`, and its `clearance_ok` says whether the chord keeps `R` from
 #'   every other disc.
 #'   In orthogonal mode `meta` also carries `resect_head` and `resect_fins`,
 #'   the arc length in mm the arrow layer cuts from each end of the path:
-#'   `cap - r + sqrt(r^2 - o^2)` for a port offset `o` from the centre line
-#'   of a node of radius `r` and cap `cap`, exactly `cap` at a centre port,
+#'   `cap - r + sqrt(r^2 - o^2)` for a port offset `o` from the center line
+#'   of a node of radius `r` and cap `cap`, exactly `cap` at a center port,
 #'   so that every head tip sits `cap - r` past the disc face on its own run,
 #'   and exactly `cap` at any port of a square node, whose face is flat. The
 #'   tail of a
 #'   level chord leaves through the port on its target's line, so its
-#'   `resect_fins` is that value at the offset between the two centres, and
+#'   `resect_fins` is that value at the offset between the two centers, and
 #'   so is the tail of an arrival drawn as the run on its row; and the result
 #'   carries `ortho`: `rc`, the corner radius the scene was drawn with, and
 #'   `gaps`, one row per gap that holds a slot with `gap`, `width`,
@@ -584,7 +584,7 @@ edge_frame <- function(nodes, from, to, reversed) {
 #' Find the nodes that block straight chords
 #'
 #' Vectorised over every (edge, non-endpoint node) pair. A node is a hit when
-#' its centre is closer than `R` to the chord segment; it is a hard hit below
+#' its center is closer than `R` to the chord segment; it is a hard hit below
 #' `R_soft` and a soft hit (grazed) between the two.
 #'
 #' @param nodes Data frame with `name`, `x`, `y`.
@@ -658,9 +658,9 @@ find_blocked_edges <- function(nodes, edges, R_soft, R) {
 #' are kept however narrow. The first and last surviving intervals are
 #' flagged `outer`.
 #'
-#' A dropped gap whose two disc centres are at least `2 (r + m_min)` apart
+#' A dropped gap whose two disc centers are at least `2 (r + m_min)` apart
 #' can still be threaded by a curve at the soft margin, and is kept as a
-#' tight slot: a zero-width row on the gap's centre line, flagged `tight`
+#' tight slot: a zero-width row on the gap's center line, flagged `tight`
 #' and never `outer`. A tight slot holds one edge and is verified at the
 #' soft margin. Whether a gap is tight is judged at `tight_margin`, the
 #' base clearance margin, even when `margin` carries the extra clearance
@@ -3016,7 +3016,7 @@ assign_spanning_waypoints <- function(
   cands[order(over_cap, overlap, cost, !interior, !above)]
 }
 
-#' Whether a y is the centre line of a tight slot of a layer
+#' Whether a y is the center line of a tight slot of a layer
 #' @noRd
 in_tight_slot <- function(iv, y) {
   any(iv$tight & abs(iv$lo - y) < 1e-9, na.rm = TRUE)
@@ -3166,7 +3166,7 @@ free_bow_waypoints <- function(hits, fr, extra, bounds, ectx, placed, opts) {
 #' most `m - m_min` in magnitude for a disc. Each hit carries its own
 #' clearance margin in `mm` (the disc margin `m` when the column is absent),
 #' and a hit that names its `side` is nudged to that side rather than to
-#' the far side of its centre: a head hit is nudged away from the head's
+#' the far side of its center: a head hit is nudged away from the head's
 #' target. Opposite-side nudges form an S too shallow to see.
 #'
 #' @noRd
@@ -3185,11 +3185,11 @@ soft_nudge_waypoints <- function(hits, fr, extra, opts) {
 #' The drawn arrowheads a chord passes too close to
 #'
 #' The drawn head of another edge is a pseudo-disc of radius `head / 2`
-#' centred its own `cap + head / 2` before that edge's target along its
+#' centered its own `cap + head / 2` before that edge's target along its
 #' current path. The chord is trimmed by the cap of the node at each of its
 #' ends (`caps`, `S` first), since the ink inside a cap is never drawn, and a
-#' head whose centre lies within `head / 2 +
-#' head_margin` of the trimmed chord is a soft hit at the centre's chord
+#' head whose center lies within `head / 2 +
+#' head_margin` of the trimmed chord is a soft hit at the center's chord
 #' parameter, to be nudged away from the head's target: the side is
 #' `-sign(h_target)`, `+1` when the target sits on the chord. A head is
 #' never a hard hit, and a chord too short to have drawn ink between its
@@ -3314,7 +3314,7 @@ bow_points <- function(hits, fr, offsets, opts) {
 
 #' Whether a sampled path keeps `margin` from every panel bound
 #'
-#' The endpoints are node centres and are not the path's to move, so only
+#' The endpoints are node centers and are not the path's to move, so only
 #' the interior samples are checked.
 #'
 #' @noRd
@@ -3771,22 +3771,22 @@ route_reciprocal_bow <- function(job, shift, placed) {
 #' one tilted by no more than the corner radius `rc`, is drawn as the
 #' two-row horizontal run on its target's line when it joins adjacent layers
 #' or when no non-endpoint disc comes within `R` of that run: the head end
-#' keeps the target's centre, the tail leaves its node through the port on
+#' keeps the target's center, the tail leaves its node through the port on
 #' the target's line, and the tail's resect is the face resect of the port's
 #' offset. Its mode stays `"straight"`, which means no bend rather than
-#' centre to centre. Such a chord owns the centre row of the node its head
+#' center to center. Such a chord owns the center row of the node its head
 #' arrives at, on the side it arrives from: while it does, no spanning
 #' candidate may run on that node's line, and where two of them reach one
 #' node the chord from the farthest layer keeps the row while the others
 #' bend at their slots like ordinary arrivals, so that no node is drawn two
 #' heads on one row. The row pass claims the departure side as well, the E
-#' centre row of the node the chord leaves, whose corner radius its tail
+#' center row of the node the chord leaves, whose corner radius its tail
 #' port lies within: an arrival row on that side can come within the row
 #' floor of the departure when the port's offset exceeds it. A reversed
 #' level chord takes the mirror shape, the tail port on the right node at
-#' its target's y; its own run lies on the left node's line, whose E centre
+#' its target's y; its own run lies on the left node's line, whose E center
 #' row it owns, and leaves the right node's line free, although the row
-#' pass claims that node's W centre row for it in the same way.
+#' pass claims that node's W center row for it in the same way.
 #'
 #' A spanning edge chooses among the channels `ortho_channel()` prices: an
 #' S or N channel `R` beyond the crossed stacks when both endpoints are the
@@ -3812,14 +3812,14 @@ route_reciprocal_bow <- function(job, shift, placed) {
 #' out of a narrow gap rows of their own; two segments from different sources never
 #' share a slot, even when their y-intervals only meet; a node whose N (or
 #' S) side carries both an arrival and a departure gives them ports
-#' `sep_e / 2` on either side of its centre line, the departure toward the
-#' target; the arrivals on a node's W side take rows beside its centre line;
+#' `sep_e / 2` on either side of its center line, the departure toward the
+#' target; the arrivals on a node's W side take rows beside its center line;
 #' and a pair of horizontal pieces in one gap that would coincide in one
 #' slot order forces the other order. A path starts and ends at its ports'
 #' axis points, the node's own coordinate along the port's axis carried
 #' onto the port's line, so the run into an offset port is hidden under the
 #' disc past the face and the head is drawn along it, never angled at the
-#' centre.
+#' center.
 #'
 #' Duplicates of a straight chord take a rectangular detour so the parallel
 #' spread has something to translate.
@@ -4641,14 +4641,14 @@ empty_pieces <- function() {
 
 #' The head zone of a placed S/N channel
 #'
-#' The stub of an S/N channel rises from its head node's centre to the
+#' The stub of an S/N channel rises from its head node's center to the
 #' channel's run, and the drawn arrowhead stands on it from `cap` to
-#' `cap + head` past the centre. Its zone is that band with `head_margin`
+#' `cap + head` past the center. Its zone is that band with `head_margin`
 #' at each end, the room the router leaves behind a head base everywhere
 #' else, over the stub's x give or take `sep_e / 2`: the space a channel run
 #' has to keep out of to leave the head whole.
 #'
-#' @param x,y The head node's centre.
+#' @param x,y The head node's center.
 #' @param s The channel's side, `1` for a stub above the node and `-1` for
 #'   one below.
 #' @param cap Edge cap in mm.
@@ -4671,9 +4671,9 @@ empty_head_zones <- function() {
 #' Find the level chords whose run a disc blocks
 #'
 #' A level chord is drawn as the horizontal run on its target's line, so
-#' that run, not the chord between the centres, is what the discs of the
+#' that run, not the chord between the centers, is what the discs of the
 #' crossed layers must clear. Vectorised over every (run, non-endpoint node)
-#' pair: a node blocks a run when its centre is closer than `R` to the
+#' pair: a node blocks a run when its center is closer than `R` to the
 #' segment between the endpoints' x at the run's y.
 #'
 #' @param nodes Data frame with `x`, `y`.
@@ -4725,7 +4725,7 @@ level_run_blocked <- function(nodes, a, b, y, R) {
 #' the departure and arrival legs stay within the endpoint layers' gaps,
 #' short of the x of any crossed layer a stub could stand in, except in the
 #' room-capped last rung, where a slot driven back to its gap's source
-#' layer's centre line can put a leg at a crossed layer's x; and the stubs
+#' layer's center line can put a leg at a crossed layer's x; and the stubs
 #' of the endpoint layers themselves rise beyond the extreme nodes, on the
 #' far side of the endpoints' own lines. An S/N run is tested like any
 #' other, though a zone of one of its own endpoint layers can never hold
@@ -5236,7 +5236,7 @@ channel_fixed <- function(kind, y, Sy, Ty) {
 #' `records` are the spanning edges placed so far, in placement order, each
 #' with its `kind`, `side`, `y`, extent `xr`, gaps `la` and `lb`, segment
 #' `keys` and the `src_key` of the pieces leaving its source port, endpoint
-#' ordinates `Sy` and `Ty`, whether a level chord `owned` the centre row of
+#' ordinates `Sy` and `Ty`, whether a level chord `owned` the center row of
 #' the node this edge's head arrives at and `owned_y`, the line that row
 #' lies on, frame `fr`, and the `state` `ortho_channel()` priced it with. The channels in `conflicts` move to
 #' `sep_e` beyond `y0` on the side `dir`, and every placed channel then
@@ -5252,7 +5252,7 @@ channel_fixed <- function(kind, y, Sy, Ty) {
 #' which is never taken from another edge. A moved channel must stay inside
 #' the panel margin, clear its crossed discs at the margin it was placed
 #' with, and keep off `owned_y` when it is owned, a line the lattice the
-#' cascade moves on can otherwise land on: that centre row has an owner
+#' cascade moves on can otherwise land on: that center row has an owner
 #' already, as it has for the candidate `ortho_channel()` prices. It must
 #' keep its pieces free of coincidence too, tested against the pieces
 #' rebuilt from `pieces_base` (those of the span-1 edges) with every
@@ -5482,13 +5482,13 @@ ortho_gap_segments <- function(
 #' Each end of the gap has a stub of its own, read from the nodes of the
 #' layer on that side: the nominal stub `face + cap + rc` and the floor
 #' `stub_min = cap + max(head, rc) + rc` a bend vertex needs past a node
-#' centre, at the largest face and cap of the layer, and never below the
+#' center, at the largest face and cap of the layer, and never below the
 #' scene's reference `r_ref` and `cap`. In a scene of one node size the two
 #' ends are equal and every rung is symmetric about the gap's midpoint.
 #'
 #' * Rung 0: the nominal stub at each end; the ranks are spread evenly over
 #'   the band between the stubs, `x = lo + rank * (hi - lo) / (K + 1)`,
-#'   when that keeps neighbouring ranks `sep_e` apart, and otherwise centred
+#'   when that keeps neighbouring ranks `sep_e` apart, and otherwise centered
 #'   on the band midpoint `sep_e` apart when the band holds them all.
 #' * Rung 1: the stubs shrink toward their floors, each giving up the same
 #'   share of what it holds above its floor, until the two stubs and the
@@ -5501,20 +5501,20 @@ ortho_gap_segments <- function(
 #' * Rung 4: no stub fits. The gap is flagged `narrow` and its edges lose
 #'   their clearance. The slot nearest the target is the run every
 #'   arrowhead out of the gap is drawn on, and the base of each head sits
-#'   `cap + head` before the target layer's centre line, so a slot there
+#'   `cap + head` before the target layer's center line, so a slot there
 #'   would be drawn across the base of every other head arriving at that
 #'   layer. The slots are spread over the band from the source layer's soft
 #'   band, `R_soft`, to the head run and its margin, `cap + head +
 #'   head_margin`, before the target layer, at the spacing that fits them
 #'   in the band, no wider than `sep_e` and no narrower than `sep_min`:
-#'   centred in the band when they fit, and otherwise anchored at the head
+#'   centered in the band when they fit, and otherwise anchored at the head
 #'   run so that the overflow goes toward the source, entering the
-#'   source's soft band and stopping at the source layer's centre line,
+#'   source's soft band and stopping at the source layer's center line,
 #'   where the whole spread shifts back and the slot nearest the target
 #'   gives up its run instead. So the source's soft band gives way first,
 #'   the margin behind the head run next, once the spread has reached the
-#'   source layer's centre line, and the head's own run last of all; the
-#'   `sep_min` spacing never gives way, and the source layer's centre line
+#'   source layer's center line, and the head's own run last of all; the
+#'   `sep_min` spacing never gives way, and the source layer's center line
 #'   is the hard stop. The band is measured from the source layer whichever
 #'   side of the gap it is, while the ranks run left to right, so they are
 #'   reversed in a gap crossed leftwards and rank 1 keeps the leftmost slot
@@ -5522,12 +5522,12 @@ ortho_gap_segments <- function(
 #'   from collapsing onto one x, which would draw a line the DAG does not
 #'   have; every term is continuous in the gap width, so no slot moves
 #'   faster than the gap widens within the rung. A gap crossed in both directions has no target side and keeps
-#'   the slots centred between the two soft bands. A gap whose slot nearest
-#'   the target reaches `cap + head` from the target layer's centre line is
+#'   the slots centered between the two soft bands. A gap whose slot nearest
+#'   the target reaches `cap + head` from the target layer's center line is
 #'   `floored`: the head run out of it holds a row as well as a head, so
 #'   its arrivals take rows at their targets like arrivals out of a wider
 #'   gap, while those out of a narrow gap short of the floor, or one with
-#'   no target side, keep the centre row.
+#'   no target side, keep the center row.
 #'
 #' The `cap` and `R_soft` of rung 4 are read at the side they belong to:
 #' the head run is the target layer's cap plus `head`, and the soft band is
@@ -5887,13 +5887,13 @@ longest_path_ranks <- function(n, from, to) {
 #' The parallel shift is applied along the layer axis for E/W slots and
 #' along the within-layer axis for channels, by the amount that gives the
 #' requested perpendicular displacement, so the runs stay axis-aligned. The
-#' ports are the points the path starts and ends at: the node centre, or
+#' ports are the points the path starts and ends at: the node center, or
 #' for an offset port its axis point, the node's own coordinate along the
 #' port's axis carried onto the port's line. An S/N port offset `dx_s` or
-#' `dx_t` moves the stub beside the centre line, and the path ends where
-#' the stub crosses the centre's own y; a W or E port offset `dy_s` or
-#' `dy_t` moves the run at that end onto a row beside the centre line, and
-#' the path ends where the row crosses the centre's own x. The row is at
+#' `dx_t` moves the stub beside the center line, and the path ends where
+#' the stub crosses the center's own y; a W or E port offset `dy_s` or
+#' `dy_t` moves the run at that end onto a row beside the center line, and
+#' the path ends where the row crosses the center's own x. The row is at
 #' the head's end of the frame, so `dy_t` carries it for an edge drawn
 #' rightwards and `dy_s` for one drawn leftwards. The run from the disc
 #' face to the axis point is hidden under the disc, and because the path
@@ -5907,15 +5907,15 @@ longest_path_ranks <- function(n, from, to) {
 #' it: a spanning route drawn on one of its endpoints' own lines is
 #' axis-aligned only at that line. An S/N channel takes no `par`, because
 #' the stubs that share a side of a node are spread by the stub block
-#' instead: two of them sit either side of its centre line, and more than
+#' instead: two of them sit either side of its center line, and more than
 #' two are split by role, the arrivals on one stub and the departures on
-#' the other. Stubs of one role beyond that are left on the centre line
+#' the other. Stubs of one role beyond that are left on the center line
 #' together, so the spread is not a promise that a reciprocal pair leaving
 #' by S/N channels is drawn apart.
 #'
 #' @return A list with `bends` (a matrix, or `NULL` when the edge has no
 #'   bend and stays straight), `port_s`, `port_t`, `side`, and each port's
-#'   offset from the centre line (`off_s`, `off_t`), which sets its resect.
+#'   offset from the center line (`off_s`, `off_t`), which sets its resect.
 #' @noRd
 ortho_bends <- function(
   kind,
@@ -6162,7 +6162,7 @@ sample_runs <- function(P, spacing) {
   do.call(rbind, out)
 }
 
-#' Distance from each obstacle centre to the nearest segment of a polyline
+#' Distance from each obstacle center to the nearest segment of a polyline
 #' @noRd
 polyline_min_dist <- function(P, ox, oy) {
   n <- nrow(P)
@@ -6194,8 +6194,8 @@ chord_fallback_shaft <- 3
 #' How far a polyline passes inside each of some nodes
 #'
 #' The depth into a circle is its radius less the polyline's distance from
-#' its centre. The depth into a square is its half side, `face`, less the
-#' polyline's distance from its centre along the farther of the two axes,
+#' its center. The depth into a square is its half side, `face`, less the
+#' polyline's distance from its center along the farther of the two axes,
 #' which is how far inside the square's sides the polyline reaches. Both are
 #' negative for a polyline that stays out.
 #'
@@ -6251,7 +6251,7 @@ polyline_min_chebyshev <- function(P, ox, oy) {
 #'
 #' The arrow layer cuts an edge back by its cap at a circle, and at a square
 #' whose end follows the node where the edge crosses the square of half side
-#' `cap` about the centre,
+#' `cap` about the center,
 #' `cap * len / max(|dx|, |dy|)` along a straight chord of length `len`:
 #' the cap itself along an axis and up to `sqrt(2)` times it along a
 #' diagonal.
