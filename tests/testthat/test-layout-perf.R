@@ -471,6 +471,38 @@ test_that("crossing counts past the integer range are kept exactly", {
   )
 })
 
+test_that("ordering contributions past the integer range are kept exactly", {
+  # a1 is joined to b2 and a2 to b1 by 50,000 edges each, so drawing a1
+  # before a2 crosses 2.5 billion pairs of edges, more than an integer
+  # holds. The ordering counts that from the table of the edges by their two
+  # endpoints, and reorders one layer so that no edges cross
+  edges <- data.frame(
+    name = rep(c("a1", "a2"), each = 50000),
+    to = rep(c("b2", "b1"), each = 50000),
+    stringsAsFactors = FALSE
+  )
+  layer_assign <- c(a1 = 0L, a2 = 0L, b1 = 1L, b2 = 1L)
+  expect_identical(
+    count_crossings_bilayer(c("a1", "a2"), c("b1", "b2"), edges),
+    2.5e9
+  )
+  expect_no_warning(
+    ordered <- order_layers(
+      list(c("a1", "a2"), c("b1", "b2")),
+      edges,
+      layer_assign
+    )
+  )
+  expect_equal(
+    count_crossings_bilayer(
+      ordered$layer_nodes[[1]],
+      ordered$layer_nodes[[2]],
+      edges
+    ),
+    0
+  )
+})
+
 test_that("ordering a layer whose crossings near the integer limit counts them exactly", {
   # Two layers of 305 joined completely but for 20 edges cross 2,147,482,467
   # times in the order given, 1,180 short of the largest integer, with every
