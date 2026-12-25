@@ -763,9 +763,12 @@ test_that("force_y = FALSE silences the size guard in as_tidy_dagitty()", {
 # The seed argument ------------------------------------------------------------
 
 # Every call that takes `seed`, each laying out the same DAG with the
-# random `nicely` layout. The DAG is built before the call, because dagitty
+# random `nicely` layout. The DAG carries no coordinates, so every layout is
+# drawn from the generator. It is built before the call, because dagitty
 # draws from the generator itself.
-seeded_dag <- m_bias()
+seeded_dag <- dagitty::dagitty(
+  "dag{a -> b; b -> c; a -> c; d -> c; e -> a; e -> d}"
+)
 seeded_layout_calls <- list(
   tidy_dagitty = function(seed) {
     tidy_dagitty(seeded_dag, seed = seed, layout = "nicely")
@@ -787,6 +790,20 @@ seeded_layout_calls <- list(
     dag_saturate(seeded_dag, seed = seed, layout = "nicely")
   }
 )
+
+test_that("every seeded layout call draws its layout from the seed", {
+  withr::local_preserve_seed()
+  expect_true(all(is.na(dagitty::coordinates(seeded_dag)$x)))
+  for (nm in names(seeded_layout_calls)) {
+    expect_false(
+      identical(
+        pull_dag_data(seeded_layout_calls[[nm]](1234)),
+        pull_dag_data(seeded_layout_calls[[nm]](4321))
+      ),
+      label = paste(nm, "gives the same layout for two seeds")
+    )
+  }
+})
 
 test_that("a seeded layout leaves the global random number generator as it was", {
   withr::local_preserve_seed()
