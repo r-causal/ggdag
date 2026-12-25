@@ -142,14 +142,14 @@
          name      x      y direction to     xend   yend adjusted   set         
          <chr> <int>  <dbl> <fct>     <chr> <int>  <dbl> <chr>      <chr>       
        1 v         1 -0.27  ->        z1        2 -0.536 unadjusted {w1, w2, z2}
-       2 v         1 -0.27  ->        z2        3  0.075 unadjusted {w1, w2, z2}
-       3 w1        1  0.13  ->        x         3 -0.325 adjusted   {w1, w2, z2}
+       2 v         1 -0.27  ->        z2        3  0.076 unadjusted {w1, w2, z2}
+       3 w1        1  0.13  ->        x         3 -0.324 adjusted   {w1, w2, z2}
        4 w1        1  0.13  ->        y         4  0.396 adjusted   {w1, w2, z2}
        5 w1        1  0.13  ->        z1        2 -0.536 adjusted   {w1, w2, z2}
        6 w1        1  0.13  <->       w2        1  0.53  adjusted   {w1, w2, z2}
        7 w2        1  0.53  ->        y         4  0.396 adjusted   {w1, w2, z2}
-       8 w2        1  0.53  ->        z2        3  0.075 adjusted   {w1, w2, z2}
-       9 x         3 -0.325 ->        y         4  0.396 unadjusted {w1, w2, z2}
+       8 w2        1  0.53  ->        z2        3  0.076 adjusted   {w1, w2, z2}
+       9 x         3 -0.324 ->        y         4  0.396 unadjusted {w1, w2, z2}
       10 y         4  0.396 <NA>      <NA>     NA NA     unadjusted {w1, w2, z2}
       # i 26 more rows
       #
