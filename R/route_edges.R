@@ -6241,6 +6241,30 @@ polyline_min_chebyshev <- function(P, ox, oy) {
   )
 }
 
+#' The length of a chord once it is cut back at its two ends
+#'
+#' The arrow layer cuts an edge back by its cap at a circle, and at a square
+#' where the edge crosses the square of half side `cap` about the centre,
+#' `cap * len / max(|dx|, |dy|)` along a straight chord of length `len`:
+#' the cap itself along an axis and up to `sqrt(2)` times it along a
+#' diagonal.
+#'
+#' @param chord A two-row matrix of the chord's start and end, in mm.
+#' @param cap The cap at each end, in mm.
+#' @param square Whether each end is drawn as a square.
+#' @return The length left between the two cuts, in mm, negative where the
+#'   cuts overlap.
+#' @noRd
+chord_cut_length <- function(chord, cap, square) {
+  d <- chord[2, ] - chord[1, ]
+  len <- sqrt(sum(d^2))
+  if (len == 0) {
+    return(-sum(cap))
+  }
+  cut <- ifelse(square %in% TRUE, cap * len / max(abs(d)), cap)
+  len - sum(cut)
+}
+
 #' The routed edges to draw as their chords instead
 #'
 #' An edge is drawn as its straight chord when its route could not be kept
@@ -6254,8 +6278,9 @@ polyline_min_chebyshev <- function(P, ox, oy) {
 #' `polyline_node_depths()`, into the circle or the square each node is
 #' drawn as, and a path enters a node when it passes more than
 #' `chord_fallback_graze` inside it. A chord left shorter than `min_drawn`
-#' once it is cut back by the caps at its two ends would have no room for
-#' its arrowhead and a shaft, so its edge keeps the route. An edge that
+#' once it is cut back at its two ends, as `chord_cut_length()` cuts it,
+#' would have no room for its arrowhead and a shaft, so its edge keeps the
+#' route. An edge that
 #' shares its two nodes with another edge keeps its route, since the chords
 #' of the two would be drawn on one line, and so does a fixed or straight
 #' edge. The test reads each edge on its own, so the result does not depend
@@ -6294,8 +6319,9 @@ chord_fallback_edges <- function(
       next
     }
     chord <- cbind(nodes$x[ends], nodes$y[ends])
-    drawn <- sqrt(sum((chord[2, ] - chord[1, ])^2)) - sum(nodes$cap[ends])
-    if (drawn < min_drawn) {
+    if (
+      chord_cut_length(chord, nodes$cap[ends], nodes$square[ends]) < min_drawn
+    ) {
       next
     }
     route <- max(polyline_node_depths(cbind(path$x, path$y), nodes, others))

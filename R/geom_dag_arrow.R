@@ -2239,8 +2239,10 @@ dag_routed_arrow_layer <- function(
 #' other edges keep their routes, an edge whose straight line passes about as
 #' deep inside a node as its route does keeps its route, and so does an edge
 #' that shares its two nodes with another edge, or whose straight line, cut
-#' back at its two nodes, would be too short to hold its arrowhead and a
-#' shaft of 3 mm.
+#' back at its two nodes, would be shorter than 3 mm or than its arrowhead
+#' and fins together. At a square node the line is cut back where it crosses
+#' the square, which along a diagonal is farther from the centre than the
+#' cap.
 #'
 #' A routed path is stroked at one width along its length, so
 #' `linewidth_head` and `linewidth_fins` taper only the arcs drawn for
