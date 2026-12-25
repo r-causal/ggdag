@@ -58,6 +58,10 @@ DAG tidied beforehand, as in \code{td <- tidy_dagitty(dag)} followed by
 \code{ggdag(td, edge_type = "arc")}, keeps the layout it was given then, so to
 draw one with arcs, set \code{ggdag_options_set(edge_type = "arc")} before
 tidying it.
+
+The layout is kept in the tidy data. The \code{dagitty} object, which
+\code{\link[=pull_dag]{pull_dag()}} returns, keeps the coordinates it came with, updated to the
+layout, and a DAG that came without coordinates is left without them.
 }
 \examples{
 library(dagitty)

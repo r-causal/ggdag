@@ -37,6 +37,10 @@
 #' draw one with arcs, set `ggdag_options_set(edge_type = "arc")` before
 #' tidying it.
 #'
+#' The layout is kept in the tidy data. The `dagitty` object, which
+#' [pull_dag()] returns, keeps the coordinates it came with, updated to the
+#' layout, and a DAG that came without coordinates is left without them.
+#'
 #' @return a `tidy_dagitty` object
 #' @export
 #'
@@ -85,6 +89,12 @@ tidy_dagitty <- function(
   check_dag_graph_type(.dagitty)
 
   check_acyclic(.dagitty)
+
+  # The DAG as given, which is what the tidy object keeps unless it came with
+  # coordinates of its own; see the end of this function
+  input_dagitty <- .dagitty
+  keep_coords <- !is.null(stored_coordinates(.dagitty, TRUE)) ||
+    is.data.frame(layout)
 
   dag_edges <- get_dagitty_edges(.dagitty)
   .labels <- label(.dagitty)
@@ -229,22 +239,30 @@ tidy_dagitty <- function(
   tidy_dag$edge_ctrl_x <- NULL
   tidy_dag$edge_ctrl_y <- NULL
 
-  coords <- tidy_dag |>
-    dplyr::distinct(.data$name, .data$x, .data$y) |>
-    coords2list()
+  # Coordinates the DAG came with, or were given as the layout, are the
+  # user's, and are kept in step with the tidy data. A layout ggdag computed
+  # for a DAG without coordinates stays in the tidy data, as in ggdag 0.2.13:
+  # the DAG `pull_dag()` returns is the model as it was given, so code that
+  # exports it does not send ggdag's layout as positions, and a layout named
+  # when it is tidied again is not overridden by the one computed here.
+  if (keep_coords) {
+    coords <- tidy_dag |>
+      dplyr::distinct(.data$name, .data$x, .data$y) |>
+      coords2list()
 
-  dagitty::coordinates(.dagitty) <- coords
-  label(.dagitty) <- .labels
+    dagitty::coordinates(.dagitty) <- coords
+    label(.dagitty) <- .labels
 
-  # Restore curved_edges attr stripped by dagitty::coordinates<-
-  if (!is.null(curved_edges)) {
-    attr(.dagitty, "curved_edges") <- curved_edges
+    # Restore curved_edges attr stripped by dagitty::coordinates<-
+    if (!is.null(curved_edges)) {
+      attr(.dagitty, "curved_edges") <- curved_edges
+    }
+  } else {
+    .dagitty <- input_dagitty
   }
 
-  # Same for the direction the layers were laid out along
-  if (!is.null(recorded_direction)) {
-    attr(.dagitty, "layout_direction") <- recorded_direction
-  }
+  # The direction the layers of the tidy data were laid out along
+  attr(.dagitty, "layout_direction") <- recorded_direction
 
   new_tidy_dagitty(tidy_dag, .dagitty)
 }

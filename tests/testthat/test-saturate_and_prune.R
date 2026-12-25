@@ -49,10 +49,14 @@ test_that("use_existing_coords works as expected", {
   .tdy_dag <- dagify(y ~ x + z, x ~ z) |>
     tidy_dagitty()
   result_with_coords <- dag_saturate(.tdy_dag, use_existing_coords = TRUE)
-  expect_equal(
-    dagitty::coordinates(pull_dag(result_with_coords)),
-    dagitty::coordinates(pull_dag(.tdy_dag))
-  )
+  # the tidy DAG keeps the layout it was given in its data, and the saturated
+  # DAG is laid out with that layout
+  existing <- pull_dag_data(.tdy_dag) |>
+    dplyr::distinct(.data$name, .data$x, .data$y) |>
+    coords2list()
+  saturated <- dagitty::coordinates(pull_dag(result_with_coords))
+  expect_equal(saturated$x[names(existing$x)], existing$x)
+  expect_equal(saturated$y[names(existing$y)], existing$y)
 })
 
 test_that("dag_saturate() carries the DAG's labels through", {

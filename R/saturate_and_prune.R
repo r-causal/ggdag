@@ -98,7 +98,10 @@ dag_saturate <- function(
   ) |>
     dplyr::arrange(order)
 
-  coords <- stored_coordinates(.dag, use_existing_coords)
+  # a tidy DAG laid out by ggdag keeps its layout in its data rather than in
+  # the `dagitty` object, so that is where its existing coordinates are
+  coords <- stored_coordinates(.dag, use_existing_coords) %||%
+    tidy_coordinates(.tdy_dag, use_existing_coords)
 
   .adjusted <- dagitty::adjustedNodes(.dag)
 
@@ -147,6 +150,26 @@ stored_coordinates <- function(.dag, use_existing_coords) {
   }
 
   keep_layout_direction(coords, .dag)
+}
+
+#' Read the coordinates a `tidy_dagitty` object was laid out with
+#'
+#' @param .tdy_dag A `tidy_dagitty` object, or anything else.
+#' @param use_existing_coords Whether the caller asked for the existing
+#'   coordinates.
+#' @return The coordinates of the tidy data, carrying the axis its layout ran
+#'   along, or `NULL` for anything but a `tidy_dagitty`.
+#' @noRd
+tidy_coordinates <- function(.tdy_dag, use_existing_coords) {
+  if (!isTRUE(use_existing_coords) || !is.tidy_dagitty(.tdy_dag)) {
+    return(NULL)
+  }
+
+  coords <- pull_dag_data(.tdy_dag) |>
+    dplyr::distinct(.data$name, .data$x, .data$y) |>
+    coords2list()
+
+  keep_layout_direction(coords, pull_dag(.tdy_dag))
 }
 
 #' Add the input's bidirected edges to a saturated DAG
