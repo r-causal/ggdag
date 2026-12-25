@@ -248,13 +248,16 @@ leaves them out of the picture instead of drawing them on the ink, and
 
 The search has a work budget, counted in the geometric comparisons it
 makes, so it costs the same and places the same way on every run. The
-budget grows with the number of labels from a floor that the canonical
-DAGs, the labelled quick plots, and the scenes the package pins stay well
-under, as do random DAGs of up to 50 nodes drawn at 7 x 5 inches. At
-that size a dense plot reaches it from about 50 to 80 labels: a random
-DAG of 50 nodes needs as much as 90 percent of it, and a dense one of 80
-nodes a third more than it. Most plots that reach it place some labels
-elsewhere than an unbounded search would. Once the budget is spent the search stops: a label not yet searched is given its
+budget has a floor that the canonical DAGs, the labelled quick plots, and
+the scenes the package pins use a quarter of at most. Random DAGs of up to
+50 nodes drawn at 7 x 5 inches stay under it too, but some come close: one
+of 50 nodes needs 90 percent of it. At that size a dense plot reaches it
+from about 50 to 80 labels, as a dense random DAG of 80 nodes does, which
+needs a third more. Past about 170 labels the budget grows with their
+number, up to a cap from about 200 labels that holds a plot of 1000 to
+about the time \code{\link[=geom_dag_label_repel]{geom_dag_label_repel()}} takes. Most plots that reach the
+budget place some labels elsewhere than an unbounded search would. Once
+the budget is spent the search stops: a label not yet searched is given its
 first anchor or the variant of it slid back inside the panel, a label not
 yet placed takes the spot it would take alone, and no further spot is
 tried. A plot that stops this way and leaves labels unresolved says so in

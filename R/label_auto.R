@@ -103,8 +103,11 @@ label_max_ejections <- 50L
 # against a box, a segment against a point or a box, and a cell probe of a
 # spatial index), each weighted by its cost: a segment against a box costs
 # seven. The count depends on the inputs alone, so stopping at a budget of it
-# is deterministic, and it follows the engine's time closely, at about a
-# twentieth of a microsecond per evaluation.
+# is deterministic. It follows the engine's time on a scene of a given size
+# closely, but not at one rate across sizes: about a twentieth of a
+# microsecond per evaluation on scenes of up to about 80 labels, and about
+# 0.3 microseconds on a scene of 1000, where the work done for each label
+# outside the counted comparisons comes to dominate.
 label_work <- new.env(parent = emptyenv())
 label_work$pairs <- 0
 
@@ -114,8 +117,13 @@ count_label_work <- function(pairs) {
 }
 
 # The budget grows with the label count as `label_work_rate * n^1.43`, the
-# rate the work of the saturated scenes grows at, and is never more than
-# the cap, which bounds the very largest graphs. Nor is it less than the
+# rate the work of the saturated scenes grows at, rounded down to a whole
+# multiple of 1024 pairs so that a maths library's power function, which may
+# be a unit in the last place off, gives the same budget on every platform.
+# It is never more than the cap, which holds the engine on a 1000-node scene
+# drawn at 7 x 5 inches to about the CPU time ggrepel takes over the same
+# labels, about 35 seconds under load; the cap is reached from about 200
+# labels. Nor is it less than the
 # floor, seven times the most work any calibration scene in
 # helper-label-budget.R needs (the pinned fixture scenes, the canonical
 # DAGs, and the labelled quick plots, at 7 x 5 and 4 x 3 inches) but one,
@@ -128,7 +136,7 @@ label_work_fixture <- 1.35e7
 label_work_floor <- 7 * label_work_fixture
 label_work_rate <- 6e4
 label_work_power <- 1.43
-label_work_cap <- 7.5e8
+label_work_cap <- 1.2e8
 
 #' The work budget of the label placement engine
 #'
@@ -138,7 +146,10 @@ label_work_cap <- 7.5e8
 #' @noRd
 label_work_budget <- function(n) {
   pmin(
-    pmax(label_work_floor, label_work_rate * n^label_work_power),
+    pmax(
+      label_work_floor,
+      1024 * floor(label_work_rate * n^label_work_power / 1024)
+    ),
     label_work_cap
   )
 }
@@ -5610,13 +5621,16 @@ densify_polyline <- function(px, py, spacing) {
 #'
 #' The search has a work budget, counted in the geometric comparisons it
 #' makes, so it costs the same and places the same way on every run. The
-#' budget grows with the number of labels from a floor that the canonical
-#' DAGs, the labelled quick plots, and the scenes the package pins stay well
-#' under, as do random DAGs of up to 50 nodes drawn at 7 x 5 inches. At
-#' that size a dense plot reaches it from about 50 to 80 labels: a random
-#' DAG of 50 nodes needs as much as 90 percent of it, and a dense one of 80
-#' nodes a third more than it. Most plots that reach it place some labels
-#' elsewhere than an unbounded search would. Once the budget is spent the search stops: a label not yet searched is given its
+#' budget has a floor that the canonical DAGs, the labelled quick plots, and
+#' the scenes the package pins use a quarter of at most. Random DAGs of up to
+#' 50 nodes drawn at 7 x 5 inches stay under it too, but some come close: one
+#' of 50 nodes needs 90 percent of it. At that size a dense plot reaches it
+#' from about 50 to 80 labels, as a dense random DAG of 80 nodes does, which
+#' needs a third more. Past about 170 labels the budget grows with their
+#' number, up to a cap from about 200 labels that holds a plot of 1000 to
+#' about the time [geom_dag_label_repel()] takes. Most plots that reach the
+#' budget place some labels elsewhere than an unbounded search would. Once
+#' the budget is spent the search stops: a label not yet searched is given its
 #' first anchor or the variant of it slid back inside the panel, a label not
 #' yet placed takes the spot it would take alone, and no further spot is
 #' tried. A plot that stops this way and leaves labels unresolved says so in
