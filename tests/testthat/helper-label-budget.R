@@ -28,6 +28,22 @@ label_budget_dense_dag <- function(n, seed = n) {
   dag
 }
 
+# The random DAG of `n` nodes of the recorded placement corpus: an edge from
+# each earlier node with probability `3 / n`, short node names, labels of 8
+# to 20 characters, laid out in time order.
+label_budget_random_plot <- function(n) {
+  seed <- 1000 + n
+  dag <- random_label_dag(seed, n, p = 3 / n, style = "short")
+  labels <- label_budget_text(n, seed + 1e5)
+  names(labels) <- names(label(dag))
+  label(dag) <- labels
+  tidy <- withr::with_options(
+    list(ggdag.layout = "time_ordered"),
+    tidy_dagitty(dag)
+  )
+  ggdag(tidy, use_labels = TRUE) + theme_dag()
+}
+
 # The calibration scenes, each a function returning the plot to draw. The
 # plot is built inside the scene's options, as `with_perf_options()` asks.
 label_budget_scenes <- function() {

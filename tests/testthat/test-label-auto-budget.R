@@ -109,9 +109,9 @@ test_that("the budget grows with the label count and is capped", {
   expect_true(all(is.finite(budgets) & budgets > 0))
   expect_identical(budgets[[7]], budgets[[6]])
 
-  # the floor is six times the work of the calibration scenes but one, and
+  # the floor is seven times the work of the calibration scenes but one, and
   # the cap is what a quiet machine spends about half a minute on
-  expect_identical(budgets[1:4], rep(8.1e7, 4))
+  expect_identical(budgets[1:4], rep(9.45e7, 4))
   expect_identical(budgets[[7]], 7.5e8)
 })
 
@@ -131,6 +131,16 @@ test_that("crowded plots of up to 50 labels draw without reaching the budget", {
     expect_false(
       any(used$reached),
       label = sprintf("%d nodes reached the budget", n)
+    )
+  }
+
+  # the two random DAGs of short labels, of 48 and 50 nodes, that need the
+  # most work for their size among those of 10 to 50 nodes drawn at 7 x 5
+  for (n in c(48, 50)) {
+    used <- label_budget_work(label_budget_random_plot(n), c(7, 5))
+    expect_false(
+      any(used$reached),
+      label = sprintf("the random DAG of %d nodes reached the budget", n)
     )
   }
 })
@@ -265,7 +275,7 @@ test_that("every calibration scene leaves much of its work budget spare", {
       used <- label_budget_work(scenes[[name]](), size)
       key <- sprintf("%s at %g x %g", name, size[[1]], size[[2]])
       expect_false(any(used$reached), label = paste(key, "reached its budget"))
-      # The floor is six times the work of every scene but the 30-node
+      # The floor is seven times the work of every scene but the 30-node
       # spline scene at 4 x 3, which needs twice the work of any other and
       # so still keeps more than half of the floor spare.
       expect_true(
