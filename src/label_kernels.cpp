@@ -7,10 +7,14 @@
 // turned off for this file here rather than with a compiler flag, which
 // would not be portable: Clang honours the standard pragma, and GCC, which
 // ignores it, takes its own. The pragmas come before every function they
-// must govern. Only the Clang branch, on arm64 macOS, has been run against
-// the R kernels outside CI; test-label-auto-exactness.R and
-// test-label-auto-kernels.R check the GCC branch, and Linux and Windows on
-// x86_64, wherever the package's checks run.
+// must govern. On arm64 macOS both branches have been run against the R
+// kernels, the Clang one and the GCC one under GCC 16, which without its
+// pragma contracts and fails test-label-auto-kernels.R and
+// test-label-auto-exactness.R; on x86_64 those tests run wherever the
+// package's checks do. Neither pragma survives every flag: Clang ignores
+// its pragma under -ffp-contract=fast, which -ffast-math implies, and
+// -ffast-math also lets either compiler reorder sums, so a build with
+// either flag can round differently from R.
 #if defined(__clang__)
 #pragma STDC FP_CONTRACT OFF
 #elif defined(__GNUC__)

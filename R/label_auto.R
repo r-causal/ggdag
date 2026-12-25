@@ -200,8 +200,103 @@ label_ink_row <- 2
 # exact test drops them again.
 label_index_slack <- 1e-6
 
-# The same slack in radians, for the angles a box spans as seen from a node.
+# The same slack in the units of `label_pseudo_angle()`, for the directions
+# a box spans as seen from a node.
 label_ray_slack <- 1e-9
+
+# The directions of the 36 rays the off-grid candidates are placed on, at the
+# angles `seq(0, 2 * pi, length.out = 37)[-37]`: the cosine and sine of each,
+# correctly rounded. A maths library's cos() and sin() may be a unit in the
+# last place off, and differently on each platform (those of macOS are, for
+# three of these), and every candidate and leader, and so the placement,
+# would follow. Written out, they are the same on every platform.
+# test-label-auto-rays.R checks them against the values worked out to 90
+# digits by fixtures/make-label-ray-directions.py.
+label_ray_cos <- c(
+  0x1.0000000000000p+0,
+  0x1.f838b8c811c17p-1,
+  0x1.e11f642522d1cp-1,
+  0x1.bb67ae8584cabp-1,
+  0x1.8836fa2cf5039p-1,
+  0x1.491b7523c161dp-1,
+  0x1.0000000000001p-1,
+  0x1.5e3a8748a0bf7p-2,
+  0x1.63a1a7e0b738cp-3,
+  0x1.1a62633145c07p-54,
+  -0x1.63a1a7e0b7388p-3,
+  -0x1.5e3a8748a0bf5p-2,
+  -0x1.ffffffffffffcp-2,
+  -0x1.491b7523c161dp-1,
+  -0x1.8836fa2cf5038p-1,
+  -0x1.bb67ae8584cabp-1,
+  -0x1.e11f642522d1bp-1,
+  -0x1.f838b8c811c17p-1,
+  -0x1.0000000000000p+0,
+  -0x1.f838b8c811c18p-1,
+  -0x1.e11f642522d1cp-1,
+  -0x1.bb67ae8584cacp-1,
+  -0x1.8836fa2cf5039p-1,
+  -0x1.491b7523c161ep-1,
+  -0x1.0000000000004p-1,
+  -0x1.5e3a8748a0c01p-2,
+  -0x1.63a1a7e0b7389p-3,
+  -0x1.a79394c9e8a0ap-53,
+  0x1.63a1a7e0b737cp-3,
+  0x1.5e3a8748a0bebp-2,
+  0x1.0000000000001p-1,
+  0x1.491b7523c161cp-1,
+  0x1.8836fa2cf5037p-1,
+  0x1.bb67ae8584ca8p-1,
+  0x1.e11f642522d19p-1,
+  0x1.f838b8c811c17p-1
+)
+label_ray_sin <- c(
+  0x0.0p+0,
+  0x1.63a1a7e0b7389p-3,
+  0x1.5e3a8748a0bf5p-2,
+  0x1.fffffffffffffp-2,
+  0x1.491b7523c161cp-1,
+  0x1.8836fa2cf5039p-1,
+  0x1.bb67ae8584caap-1,
+  0x1.e11f642522d1bp-1,
+  0x1.f838b8c811c17p-1,
+  0x1.0000000000000p+0,
+  0x1.f838b8c811c17p-1,
+  0x1.e11f642522d1cp-1,
+  0x1.bb67ae8584cabp-1,
+  0x1.8836fa2cf5039p-1,
+  0x1.491b7523c161ep-1,
+  0x1.fffffffffffffp-2,
+  0x1.5e3a8748a0bf8p-2,
+  0x1.63a1a7e0b7396p-3,
+  0x1.1a62633145c07p-53,
+  -0x1.63a1a7e0b737ep-3,
+  -0x1.5e3a8748a0bf4p-2,
+  -0x1.ffffffffffffbp-2,
+  -0x1.491b7523c161cp-1,
+  -0x1.8836fa2cf5038p-1,
+  -0x1.bb67ae8584ca8p-1,
+  -0x1.e11f642522d1ap-1,
+  -0x1.f838b8c811c17p-1,
+  -0x1.0000000000000p+0,
+  -0x1.f838b8c811c18p-1,
+  -0x1.e11f642522d1dp-1,
+  -0x1.bb67ae8584caap-1,
+  -0x1.8836fa2cf503ap-1,
+  -0x1.491b7523c161fp-1,
+  -0x1.0000000000004p-1,
+  -0x1.5e3a8748a0c02p-2,
+  -0x1.63a1a7e0b738bp-3
+)
+
+# The pseudo-angles that bound the eight compass sectors, at 22.5 and 67.5
+# degrees from the x axis and their mirror images about the y axis.
+label_sector_bounds <- c(
+  1 - 1 / sqrt(2),
+  1 / sqrt(2),
+  2 - 1 / sqrt(2),
+  1 + 1 / sqrt(2)
+)
 
 # How many evaluations of one label the placement engine keeps cached. The
 # cache only ever returns what a recomputation would, so its size sets the
@@ -632,7 +727,7 @@ place_dag_labels <- function(
       k <- which(!is.na(segment$x0))
       dx <- segment$x1[k] - labels$x[i]
       dy <- segment$y1[k] - labels$y[i]
-      angle <- atan2(dy, dx)
+      angle <- label_pseudo_angle(dy, dx)
       o <- order(angle)
       leader_rays[[i]] <<- list(
         k = k[o],
@@ -695,9 +790,10 @@ place_dag_labels <- function(
     gy1 <- box_ymax[js] + grow
     inside <- gx0 <= ox & gx1 >= ox & gy0 <= oy & gy1 >= oy
     reach <- rect_point_dist(gx0, gy0, gx1, gy1, ox, oy) - label_index_slack
-    centre <- atan2((gy0 + gy1) / 2 - oy, (gx0 + gx1) / 2 - ox)
+    centre <- label_pseudo_angle((gy0 + gy1) / 2 - oy, (gx0 + gx1) / 2 - ox)
     turn <- function(cx, cy) {
-      (atan2(cy - oy, cx - ox) - centre + pi) %% (2 * pi) - pi
+      t <- label_pseudo_angle(cy - oy, cx - ox) - centre
+      t + 4 * ((t < -2) - (t >= 2))
     }
     t1 <- turn(gx0, gy0)
     t2 <- turn(gx1, gy0)
@@ -707,12 +803,12 @@ place_dag_labels <- function(
     hi <- centre + pmax(t1, t2, t3, t4) + label_ray_slack
     lo[inside] <- -Inf
     hi[inside] <- Inf
-    # an angle range that runs past -pi or pi continues from the other end
-    wrap_lo <- which(lo < -pi & !inside)
-    wrap_hi <- which(hi > pi & !inside)
+    # a range that runs past -2 or 2 continues from the other end
+    wrap_lo <- which(lo < -2 & !inside)
+    wrap_hi <- which(hi > 2 & !inside)
     q <- c(seq_along(js), wrap_lo, wrap_hi)
-    from <- c(pmax(lo, -pi), lo[wrap_lo] + 2 * pi, rep(-pi, length(wrap_hi)))
-    to <- c(pmin(hi, pi), rep(pi, length(wrap_lo)), hi[wrap_hi] - 2 * pi)
+    from <- c(pmax(lo, -2), lo[wrap_lo] + 4, rep(-2, length(wrap_hi)))
+    to <- c(pmin(hi, 2), rep(2, length(wrap_lo)), hi[wrap_hi] - 4)
     bbox <- leader_bbox_static[[i]]
     segment <- leader_static[[i]]
     out <- lk_crossing_pairs(
@@ -1744,6 +1840,47 @@ label_local_grid_candidates <- function(
   )
 }
 
+#' The angles and directions of evenly spaced rays
+#'
+#' @param n_rays Number of rays, counterclockwise from east.
+#' @return A list of `angle`, in radians, and the unit vector `x`, `y` of
+#'   each ray: the correctly rounded values of `label_ray_cos` and
+#'   `label_ray_sin` for the default 36 rays, and the maths library's cos()
+#'   and sin() for any other number.
+#' @noRd
+label_ray_directions <- function(n_rays) {
+  angle <- seq(0, 2 * pi, length.out = n_rays + 1)[-(n_rays + 1)]
+  if (n_rays == length(label_ray_cos)) {
+    return(list(angle = angle, x = label_ray_cos, y = label_ray_sin))
+  }
+  list(angle = angle, x = cos(angle), y = sin(angle))
+}
+
+#' The direction of a vector as a pseudo-angle
+#'
+#' A stand-in for `atan2(dy, dx)` that increases with the angle, counted
+#' counterclockwise from east, and is computed with an addition and a
+#' division, which every platform rounds the same way, where atan2() is
+#' left to the maths library. It is 0 to the east, 1 to the north, 2 to the
+#' west, and -1 to the south, in (-2, 2], and 0 for the zero vector, as
+#' atan2() is. It never changes faster than the angle, so a range of it
+#' widened by some slack covers the angles the range covers widened by at
+#' least as much.
+#'
+#' @param dy,dx Components of each vector.
+#' @return Numeric, the pseudo-angle of each vector.
+#' @noRd
+label_pseudo_angle <- function(dy, dx) {
+  ax <- abs(dx)
+  ay <- abs(dy)
+  extent <- ax + ay
+  share <- ay / extent
+  angle <- ifelse(dx >= 0, share, 2 - share)
+  angle <- ifelse(dy < 0, -angle, angle)
+  angle[extent == 0] <- 0
+  angle
+}
+
 #' Name and rank grid candidates
 #'
 #' Names each box center after the anchor whose 45 degree sector it lies in
@@ -1767,9 +1904,11 @@ grid_label_candidates <- function(
 ) {
   n <- length(center_x)
   compass <- c("e", "ne", "n", "nw", "w", "sw", "s", "se")
-  angle <- atan2(center_y - y, center_x - x)
+  angle <- label_pseudo_angle(center_y - y, center_x - x)
+  sector <- sign(angle) *
+    rowSums(outer(abs(angle), label_sector_bounds, `>=`))
   list(
-    anchor = compass[round(angle / (pi / 4)) %% 8 + 1],
+    anchor = compass[sector %% 8 + 1],
     rank = rank_from + (seq_len(n) - 1) / n,
     x = center_x,
     y = center_y,
@@ -2237,7 +2376,8 @@ label_ray_candidates <- function(
 
   # Each ray belongs to the anchor whose direction it is nearest, counting
   # sectors counterclockwise from east.
-  angles <- seq(0, 2 * pi, length.out = n_rays + 1)[-(n_rays + 1)]
+  rays <- label_ray_directions(n_rays)
+  angles <- rays$angle
   compass <- c("e", "ne", "n", "nw", "w", "sw", "s", "se")
   sector <- compass[round(angles / (pi / 4)) %% 8 + 1]
   keep <- sector %in% anchors
@@ -2250,8 +2390,8 @@ label_ray_candidates <- function(
   angles <- angles[ray_order]
   sector <- sector[ray_order]
 
-  ux <- cos(angles)
-  uy <- sin(angles)
+  ux <- rays$x[keep][ray_order]
+  uy <- rays$y[keep][ray_order]
   sign_x <- sign(round(ux, 8))
   sign_y <- sign(round(uy, 8))
 

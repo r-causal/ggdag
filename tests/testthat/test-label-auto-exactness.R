@@ -2,10 +2,12 @@
 # the recorded corpus and two benchmark scenes) with the placements and work
 # the engine gave when its kernels were written in R, on arm64 macOS, with
 # the budget off and with a budget that stops the search part way. The
-# compiled kernels must reproduce both exactly. A platform whose libm rounds
-# atan2() or another function the R side of the engine calls differently
-# in the last place could break a tie the other way, so a failure here on a
-# new platform is worth reading before it is worth fixing.
+# compiled kernels must reproduce both exactly, on every platform: the
+# engine takes its directions from tables and pseudo-angles rather than from
+# the maths library's cos(), sin(), and atan2() (test-label-auto-rays.R),
+# and the only maths function left on its path, sqrt(), is correctly rounded
+# everywhere. A failure here on a new platform is worth reading before it is
+# worth fixing.
 
 test_that("the engine places the recorded problems exactly as the R kernels did", {
   cases <- readRDS(test_path("fixtures", "label-exactness.rds"))
