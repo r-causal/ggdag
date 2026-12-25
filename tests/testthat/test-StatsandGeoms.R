@@ -1061,3 +1061,51 @@ test_that("StatNodesRepel draws one label per node when alpha is mapped", {
   expect_equal(nrow(labelled), 2)
   expect_setequal(labelled$label, c("x", "y"))
 })
+
+test_that("the DAG legend keys draw a shape given by name", {
+  # epicmodel::plot_dag() draws its nodes with `shape = "circle filled"`, which
+  # ggplot2 translates to 21; a key that hands the name to grid as it stands
+  # draws the letter "c" in place of the filled circle
+  data <- data.frame(
+    shape = "circle filled",
+    colour = "black",
+    fill = "#4DAF4A",
+    size = 16,
+    alpha = NA,
+    stroke = 1
+  )
+  key_pch <- function(grob) {
+    if (inherits(grob, "points")) {
+      return(grob$pch)
+    }
+    unlist(lapply(grob$children, key_pch))
+  }
+  for (key in list(
+    draw_key_dag_point,
+    draw_key_dag_combined,
+    draw_key_dag_collider
+  )) {
+    expect_true(all(key_pch(key(data, list(), 1)) == 21))
+  }
+
+  dag <- dagify(y ~ x, exposure = "x", outcome = "y") |>
+    node_status()
+  p <- ggplot(dag, aes(x = .data$x, y = .data$y)) +
+    geom_dag_point(aes(fill = .data$status), shape = "circle filled")
+  legend <- ggplot2::ggplotGrob(p)$grobs
+  legend <- legend[grepl("guide-box", vapply(legend, \(g) g$name %||% "", ""))]
+  points <- list()
+  walk <- function(grob) {
+    if (inherits(grob, "points")) {
+      points[[length(points) + 1]] <<- grob
+    }
+    for (child in c(grob$children, grob$grobs)) {
+      walk(child)
+    }
+  }
+  for (grob in legend) {
+    walk(grob)
+  }
+  expect_gt(length(points), 0)
+  expect_true(all(vapply(points, \(pt) all(pt$pch == 21), logical(1))))
+})
