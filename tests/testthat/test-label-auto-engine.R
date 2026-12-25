@@ -11,7 +11,7 @@
 #   bounds  numeric length 4: xmin, ymin, xmax, ymax (panel extent)
 #   gap     clearance in mm between the node disc edge and the label box edge
 # and returns one row per label, in input order: id, x, y (box centers),
-# anchor, score.
+# anchor.
 #
 # Candidate geometry these tests pin:
 # * Anchors in fixed preference order ne, nw, se, sw, n, s, e, w (45, 135,
@@ -360,8 +360,14 @@ test_that("every candidate outside bounds still yields a least-bad row", {
   expect_true(is.finite(res$x))
   expect_true(is.finite(res$y))
   expect_true(res$anchor %in% anchor_vocabulary)
-  expect_true(is.finite(res$score))
-  expect_gt(res$score, 0)
+  # no box fits, so the one chosen spills the panel
+  box <- placed_box(res, labels, "a")
+  expect_true(
+    box[["xmin"]] < bounds[[1]] ||
+      box[["ymin"]] < bounds[[2]] ||
+      box[["xmax"]] > bounds[[3]] ||
+      box[["ymax"]] > bounds[[4]]
+  )
 
   # Least-bad selection is still deterministic.
   res_again <- place_dag_labels(labels, nodes, no_edges, bounds)
@@ -618,17 +624,14 @@ test_that("the result has one row per label in input order", {
   res <- place_dag_labels(labels, nodes, edges, bounds)
 
   expect_s3_class(res, "data.frame")
-  expect_named(res, c("id", "x", "y", "anchor", "score"))
+  expect_named(res, c("id", "x", "y", "anchor"))
   expect_identical(nrow(res), 3L)
   expect_identical(res$id, labels$id)
   expect_type(res$id, "character")
   expect_type(res$x, "double")
   expect_type(res$y, "double")
   expect_type(res$anchor, "character")
-  expect_type(res$score, "double")
   expect_true(all(res$anchor %in% anchor_vocabulary))
-  expect_true(all(is.finite(res$score)))
-  expect_true(all(res$score >= 0))
 })
 
 test_that("placement is deterministic and uses no RNG", {
@@ -687,8 +690,20 @@ test_that("a dense fixture degrades to least-bad placements without error", {
   expect_true(all(is.finite(res$x)))
   expect_true(all(is.finite(res$y)))
   expect_true(all(res$anchor %in% slid_anchor_vocabulary))
-  expect_true(all(is.finite(res$score)))
-  expect_true(all(res$score > 0))
+  # the four boxes cannot all fit apart, so some box still overlaps another
+  boxes <- lapply(res$id, function(id) placed_box(res, labels, id))
+  overlaps <- outer(
+    seq_along(boxes),
+    seq_along(boxes),
+    Vectorize(function(a, b) {
+      a < b &&
+        boxes[[a]][["xmin"]] < boxes[[b]][["xmax"]] &&
+        boxes[[b]][["xmin"]] < boxes[[a]][["xmax"]] &&
+        boxes[[a]][["ymin"]] < boxes[[b]][["ymax"]] &&
+        boxes[[b]][["ymin"]] < boxes[[a]][["ymax"]]
+    })
+  )
+  expect_true(any(overlaps))
 
   res_again <- place_dag_labels(labels, nodes, no_edges, bounds)
   expect_identical(res, res_again)
@@ -791,4 +806,23 @@ test_that("bounds must be ordered", {
     place_dag_labels(labels, nodes, no_edges, c(-40, 10, 40, 10)),
     class = "ggdag_type_error"
   )
+})
+
+test_that("leaders reaching across the angle of -pi are placed as before", {
+  # Two synthetic problems whose leaders are blocked over a range of angles
+  # that wraps around the circle at -pi. The fixture holds the placements of
+  # the engine before the work budget and the fallback off the nodes, which
+  # with neither the current engine must reproduce.
+  expected <- readRDS(test_path("fixtures", "label-fuzz-placements.rds"))
+  for (seed in names(expected)) {
+    placed <- place_fuzz_scene(
+      label_fuzz_scene(as.numeric(seed)),
+      budget = Inf,
+      fallback = FALSE
+    )
+    expect_identical(placed$id, expected[[seed]]$id, label = seed)
+    expect_identical(placed$anchor, expected[[seed]]$anchor, label = seed)
+    expect_equal(placed$x, expected[[seed]]$x, tolerance = 1e-9, label = seed)
+    expect_equal(placed$y, expected[[seed]]$y, tolerance = 1e-9, label = seed)
+  }
 })

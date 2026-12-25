@@ -310,11 +310,21 @@ geom_dag_label <- function(
 #'   Defaults to 2, which holds labels closer to their nodes than ggrepel's
 #'   default of 1.
 #' @param max.time Maximum number of seconds to spend resolving overlaps.
-#'   Defaults to 1, so the iteration cap in `max.iter` usually ends the
-#'   simulation rather than the wall clock.
+#'   Defaults to 30, a safety limit well beyond what `max.iter` needs on DAGs
+#'   of a realistic size, so the iteration cap rather than the wall clock ends
+#'   the simulation. A simulation cut short by `max.time` stops wherever the
+#'   clock runs out, which depends on the speed and load of the machine.
+#' @param max.iter Maximum number of iterations to try to resolve overlaps.
+#'   Defaults to 3000, which draws a DAG of 40 labeled nodes in about 2 to
+#'   4 seconds and one of 60 in about 5 to 9. The drawing time grows in
+#'   proportion to `max.iter`, so on a large DAG a lower value draws faster,
+#'   with labels that have had less time to settle; a higher one lets them
+#'   settle more fully.
 #' @param seed Random seed for the repel simulation. Defaults to 1234, so the
-#'   same plot draws its labels the same way in every session. Set to `NA`
-#'   for ggrepel's default behavior, a new arrangement on every draw.
+#'   same plot drawn at the same size places its labels the same way in every
+#'   session, as long as `max.iter` rather than `max.time` ends the
+#'   simulation. Set to `NA` for ggrepel's default behavior, a new arrangement
+#'   on every draw.
 #' @param segment.color,segment.size See [ggrepel::geom_text_repel()]
 #' @param segment.alpha Transparency of the line segment. Set to NULL (default) to
 #'   use ggrepel's default behavior, or provide a value between 0 and 1
@@ -476,8 +486,8 @@ geom_dag_text_repel <- function(
   arrow = NULL,
   force = 1,
   force_pull = 2,
-  max.time = 1,
-  max.iter = 10000,
+  max.time = 30,
+  max.iter = 3000,
   max.overlaps = Inf,
   nudge_x = 0,
   nudge_y = 0,
@@ -601,8 +611,8 @@ geom_dag_label_repel <- function(
   arrow = NULL,
   force = 1,
   force_pull = 2,
-  max.time = 1,
-  max.iter = 10000,
+  max.time = 30,
+  max.iter = 3000,
   max.overlaps = Inf,
   nudge_x = 0,
   nudge_y = 0,

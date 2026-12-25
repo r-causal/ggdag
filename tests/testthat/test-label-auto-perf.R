@@ -17,8 +17,9 @@
 # GGDAG_RUN_PERF_TESTS is set to "1", for example
 #   GGDAG_RUN_PERF_TESTS=1 Rscript -e 'devtools::test(filter = "label-auto-perf")'
 # following the contract in test-layout-perf.R and test-route-edges-mm.R. They
-# time `place_dag_labels()` on the exact inputs the grob hands it, so they
-# measure the engine and not the rest of the render.
+# pin the work `place_dag_labels()` counts and the memory it allocates rather
+# than its time, which on a shared machine moves with the load more than with
+# any change to the engine.
 
 # Placement invariance ---------------------------------------------------------
 
@@ -123,51 +124,38 @@ skip_unless_perf <- function() {
   skip_if_not_installed("ragg")
 }
 
-test_that("place_dag_labels() places a ten-node labelled scene interactively", {
+test_that("the engine's work on the pinned scenes stays where it was", {
   skip_unless_perf()
+  # the work follows the size of the label boxes, measured here in
+  # Helvetica's metrics
+  skip_unless_reference_label_font()
 
-  timing <- perf_cached_bench("ten_node", "spline")
-  # Ten labels over 751 ink points is the smallest scene a reader is likely to
-  # draw with labels on every node. The budget is what placement-identical
-  # work in R can reach on this scene, which is what keeps the whole render
-  # inside about a tenth of a second. The engine measures 47 to 64 ms on the
-  # development machine depending on load, so the budget stands a load swing
-  # clear of the measurement rather than inside one.
-  expect_lt(
-    timing$median,
-    0.09,
-    label = sprintf(
-      "ten-node spline engine median (%.0f ms)",
-      timing$median * 1000
-    )
+  # The work the engine counts depends on its inputs alone, so unlike its
+  # time it does not move with the load on the machine, and it follows the
+  # time at about a twentieth of a microsecond a pair. Thirty labels over 4,823
+  # ink points under spline routing is the busiest pinned scene, and ten
+  # labels over 751 points the smallest a reader is likely to label; each
+  # limit stands about a tenth above the work measured.
+  limits <- c(
+    "ten_node|spline" = 8e5,
+    "very_big|straight" = 9.5e6,
+    "very_big|spline" = 1.4e7
   )
-})
-
-test_that("place_dag_labels() places a 30-node labelled scene promptly", {
-  skip_unless_perf()
-
-  spline <- perf_cached_bench("very_big", "spline")
-  straight <- perf_cached_bench("very_big", "straight")
-  # Thirty labels over 4,823 ink points under spline routing is the worst
-  # scene the engine sees, and 1.5 s is what placement-identical work in R can
-  # reach on it. Straight routing does 42% less work, so it gets a
-  # proportionately tighter budget.
-  expect_lt(
-    spline$median,
-    1.5,
-    label = sprintf(
-      "very big spline engine median (%.0f ms)",
-      spline$median * 1000
+  for (key in names(limits)) {
+    parts <- strsplit(key, "|", fixed = TRUE)[[1]]
+    used <- label_budget_work(
+      with_perf_options(
+        parts[[2]],
+        perf_label_plot(perf_label_dags[[parts[[1]]]]())
+      ),
+      c(7, 5)
     )
-  )
-  expect_lt(
-    straight$median,
-    0.9,
-    label = sprintf(
-      "very big straight engine median (%.0f ms)",
-      straight$median * 1000
+    expect_lt(
+      used$work,
+      limits[[key]],
+      label = sprintf("%s engine work (%.3g pairs)", key, used$work)
     )
-  )
+  }
 })
 
 test_that("place_dag_labels() allocates modestly on a 30-node labelled scene", {
@@ -175,8 +163,9 @@ test_that("place_dag_labels() allocates modestly on a 30-node labelled scene", {
 
   timing <- perf_cached_bench("very_big", "spline")
   # The engine runs at a near-constant 3.4 GB of allocation per second across
-  # every problem size measured, so what it allocates is what it costs. This
-  # pin is the time pin restated in the currency the engine actually spends.
+  # every problem size measured, so what it allocates is what it costs, and
+  # unlike its time the allocation does not move with the load on the
+  # machine. It measures 2.4 GB.
   expect_lt(
     timing$mem_alloc,
     4 * 1024^3,
@@ -185,4 +174,22 @@ test_that("place_dag_labels() allocates modestly on a 30-node labelled scene", {
       timing$mem_alloc / 1024^3
     )
   )
+})
+
+test_that("a 200-node labelled DAG is drawn with bounded work", {
+  skip_unless_perf()
+
+  tidy <- withr::with_seed(
+    200,
+    tidy_dagitty(label_budget_dense_dag(200), layout = "nicely")
+  )
+  plot <- ggdag(tidy, use_labels = TRUE) + theme_dag()
+
+  # Before the work budget this draw took 45 s. The budget stops it a few
+  # boxes per label past the budget, whatever the fonts measure, and the time
+  # limit is a loose check that leaves room for a loaded machine.
+  cpu <- system.time(used <- label_budget_work(plot, c(7, 5)))
+  expect_true(used$reached)
+  expect_lt(used$work, 1.1 * used$budget)
+  expect_lt(cpu[["user.self"]] + cpu[["sys.self"]], 60)
 })

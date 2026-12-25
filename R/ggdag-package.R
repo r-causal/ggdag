@@ -4,6 +4,7 @@
 
 ## usethis namespace: start
 #' @import ggplot2
+#' @useDynLib ggdag, .registration = TRUE
 #' @importFrom lifecycle deprecate_soft
 #' @importFrom lifecycle deprecate_warn
 #' @importFrom lifecycle deprecated

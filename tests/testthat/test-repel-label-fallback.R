@@ -83,7 +83,7 @@ test_that("the repel label geoms fall back to names on an unlabelled DAG", {
 })
 
 test_that("a repel label column of blanks falls back to node names", {
-  for (blank in list(NA_character_, "")) {
+  for (blank in list(NA_character_, "", " ", "\n", "\u00a0")) {
     node_data <- pull_dag_data(tidy_dagitty(repel_labelled_dag()))
     node_data$label <- blank
 

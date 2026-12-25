@@ -3,10 +3,11 @@
 # `max.overlaps` on `geom_dag_label_auto()` and `geom_dag_text_auto()` takes
 # ggrepel's meaning, on the count of things a label's final box still hits
 # after placement: the node discs it penetrates, the drawn edges within the
-# engine's margins, the other boxes it overlaps, and the panel bounds it
-# spills. `Inf`, the default, draws every label. A finite value drops, after
-# placement and without a second run of the engine, every label whose box
-# hits more than that many things, so `max.overlaps = 0` drops exactly the
+# engine's margins, the other boxes it overlaps, the panel bounds it spills,
+# and the other nodes and boxes its leader runs through. `Inf`, the default,
+# draws every label. A finite value drops, after placement and without a
+# second run of the engine, every label whose box hits more than that many
+# things, so `max.overlaps = 0` drops exactly the
 # labels the drawn `dag_labels_auto` tree reports as `unresolved`.
 # `geom_dag()` and `ggdag()` keep passing `Inf`, so a quick plot never loses
 # a label the user did not ask to lose.
@@ -26,10 +27,10 @@
 #
 # The scene with labels the engine cannot place is the saturated ten-node DAG
 # of `helper-label-perf.R` at 4 x 3 inches: 41 edges on a panel of about
-# 97 x 72 mm, where `Weight`, `Blood pressure`, and `Outcome` come to rest on
-# ink. Every render here is on an off-screen ragg device at 150 dpi, the
-# millimetres the engine works in, and every measurement is taken while that
-# device is still open.
+# 97 x 72 mm, where `Weight`, `Blood pressure`, `Cholesterol`, and
+# `Medication` come to rest on ink. Every render here is on an off-screen
+# ragg device at 150 dpi, the millimetres the engine works in, and every
+# measurement is taken while that device is still open.
 #
 # No snapshot is written here except the wording of the warning.
 
@@ -235,7 +236,7 @@ clear_labelled_dag <- function() {
 
 # The scene ------------------------------------------------------------------
 
-test_that("the saturated scene at 4 x 3 leaves three labels unresolved", {
+test_that("the saturated scene at 4 x 3 leaves four labels unresolved", {
   skip_if_not_installed("ragg")
   skip_unless_reference_label_font()
 
@@ -248,7 +249,10 @@ test_that("the saturated scene at 4 x 3 leaves three labels unresolved", {
     )
   )[[1]]
 
-  expect_identical(scene$unresolved, c("Weight", "Blood pressure", "Outcome"))
+  expect_identical(
+    scene$unresolved,
+    c("Weight", "Blood pressure", "Cholesterol", "Medication")
+  )
 })
 
 # The warning ----------------------------------------------------------------
@@ -267,7 +271,7 @@ test_that("a draw with unresolved labels warns once, naming them", {
     "ggdag_label_unresolved_warning"
   )))
   expect_true(any(grepl("Blood pressure", messages, fixed = TRUE)))
-  expect_true(any(grepl("Outcome", messages, fixed = TRUE)))
+  expect_true(any(grepl("Cholesterol", messages, fixed = TRUE)))
 })
 
 test_that("the unresolved warning reads in the package's cli style", {
@@ -312,7 +316,7 @@ test_that("dropping every unresolved label still warns, naming them", {
 
   expect_length(warnings, 1)
   expect_true(any(grepl("Blood pressure", messages, fixed = TRUE)))
-  expect_true(any(grepl("Outcome", messages, fixed = TRUE)))
+  expect_true(any(grepl("Cholesterol", messages, fixed = TRUE)))
 })
 
 test_that("dropping some of them names the ones that stayed as well", {
@@ -321,15 +325,18 @@ test_that("dropping some of them names the ones that stayed as well", {
 
   # An allowance between the counts of two unresolved labels keeps one and
   # drops the others. The one that stayed is still sitting on the ink, so
-  # the reader is owed its name beside the names of the two that went.
+  # the reader is owed its name beside the names of the three that went.
   scene <- saturated_scene(5)
   kept <- setdiff(scene$unresolved, scene$dropped)
   stopifnot(
-    "an allowance of five keeps one unresolved label and drops two" = identical(
+    "an allowance of five keeps one unresolved label and drops three" = identical(
       kept,
       "Weight"
     ) &&
-      identical(scene$dropped, c("Blood pressure", "Outcome"))
+      identical(
+        scene$dropped,
+        c("Blood pressure", "Cholesterol", "Medication")
+      )
   )
 
   warnings <- unresolved_warnings(
@@ -340,7 +347,8 @@ test_that("dropping some of them names the ones that stayed as well", {
   expect_length(warnings, 1)
   expect_true(any(grepl("Weight", messages, fixed = TRUE)))
   expect_true(any(grepl("Blood pressure", messages, fixed = TRUE)))
-  expect_true(any(grepl("Outcome", messages, fixed = TRUE)))
+  expect_true(any(grepl("Cholesterol", messages, fixed = TRUE)))
+  expect_true(any(grepl("Medication", messages, fixed = TRUE)))
 })
 
 test_that("forcing a drawn scene a second time does not warn again", {
@@ -360,7 +368,7 @@ test_that("the same grobs drawn smaller warn about that draw", {
 
   # One gtable drawn on two devices is two draws of one picture. Every label
   # is placed clear at 7 x 5, so that draw says nothing; the same grobs at
-  # 4 x 3 leave three on the ink, and the reader who resized the window is
+  # 4 x 3 leave four unresolved, and the reader who resized the window is
   # owed the warning for the picture in front of them. Drawing that picture
   # again replays a draw that has already warned and stays quiet.
   # the gtable measures its text on a device of its own, since with none open

@@ -162,10 +162,18 @@ quality_scenes <- function(build, size, route = "spline") {
     add = TRUE
   )
 
+  # Measuring a placement is not pinning the warning a crowded scene signals,
+  # which test-label-auto-overlap.R does, so the condition is dropped here and
+  # the labels it would name are read from the `unresolved` field instead.
   gtable <- ggplot2::ggplot_gtable(ggplot2::ggplot_build(plot))
   grid::grid.newpage()
-  grid::grid.draw(gtable)
-  grid::grid.force()
+  withCallingHandlers(
+    {
+      grid::grid.draw(gtable)
+      grid::grid.force()
+    },
+    ggdag_label_unresolved_warning = function(cnd) rlang::cnd_muffle(cnd)
+  )
 
   # The label gTree and every edge grob of every panel; a legend key draws
   # arrows too, so only grobs under a panel viewport count.
@@ -768,13 +776,20 @@ test_that("a scene with room for every box reports nothing unresolved", {
   # The signal has to be present, and empty, on every clear scene: a tree
   # without the field cannot tell a clear placement from an unreported one.
   # Before the fix the field does not exist.
+  #
+  # The ten-node scene at 4 x 3 keeps every box off the ink, but Blood
+  # pressure has no spot near its node, and the clear spots it has run their
+  # leader through another node's disc. A leader through a disc makes the
+  # label read as that node's, so the label is reported for it.
+  expected <- list("ten_node spline 4x3" = "Blood pressure")
   for (case in clear_scenes) {
     for (size in case$sizes) {
       scene <- cached_scenes(case$name, size, case$route)[[1]]
+      key <- paste(case$name, case$route, size_key(size))
       expect_identical(
         scene$tree$unresolved,
-        character(0),
-        label = paste(case$name, case$route, size_key(size), "unresolved")
+        expected[[key]] %||% character(0),
+        label = paste(key, "unresolved")
       )
     }
   }

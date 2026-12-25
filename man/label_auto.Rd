@@ -24,6 +24,7 @@ geom_dag_label_auto(
   segment.size = 0.5,
   max.overlaps = Inf,
   wrap = NULL,
+  parse = FALSE,
   box.padding = NULL,
   na.rm = TRUE,
   show.legend = NA,
@@ -48,6 +49,7 @@ geom_dag_text_auto(
   segment.size = 0.5,
   max.overlaps = Inf,
   wrap = NULL,
+  parse = FALSE,
   box.padding = NULL,
   na.rm = TRUE,
   show.legend = NA,
@@ -93,7 +95,15 @@ shape of the node at each end, 2 mm beyond it, and otherwise uses the
 \code{ggdag.edge_cap} option or, when that is unset, the cap of a circle node
 of the node size the labels are placed around, 8 mm at the default size.}
 
-\item{gap}{Clearance in millimetres between a node disc and its label box.}
+\item{gap}{Clearance in millimetres between a node and its label box that
+placement prefers, as a single number of at least 0. A box can sit
+nearer its node when it has to, for instance when it is slid back inside
+the panel, but every position placement admits keeps at least 0.5 mm
+from every node. A label with no such position is drawn at its
+least-bad spot and named in the warning. That spot covers a node only
+when every spot clear of the nodes and inside the panel would disturb a
+placed label, or when the work budget (see Placement rules) was spent
+before such a spot was looked for.}
 
 \item{label.padding}{Padding around the label text, as a \code{\link[grid:unit]{grid::unit()}}.}
 
@@ -113,9 +123,11 @@ admissible spot within it exists.}
 lines.}
 
 \item{max.overlaps}{Maximum number of things a label's final box may still
-hit and be drawn anyway: the node discs it penetrates, the drawn edges
-within the placement margins, the other label boxes it overlaps, and the
-panel bounds it spills. The default, \code{Inf}, draws every label. A finite
+hit and be drawn anyway: the nodes it penetrates, the drawn edges within
+the placement margins, the other label boxes it overlaps, the panel
+bounds it spills, and the other nodes and label boxes its leader line
+runs through. A single number of at least 0. The default, \code{Inf}, draws
+every label. A finite
 value leaves out, after placement and without running the engine again,
 every label whose box hits more than that many things, so
 \code{max.overlaps = 0} leaves out exactly the labels reported as
@@ -127,6 +139,14 @@ what is measured, placed, and drawn; a word longer than the width is left
 whole, and a line break already in the label is kept, with the text on
 either side of it wrapped on its own. \code{NULL}, the default, and \code{NA} wrap
 nothing.}
+
+\item{parse}{If \code{TRUE}, each label is parsed into an expression and drawn as
+described in \link[grDevices:plotmath]{grDevices::plotmath}, so \code{"beta[1]"} draws a beta with the
+subscript 1. The expression is what is measured and placed. \code{wrap} does not
+apply to a parsed label, whose line breaks are the expression's own. A
+label that parses to several expressions, such as \code{"alpha\\nbeta"}, is drawn
+as its first, with a warning; join the parts into one expression,
+such as \code{"atop(alpha, beta)"}, to draw them all.}
 
 \item{box.padding}{Accepted for compatibility with the repel label geoms
 and ignored.}
@@ -151,7 +171,10 @@ positions that avoid those obstacles, the placement prefers spots close to
 the label's own node and clear of other nodes' discs, so each label reads
 as belonging to its node. Unlike
 \code{\link[=geom_dag_label_repel]{geom_dag_label_repel()}}, no simulation and no random numbers are
-involved, so the same plot always places its labels the same way.
+involved, so the same plot drawn on the same device at the same size
+always places its labels the same way. The boxes are measured with the
+device's font metrics, so a device whose fonts measure differently can
+place them differently.
 \code{geom_dag_label_auto()} draws each label in a white rounded box with a
 thin border in the text colour, as \code{\link[=geom_dag_label_repel]{geom_dag_label_repel()}} does.
 \code{geom_dag_label_auto2()} draws the same box without a border, as
@@ -178,9 +201,13 @@ places its labels the same way at every size that has the same room. A
 label box is admissible when it clears every node disc, comes no closer
 than 1 mm to a drawn edge and 2 mm to the last 5 mm of one (where the
 arrowhead is), overlaps no other label box, and stays inside the panel by
-half a node radius, so no box is set down on the panel border. Among
-admissible boxes, a label sits within one and a half node radii of its
-own disc whenever such a spot exists, preferring the nearer and the
+half a node radius, so no box is set down on the panel border. A node
+drawn as a square, such as an adjusted node in \code{\link[=ggdag_adjustment_set]{ggdag_adjustment_set()}},
+is cleared as the square, corners included. A node drawn with a radius
+under 1 mm, as one of \code{size = 0} is, is cleared as a disc of 1 mm, and
+every distance here given in node radii is then measured in radii of 1 mm.
+Among admissible boxes, a label sits within one and a half node radii of
+its own disc whenever such a spot exists, preferring the nearer and the
 anchor order NE, NW, SE, SW, N, S, E, W, and drifting away from other
 nodes' discs. A label also stays its own node's: a box nearer another
 node's disc than its own pays for the difference, and a box that would
@@ -192,8 +219,12 @@ admissible spot within that distance exists. A label with no admissible
 spot within one and a half node radii searches a fine grid around its
 own node before it goes farther, and a leader is priced by its length
 and by every edge or disc it crosses, so a longer leader over open space
-beats a shorter one across the ink. A label whose every clear spot lies
-more than seven and a half node radii from its disc sits on the drawn
+beats a shorter one across the ink. A leader that would run through
+another node or under another label's box makes the label read as the
+wrong node's, so such a spot is taken only when the label has no
+admissible spot whose leader crosses nothing, and the label is then
+reported as unresolved. A label whose every clear spot lies more than
+seven and a half node radii from its disc sits on the drawn
 edges near its node instead: a box that covers only the mid-run of edges,
 never a node disc, an arrowhead, another label, or the panel border, is
 admissible below every clear spot within that distance and above every
@@ -201,12 +232,38 @@ clear spot beyond it, and among such boxes the one covering the least ink
 and nearest its node wins, with a leader if it is past
 \code{min.segment.length}. Such a label is still reported as unresolved. When
 no admissible box exists at all, the label is drawn at the least-bad
-position. Either way its text is recorded in the \code{unresolved} field of
-the drawn \code{dag_labels_auto} grob tree (\code{character(0)} when every box is
-clear), so a plot too crowded for its labels can be detected after
-drawing. Such a draw also warns once, naming the labels; \code{max.overlaps}
+position, and one that would cover a node or spill the panel there is
+moved to its best spot that does neither, over an edge or another
+unplaced label if need be, as long as that spot leaves every placed
+label as it is: on no placed box, near no placed label's leader, and
+with its own leader crossing no placed box. It stays where it is when it
+has no such spot. Either way its text is recorded in the \code{unresolved}
+field of the drawn \code{dag_labels_auto} grob tree (\code{character(0)} when
+every box is clear), so a plot too crowded for its labels can be detected
+after drawing. Such a plot also warns, naming the labels, once each time it is
+printed: redrawing the grobs of a plot that has already warned, as a
+resized device window does, stays quiet. \code{max.overlaps}
 leaves them out of the picture instead of drawing them on the ink, and
 \code{wrap} gives a long label a smaller box to find room for.
+
+The search has a work budget, counted in the geometric comparisons it
+makes, so it costs the same and places the same way on every run. The
+budget has a floor that the canonical DAGs, the labeled quick plots, and
+the scenes the package pins use a quarter of at most. Random DAGs of up to
+50 nodes drawn at 7 x 5 inches stay under it too, but some come close: one
+of 50 nodes needs 90 percent of it. At that size a dense plot reaches it
+from about 50 to 80 labels, as a dense random DAG of 80 nodes does, which
+needs a third more. Past about 170 labels the budget grows with their
+number, up to a cap from about 200 labels that holds the placement of
+1000 to a little over the 30-second time limit \code{\link[=geom_dag_label_repel]{geom_dag_label_repel()}}
+sets on its own placement by default. Most plots that reach the
+budget place some labels elsewhere than an unbounded search would. Once
+the budget is spent the search stops: a label not yet searched is given its
+first anchor or the variant of it slid back inside the panel, a label not
+yet placed takes the spot it would take alone, and no further spot is
+tried. A plot that stops this way and leaves labels unresolved says so in
+its warning, which then suggests fewer or shorter labels, or
+\code{\link[=geom_dag_label_repel]{geom_dag_label_repel()}}.
 }
 
 \examples{
