@@ -233,6 +233,47 @@ test_that("the deprecated text and use_labels values are reported in neutral ter
   }
 })
 
+test_that("the deprecated node and stylized arguments warn when the user passes them", {
+  # "warning" still holds a soft deprecation back unless the user's own code
+  # used the argument, but it lifts the once-per-session limit
+  withr::local_options(lifecycle_verbosity = "warning")
+  # lifecycle treats every call from the package under test as the user's own,
+  # which would let a warning through that a user would never see
+  withr::local_envvar(TESTTHAT_PKG = "")
+  # the calls are made from an environment of the user's, as at the console;
+  # the test's own environment sits inside the package
+  user_env <- new.env(parent = globalenv())
+  user_env$dag <- dagify(y ~ x + z, x ~ z)
+  # the message of the first deprecation the call raises
+  deprecation_message <- function(code) {
+    tryCatch(
+      {
+        eval(code, user_env)
+        NA_character_
+      },
+      lifecycle_warning_deprecated = conditionMessage
+    )
+  }
+
+  # the user called ggdag() or a quick plotter, not geom_dag()
+  for (message in c(
+    deprecation_message(quote(ggdag(dag, node = FALSE))),
+    deprecation_message(quote(ggdag_adjust(dag, "z", node = FALSE)))
+  )) {
+    expect_match(message, "`node`", fixed = TRUE)
+    expect_match(message, "`use_nodes`", fixed = TRUE)
+    expect_no_match(message, "geom_dag(", fixed = TRUE)
+  }
+  for (message in c(
+    deprecation_message(quote(ggdag(dag, stylized = TRUE))),
+    deprecation_message(quote(ggdag_m_bias(stylized = TRUE)))
+  )) {
+    expect_match(message, "`stylized`", fixed = TRUE)
+    expect_match(message, "`use_stylized`", fixed = TRUE)
+    expect_no_match(message, "geom_dag(", fixed = TRUE)
+  }
+})
+
 test_that("quick plot wrappers accept unified_legend and key_glyph", {
   purrr::walk(quick_plot_wrappers(), function(wrapper) {
     expect_s3_class(wrapper(unified_legend = FALSE), "gg")

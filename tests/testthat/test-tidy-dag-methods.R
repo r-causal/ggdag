@@ -43,6 +43,26 @@ test_that("tibble conversion methods work", {
   expect_s3_class(tbl, "data.frame")
 })
 
+test_that("the as.tbl() method is registered for tidy_dagitty", {
+  # ggdag 0.2.13 registered it, under a misspelled class name, as an S3
+  # method rather than exporting it as a plain function
+  methods_table <- get(".__S3MethodsTable__.", envir = asNamespace("dplyr"))
+  expect_true(
+    exists("as.tbl.tidy_dagitty", envir = methods_table, inherits = FALSE)
+  )
+  expect_false("as.tbl.tidy_dagitty" %in% getNamespaceExports("ggdag"))
+
+  # dplyr 1.0 made `as.tbl()` defunct, so it no longer dispatches; with a
+  # dplyr whose `as.tbl()` still does, it reaches the method
+  if (utils::isS3stdGeneric(dplyr::as.tbl)) {
+    withr::local_options(lifecycle_verbosity = "quiet")
+    tidy_dag <- tidy_dagitty(dagify(y ~ x))
+    tbl <- dplyr::as.tbl(tidy_dag)
+    expect_s3_class(tbl, "tbl_df")
+    expect_setequal(tbl$name, pull_dag_data(tidy_dag)$name)
+  }
+})
+
 test_that("print method works correctly", {
   # Simple DAG
   dag1 <- dagify(y ~ x)
