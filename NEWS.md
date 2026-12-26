@@ -539,7 +539,7 @@ behavior back.
   from source needs a C++ compiler.
 
 * ggdag now requires R >= 4.1.0 (was 3.4.0) and imports cli (>= 3.0.0),
-  lifecycle (>= 0.2.0), and ggarrow (>= 0.2.1). It requires
+  lifecycle (>= 1.0.3), and ggarrow (>= 0.2.1). It requires
   ggplot2 >= 3.5.0 (was 3.0.0), dplyr >= 1.1.1, and ggrepel >= 0.9.7. bench
   and ragg are new suggested packages, and testthat >= 3.2.0 is suggested.
 

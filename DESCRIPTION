@@ -25,7 +25,7 @@ Imports:
     ggraph (>= 2.0.0),
     ggrepel (>= 0.9.7),
     igraph,
-    lifecycle (>= 0.2.0),
+    lifecycle (>= 1.0.3),
     magrittr,
     pillar,
     purrr,
