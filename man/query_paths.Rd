@@ -22,7 +22,8 @@ query_paths(
 
 \item{directed}{Logical. If TRUE, only considers directed paths.}
 
-\item{limit}{Maximum number of paths to return. Default is 100.}
+\item{limit}{Maximum number of paths to enumerate for each ordered pair of
+endpoints. Default is 100.}
 
 \item{conditioned_on}{Character vector of variables to condition on.}
 }
@@ -41,7 +42,7 @@ path), "backdoor" (a path whose first edge points into \code{from}), or
 }
 }
 \description{
-Find all paths between specified nodes in a DAG and determine if they are
+Find paths between specified nodes in a DAG and determine if they are
 open or closed given a conditioning set.
 }
 \details{

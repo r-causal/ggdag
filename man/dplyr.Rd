@@ -81,6 +81,10 @@
 \item{.dots, x, y, by, copy, suffix, .keep_all}{see corresponding function in
 package \code{dplyr}}
 }
+\value{
+A \code{tidy_dagitty} object with the verb applied to its data, except
+\code{summarise()}, which returns a data frame of the summaries.
+}
 \description{
 Dplyr verb methods for \code{tidy_dagitty} objects.
 }

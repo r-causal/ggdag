@@ -169,7 +169,7 @@ allows you to change the scale of the DAG without changing the proportions.}
 
 \item{edge_width}{The width of the edges.}
 
-\item{edge_cap}{The distance, in millimetres, that each edge stops short of
+\item{edge_cap}{The distance, in millimeters, that each edge stops short of
 the center of the node at either end, scaled by \code{size}. When neither this
 argument nor the \code{ggdag.edge_cap} option is set, each end of an edge stops
 2 mm outside the outline of the node drawn there, a gap also scaled by
@@ -234,13 +234,14 @@ If \code{use_labels = TRUE}, the default is to use \code{label}.}
 \item{stylized}{Deprecated.}
 
 \item{collider_lines}{Logical. Should paths opened by conditioning on
-colliders be shown? These paths are drawn as dashed ggraph curves whatever
+colliders be shown? These paths are drawn as dashed ggplot2 curves whatever
 \code{edge_engine} is in use: they mark an association rather than an edge of
 the DAG, so they stay visibly apart from the arrows the engine draws.}
 }
 \value{
-a \code{tidy_dagitty} with a \code{d_relationship} column for
-variable D relationship or a \code{ggplot}
+The \verb{node_*()} functions return a \code{tidy_dagitty} with a
+\code{d_relationship} column marking the queried nodes as d-connected or
+d-separated. The \verb{ggdag_*()} functions return a \code{ggplot}.
 }
 \description{
 D-separation is a key concept in causal structural models. Variables are

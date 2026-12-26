@@ -232,7 +232,7 @@ allows you to change the scale of the DAG without changing the proportions.}
 
 \item{edge_width}{The width of the edges.}
 
-\item{edge_cap}{The distance, in millimetres, that each edge stops short of
+\item{edge_cap}{The distance, in millimeters, that each edge stops short of
 the center of the node at either end, scaled by \code{size}. When neither this
 argument nor the \code{ggdag.edge_cap} option is set, each end of an edge stops
 2 mm outside the outline of the node drawn there, a gap also scaled by
@@ -291,8 +291,9 @@ If \code{use_labels = TRUE}, the default is to use \code{label}.}
 \item{stylized}{Deprecated.}
 }
 \value{
-a \code{tidy_dagitty} with an column related to the given
-relationship for variable D relationship or a \code{ggplot}
+The \verb{node_*()} functions return a \code{tidy_dagitty} with a column
+identifying each node's relationship to the queried variables. The
+\verb{ggdag_*()} functions return a \code{ggplot}.
 }
 \description{
 Parents and children are those nodes that either directly cause or are caused

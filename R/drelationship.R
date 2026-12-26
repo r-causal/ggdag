@@ -16,8 +16,9 @@
 #' @inheritParams path_params
 #' @inheritParams dag_params
 #'
-#' @return a `tidy_dagitty` with a `d_relationship` column for
-#'   variable D relationship or a `ggplot`
+#' @return The `node_*()` functions return a `tidy_dagitty` with a
+#'   `d_relationship` column marking the queried nodes as d-connected or
+#'   d-separated. The `ggdag_*()` functions return a `ggplot`.
 #' @export
 #'
 #' @examples

@@ -160,8 +160,10 @@ unit or number. Defaults to 1 line; set to 0 to always draw segments.}
 
 \item{segment.color, segment.size}{See \code{\link[ggrepel:geom_text_repel]{ggrepel::geom_text_repel()}}}
 
-\item{segment.alpha}{Transparency of the line segment. Set to NULL (default) to
-use ggrepel's default behavior, or provide a value between 0 and 1}
+\item{segment.alpha}{Opacity of the line segment, from 0 to 1. The default is
+\enumerate{
+\item Set to \code{NULL} to use ggrepel's default.
+}}
 
 \item{fontface}{A character vector. Default is "bold"}
 
@@ -233,6 +235,9 @@ passing \code{unit(x, "units")}).}
 \item{linewidth}{Width of the label border in \code{geom_dag_label_repel2()}.
 Default is 0 (no border). Set to a positive value to show borders.}
 }
+\value{
+A layer that adds repelled text or boxed labels to a ggplot.
+}
 \description{
 These functions are minor modifications of those in the ggrepel package.
 \code{geom_dag_text_repel()} adds text directly to the plot.
@@ -261,7 +266,7 @@ along edges and the disc filling each node, on the other hand, are placed in
 data units: the disc radius is \code{node_size} times the average spread of the
 nodes divided by 400 (the same divisor sizes the debug overlay described in
 \code{\link[=ggdag_options_set]{ggdag_options_set()}}). Because the panel converts data units to
-millimetres at drawing time, that disc is congruent with the drawn node only
+millimeters at drawing time, that disc is congruent with the drawn node only
 on a panel about 180 mm wide. On a narrower device the disc is smaller than
 the node it stands for and a label may come to rest on the node; on a wider
 one it is larger and labels are pushed further away than they need to be.

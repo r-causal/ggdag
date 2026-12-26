@@ -19,6 +19,9 @@ exactly or to within floating-point noise: a multiplicative expansion of
 a zero-width range adds nothing, so such an axis takes an additive
 expansion of an eighth of the other axis's span on each side instead.}
 }
+\value{
+A list of continuous x and y scales with expanded ranges.
+}
 \description{
 \code{expand_plot()} is a convenience function that expands the scales of a
 ggplot, as the large node sizes in a DAG will often get clipped in themes

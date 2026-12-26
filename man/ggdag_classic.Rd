@@ -23,7 +23,7 @@ ggdag_classic(
 
 \item{label_rect_size}{specify the \code{fontsize} argument in
 \code{ggraph::label_rect}; default is \code{NULL}, in which case it is
-scaled relative ti \code{size}}
+scaled relative to \code{size}}
 
 \item{text_label}{text variable, with a default of "name"}
 

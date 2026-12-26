@@ -22,8 +22,9 @@ single edge.
 \section{Curvature sign convention}{
 
 Per-edge curvature is drawn by the \strong{ggarrow} edge engine only. Set it with
-\code{edge_engine = "ggarrow"} on \code{\link[=geom_dag]{geom_dag()}} and the \verb{ggdag_*()} quick plots, or
-globally with \code{ggdag_options_set(edge_engine = "ggarrow")}; the default
+\code{edge_engine = "ggarrow"} on \code{\link[=geom_dag]{geom_dag()}}, \code{\link[=ggdag]{ggdag()}}, and the quick plots
+that take \code{edge_engine}, or globally, for every quick plot, with
+\code{ggdag_options_set(edge_engine = "ggarrow")}; the default
 \strong{ggraph} engine draws every edge with the curvature of its own edge type
 and warns when it is handed a per-edge value it cannot draw.
 

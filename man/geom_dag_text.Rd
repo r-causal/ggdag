@@ -121,16 +121,20 @@ rather than combining with them. This is most useful for helper functions
 that define both data and aesthetics and shouldn't inherit behaviour from
 the default plot specification, e.g. \code{\link[ggplot2:annotation_borders]{annotation_borders()}}.}
 }
+\value{
+A layer that draws text at the DAG nodes.
+}
 \description{
 Node text
 }
 \section{Aesthetics}{
 
-\code{geom_dag_text} understand the following aesthetics (required aesthetics are in bold):
+\code{geom_dag_text()} understands the following aesthetics (required aesthetics
+are in bold):
 \itemize{
 \item \strong{x}
 \item \strong{y}
-\item \strong{label}
+\item label (defaults to the node name)
 \item alpha
 \item angle
 \item colour

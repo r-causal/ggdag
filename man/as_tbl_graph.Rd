@@ -4,7 +4,7 @@
 \alias{as_tbl_graph}
 \alias{as_tbl_graph.tidy_dagitty}
 \alias{as_tbl_graph.dagitty}
-\title{Convert DAGS to tidygraph}
+\title{Convert DAGs to tidygraph}
 \usage{
 \method{as_tbl_graph}{tidy_dagitty}(x, directed = TRUE, ...)
 

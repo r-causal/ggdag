@@ -8,6 +8,8 @@
 #'   package `dplyr`
 #' @param ... other arguments passed to the `dplyr` function
 #'
+#' @return A `tidy_dagitty` object with the verb applied to its data, except
+#'   `summarise()`, which returns a data frame of the summaries.
 #' @name dplyr
 #' @examples
 #' library(dplyr)

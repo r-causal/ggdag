@@ -89,7 +89,8 @@ ggdag_equivalent_class(
 Alternatively, name a layout available in \code{ggraph}, such as \code{"nicely"};
 see \code{\link[ggraph:create_layout]{ggraph::create_layout()}} for details. You can also pass the result of
 \code{time_ordered_coords()} directly: the coordinate tibble it returns when
-called with \code{.vars}, or the layout function it returns otherwise.}
+called with \code{.vars} and \code{optimize = FALSE}, or the layout function it
+returns otherwise.}
 
 \item{...}{optional arguments for the layout. When \code{layout} names a layout
 ggdag computes itself, an argument named after one of that layout's own
@@ -120,7 +121,7 @@ allows you to change the scale of the DAG without changing the proportions.}
 
 \item{edge_width}{The width of the edges.}
 
-\item{edge_cap}{The distance, in millimetres, that each edge stops short of
+\item{edge_cap}{The distance, in millimeters, that each edge stops short of
 the center of the node at either end, scaled by \code{size}. When neither this
 argument nor the \code{ggdag.edge_cap} option is set, either edge engine
 stops each end of an edge 2 mm outside the outline of the node drawn
@@ -202,9 +203,9 @@ Analyze the Markov equivalence class of an input DAG: the DAGs that encode
 the same conditional independencies as the input graph. See
 \code{\link[dagitty:equivalentDAGs]{dagitty::equivalentDAGs()}} and \code{\link[dagitty:equivalenceClass]{dagitty::equivalenceClass()}} for details.
 \code{node_equivalent_dags()} returns a set of DAGs, while
-\code{node_equivalent_class()} tags reversable edges.
+\code{node_equivalent_class()} tags reversible edges.
 \code{ggdag_equivalent_dags()} plots all equivalent DAGs, while
-\code{ggdag_equivalent_class()} plots all reversable edges as undirected.
+\code{ggdag_equivalent_class()} plots all reversible edges as undirected.
 }
 \details{
 \code{node_equivalent_dags()} restores columns that the input \code{tidy_dagitty}

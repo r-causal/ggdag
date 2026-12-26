@@ -128,14 +128,15 @@ query_adjustment_sets <- function(
 
 #' Query Paths in a DAG
 #'
-#' Find all paths between specified nodes in a DAG and determine if they are
+#' Find paths between specified nodes in a DAG and determine if they are
 #' open or closed given a conditioning set.
 #'
 #' @inheritParams dag_params
 #' @param from Character vector of starting nodes. If NULL, uses exposure from DAG.
 #' @param to Character vector of ending nodes. If NULL, uses outcome from DAG.
 #' @param directed Logical. If TRUE, only considers directed paths.
-#' @param limit Maximum number of paths to return. Default is 100.
+#' @param limit Maximum number of paths to enumerate for each ordered pair of
+#'   endpoints. Default is 100.
 #' @param conditioned_on Character vector of variables to condition on.
 #'
 #' @return A tibble with columns:
@@ -342,7 +343,7 @@ query_paths_pair <- function(
 #' @param conditioned_on Defunct. `dagitty::instrumentalVariables()` works out
 #'   the conditioning set an instrument requires on its own and reports it in
 #'   the `conditioning_set` and `conditioned_on` columns, so there is nothing
-#'   for this argument to do. Supplying it is an error.
+#'   for this argument to do. Supplying a value other than `NULL` is an error.
 #'
 #' @return A tibble with columns:
 #'   - `instrument`: The instrumental variable
@@ -687,7 +688,7 @@ query_exogenous <- function(.tdy_dag) {
 #'
 #' @inheritParams dag_params
 #' @param .var Character vector of variables to query. If NULL, returns
-#'   parents for all nodes.
+#'   results for all nodes.
 #'
 #' @return A tibble with columns:
 #'   - `node`: The node

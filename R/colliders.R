@@ -1,8 +1,8 @@
 #' Find colliders
 #'
 #' Detects any colliders given a DAG.
-#' `node_collider` tags colliders and `ggdag_collider` plots all
-#' colliders.
+#' `node_collider` tags colliders and their descendants, and `ggdag_collider`
+#' plots them. To list only the colliders themselves, use [query_colliders()].
 #'
 #' @inheritParams dag_params
 #' @param ... additional arguments passed to `tidy_dagitty()`
@@ -419,7 +419,7 @@ warn_truncated <- function(from, to, call = rlang::caller_env()) {
 #' #  a downstream collider is also treated as a collider
 #' is_collider(dag, "m_jr")
 #'
-#' #  but a direct collider is not treated as a downstream collider
+#' #  but m, which has no collider upstream of it, is not a downstream collider
 #' is_downstream_collider(dag, "m")
 #'
 #' @rdname is_collider

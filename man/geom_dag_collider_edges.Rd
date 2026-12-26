@@ -134,9 +134,15 @@ rather than combining with them. This is most useful for helper functions
 that define both data and aesthetics and shouldn't inherit behaviour from
 the default plot specification, e.g. \code{\link[ggplot2:annotation_borders]{annotation_borders()}}.}
 }
+\value{
+A layer that draws curves for the paths that conditioning on
+colliders or their descendants activates.
+}
 \description{
-Adjusting for a collider activates pathways between the parent of the
-collider. This geom adds a curved edge between any such parent nodes.
+Adjusting for a collider, or a descendant of one, activates pathways between
+variables upstream of the collider. This geom adds a curved edge between the
+variables of each such pathway, using the rows \code{\link[=activate_collider_paths]{activate_collider_paths()}}
+adds.
 }
 \examples{
 library(dagitty)

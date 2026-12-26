@@ -9,7 +9,9 @@
 #'   labels
 #' @inheritParams dag_params
 #'
-#' @return `label` returns the label attribute of x
+#' @return `label()` returns the named character vector of node labels, or
+#'   `NULL`. `has_labels()` returns a logical value. `dag_label()` returns a
+#'   `tidy_dagitty` object, and `label<-` returns `x` with its labels updated.
 #' @export
 #'
 #' @examples
@@ -174,10 +176,10 @@ has_labels <- function(.tdy_dag) {
 #' produces an unnamed, zero-length vector, which carries no information and
 #' must be treated like no labels at all.
 #'
-#' This reattaches labels saved from an earlier DAG, and the new DAG may hold
-#' fewer nodes — rebuilding from filtered data drops rows — so labels whose
-#' node is gone are quietly left off rather than run through the strict
-#' unknown-name check in `label<-`.
+#' This reattaches labels saved from an earlier DAG. The new DAG may hold fewer
+#' nodes, since rebuilding from filtered data drops rows, so labels whose node
+#' is gone are quietly left off rather than run through the strict unknown-name
+#' check in `label<-`.
 #'
 #' @param .dag A `dagitty` object.
 #' @param labels A character vector of labels, possibly empty.

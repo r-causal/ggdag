@@ -24,8 +24,9 @@
 #' @inheritParams edge_cap_params
 #' @inheritParams geom_dag
 #'
-#' @return a `tidy_dagitty` with an column related to the given
-#'   relationship for variable D relationship or a `ggplot`
+#' @return The `node_*()` functions return a `tidy_dagitty` with a column
+#'   identifying each node's relationship to the queried variables. The
+#'   `ggdag_*()` functions return a `ggplot`.
 #' @export
 #'
 #' @examples

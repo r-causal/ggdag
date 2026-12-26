@@ -72,8 +72,9 @@ dagitty_from_edges <- function(...) {
 #' @param latent a character vector for any latent variables (must be a variable
 #'   name in the DAG)
 #' @param labels a named character vector, labels for variables in the DAG
-#' @param coords coordinates for the DAG nodes. Can be a named list or a
-#'   `data.frame` with columns x, y, and name
+#' @param coords coordinates for the DAG nodes. Can be a named list of `x` and
+#'   `y` vectors, a `data.frame` with columns x, y, and name, or a layout
+#'   function such as the one [time_ordered_coords()] returns
 #'
 #' @return a `dagitty` DAG
 #' @export
@@ -375,8 +376,9 @@ validate_dag_inputs <- function(
 #'
 #' @section Curvature sign convention:
 #' Per-edge curvature is drawn by the **ggarrow** edge engine only. Set it with
-#' `edge_engine = "ggarrow"` on [geom_dag()] and the `ggdag_*()` quick plots, or
-#' globally with `ggdag_options_set(edge_engine = "ggarrow")`; the default
+#' `edge_engine = "ggarrow"` on [geom_dag()], [ggdag()], and the quick plots
+#' that take `edge_engine`, or globally, for every quick plot, with
+#' `ggdag_options_set(edge_engine = "ggarrow")`; the default
 #' **ggraph** engine draws every edge with the curvature of its own edge type
 #' and warns when it is handed a per-edge value it cannot draw.
 #'
@@ -940,7 +942,7 @@ find_curved_calls <- function(expr) {
 #' Strip curved() wrappers from a formula
 #'
 #' Recursively walks the formula AST and replaces `curved(x, ...)` with `x`,
-#' producing a clean formula for `formula2char()`.
+#' producing a formula without `curved()` wrappers for `formula2char()`.
 #'
 #' @param fmla A formula that may contain `curved()` calls.
 #' @return The formula with `curved()` wrappers removed.

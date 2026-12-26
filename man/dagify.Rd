@@ -27,8 +27,9 @@ name in the DAG)}
 
 \item{labels}{a named character vector, labels for variables in the DAG}
 
-\item{coords}{coordinates for the DAG nodes. Can be a named list or a
-\code{data.frame} with columns x, y, and name}
+\item{coords}{coordinates for the DAG nodes. Can be a named list of \code{x} and
+\code{y} vectors, a \code{data.frame} with columns x, y, and name, or a layout
+function such as the one \code{\link[=time_ordered_coords]{time_ordered_coords()}} returns}
 }
 \value{
 a \code{dagitty} DAG

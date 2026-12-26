@@ -2,7 +2,7 @@
 % Please edit documentation in R/layouts.R
 \name{time_ordered_coords}
 \alias{time_ordered_coords}
-\title{Create a time-ordered coordinate data frame}
+\title{Create time-ordered coordinates or a layout function}
 \usage{
 time_ordered_coords(
   .vars = NULL,
@@ -35,9 +35,9 @@ direction travels with the coordinates, so the edge router of
 \code{\link[=geom_dag_routed_arrows]{geom_dag_routed_arrows()}} knows which axis a layout that runs down the
 panel ordered its layers along.}
 
-\item{auto_sort_direction}{If \code{.vars} is \code{NULL}: nodes will be placed as far
-\code{"left"} or \code{"right"} of in the graph as is reasonable. Default is right,
-meaning the nodes will be as close as possible in time to their
+\item{auto_sort_direction}{When \code{.vars} is \code{NULL}, place nodes as early
+(\code{"left"}) or as late (\code{"right"}) as the graph permits. The default,
+\code{"right"}, places nodes as close as possible in time to their
 descendants.}
 
 \item{fixed_time}{A named numeric vector pinning specific nodes to time
@@ -83,7 +83,7 @@ and \code{y}, unless \code{optimize = TRUE}. Otherwise, a layout function for th
 }
 \description{
 \code{time_ordered_coords()} is a helper function to create time-ordered DAGs.
-Pass the results to the \code{coords} argument of \code{dagify()}. If \code{.vars} if not
+Pass the results to the \code{coords} argument of \code{dagify()}. If \code{.vars} is not
 specified, these coordinates will be determined automatically. If you want to
 be specific, you can also use a list or data frame. The default is to assume
 you want variables to go from left to right in order by time. Manually

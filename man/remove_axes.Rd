@@ -9,8 +9,11 @@ remove_axes()
 
 remove_grid()
 }
+\value{
+A ggplot2 theme that removes the axes or the panel grid.
+}
 \description{
-\code{remove_axes()} and \code{remove_grid()} are convenience functions that removes
+\code{remove_axes()} and \code{remove_grid()} are convenience functions that remove
 the axes and grids from a ggplot, respectively. This is useful when you want
 to use an existing theme, e.g. those included in \code{ggplot2}, for a DAG.
 }

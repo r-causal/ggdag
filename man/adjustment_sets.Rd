@@ -70,7 +70,7 @@ allows you to change the scale of the DAG without changing the proportions.}
 
 \item{edge_width}{The width of the edges.}
 
-\item{edge_cap}{The distance, in millimetres, that each edge stops short of
+\item{edge_cap}{The distance, in millimeters, that each edge stops short of
 the center of the node at either end, scaled by \code{size}. When neither this
 argument nor the \code{ggdag.edge_cap} option is set, either edge engine
 stops each end of an edge 2 mm outside the outline of the node drawn
@@ -156,14 +156,14 @@ adjusting for a collider activates? \code{NULL}, the default, shows them only
 when such paths exist and no adjustment set closes the backdoor paths,
 which is the case where they explain why. \code{TRUE} shows them whenever they
 exist, and \code{FALSE} never shows them. These paths are drawn as dashed
-ggraph curves whatever \code{edge_engine} is in use: they mark an association
+ggplot2 curves whatever \code{edge_engine} is in use: they mark an association
 rather than an edge of the DAG, so they stay visibly apart from the arrows
 the engine draws.}
 }
 \value{
-a \code{tidy_dagitty} with an \code{adjusted} column and \code{set}
-column, indicating adjustment status and DAG ID, respectively, for the
-adjustment sets or a \code{ggplot}
+\code{dag_adjustment_sets()} returns a \code{tidy_dagitty} with an \code{adjusted}
+column, indicating adjustment status, and a \code{set} column identifying the
+adjustment set. \code{ggdag_adjustment_set()} returns a \code{ggplot}.
 }
 \description{
 See \code{\link[dagitty:adjustmentSets]{dagitty::adjustmentSets()}} for details.

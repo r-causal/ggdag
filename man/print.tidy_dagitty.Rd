@@ -11,6 +11,9 @@
 
 \item{...}{optional arguments passed to \code{format()}}
 }
+\value{
+\code{x}, invisibly.
+}
 \description{
 Print a \code{tidy_dagitty}
 }

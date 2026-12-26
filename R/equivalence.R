@@ -4,9 +4,9 @@
 #' the same conditional independencies as the input graph. See
 #' [dagitty::equivalentDAGs()] and [dagitty::equivalenceClass()] for details.
 #' `node_equivalent_dags()` returns a set of DAGs, while
-#' `node_equivalent_class()` tags reversable edges.
+#' `node_equivalent_class()` tags reversible edges.
 #' `ggdag_equivalent_dags()` plots all equivalent DAGs, while
-#' `ggdag_equivalent_class()` plots all reversable edges as undirected.
+#' `ggdag_equivalent_class()` plots all reversible edges as undirected.
 #'
 #' @details
 #' `node_equivalent_dags()` restores columns that the input `tidy_dagitty`

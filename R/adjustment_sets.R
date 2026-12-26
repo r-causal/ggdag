@@ -10,16 +10,16 @@
 #'   when such paths exist and no adjustment set closes the backdoor paths,
 #'   which is the case where they explain why. `TRUE` shows them whenever they
 #'   exist, and `FALSE` never shows them. These paths are drawn as dashed
-#'   ggraph curves whatever `edge_engine` is in use: they mark an association
+#'   ggplot2 curves whatever `edge_engine` is in use: they mark an association
 #'   rather than an edge of the DAG, so they stay visibly apart from the arrows
 #'   the engine draws.
 #' @inheritParams path_params
 #' @inheritParams geom_dag
 #' @inheritParams expand_plot
 #'
-#' @return a `tidy_dagitty` with an `adjusted` column and `set`
-#'   column, indicating adjustment status and DAG ID, respectively, for the
-#'   adjustment sets or a `ggplot`
+#' @return `dag_adjustment_sets()` returns a `tidy_dagitty` with an `adjusted`
+#'   column, indicating adjustment status, and a `set` column identifying the
+#'   adjustment set. `ggdag_adjustment_set()` returns a `ggplot`.
 #' @export
 #'
 #' @examples
@@ -454,15 +454,16 @@ reaches_avoiding <- function(.dag, .from, .targets, .avoid) {
 #' @param ... additional arguments passed to `tidy_dagitty()`
 #' @inheritParams geom_dag
 #' @param collider_lines logical. Should the plot show paths activated by
-#'   adjusting for a collider? These paths are drawn as dashed ggraph curves
+#'   adjusting for a collider? These paths are drawn as dashed ggplot2 curves
 #'   whatever `edge_engine` is in use: they mark an association rather than an
 #'   edge of the DAG, so they stay visibly apart from the arrows the engine
 #'   draws.
 #' @inheritParams dag_params
 #' @param activate_colliders logical. Include colliders activated by adjustment?
 #'
-#' @return a `tidy_dagitty` with a `adjusted` column for adjusted
-#'   variables, as well as any biasing paths that arise, or a `ggplot`
+#' @return `control_for()` and `adjust_for()` return a `tidy_dagitty` with an
+#'   `adjusted` column for adjusted variables, as well as rows for any biasing
+#'   paths that adjustment activates. `ggdag_adjust()` returns a `ggplot`.
 #' @export
 #'
 #' @examples

@@ -23,7 +23,7 @@ uses the outcome defined in the DAG.}
 \item{conditioned_on}{Defunct. \code{dagitty::instrumentalVariables()} works out
 the conditioning set an instrument requires on its own and reports it in
 the \code{conditioning_set} and \code{conditioned_on} columns, so there is nothing
-for this argument to do. Supplying it is an error.}
+for this argument to do. Supplying a value other than \code{NULL} is an error.}
 }
 \value{
 A tibble with columns:

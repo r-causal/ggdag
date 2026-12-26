@@ -77,7 +77,7 @@ plotter, \code{\link[=geom_dag]{geom_dag()}}, and the edge layers a plot is asse
 hand then stop each edge 2 mm outside the outline of the node at each of
 its ends, following that node's size and shape, so the arrowheads keep the
 same distance from nodes of any size and from the sides of square nodes as
-from circles. Setting the option to a number fixes the cap, in millimetres,
+from circles. Setting the option to a number fixes the cap, in millimeters,
 at every end of the edges the plotters and \code{\link[=geom_dag]{geom_dag()}} draw. An edge
 layer added by hand reads the option only where it has no node to follow:
 a ggarrow layer (\code{\link[=geom_dag_arrow]{geom_dag_arrow()}}, \code{\link[=geom_dag_arrows]{geom_dag_arrows()}},
@@ -111,8 +111,10 @@ well as \code{"link_arc"}, although \code{"link"} draws them straight when
 
 \code{edge_route_options} carries the constants the router draws with, built by
 \code{\link[=edge_route_options]{edge_route_options()}}. It is read only when \code{edge_route} names a routing
-mode. A field left unset is derived when the plot is drawn, from the node
-size the plot uses, so an object set once holds at every plot size.
+mode. The distances in millimeters and \code{tight_penalty}, left unset, are
+derived when the plot is drawn from the node size the plot uses, so an
+object set once holds at every plot size. The other fields keep the
+router's fixed defaults.
 \code{\link[=geom_dag_routed_arrows]{geom_dag_routed_arrows()}} takes the same object, and its own \code{clearance},
 \code{edge_sep}, and \code{edge_sep_min} arguments override the object's fields for
 that layer.

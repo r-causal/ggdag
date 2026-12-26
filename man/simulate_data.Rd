@@ -33,10 +33,10 @@ coefficient is defined in the model syntax.}
 have variance 1).}
 }
 \value{
-a \code{tbl}with N values for each variable in .tdy_dag
+A tibble with \code{N} simulated values for each variable in \code{.tdy_dag}
 }
 \description{
-This is a thin wrapper for the \code{simulateSEM()}function in \code{dagitty}
+This is a thin wrapper for the \code{simulateSEM()} function in \code{dagitty}
 that works with tidied dagitty objects. It treats the input DAG as a
 structural equation model, generating random path coefficients and simulating
 corresponding data. See \code{\link[dagitty:simulateSEM]{dagitty::simulateSEM()}} for

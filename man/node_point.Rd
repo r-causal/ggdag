@@ -112,6 +112,9 @@ If \code{NULL} (the default), the glyph is chosen automatically based on the
 selection. Common options include \code{draw_key_dag_point},
 \code{draw_key_dag_combined}, and \code{draw_key_dag_collider}.}
 }
+\value{
+A ggplot2 layer that draws DAG nodes.
+}
 \description{
 \code{geom_dag_node} and \code{geom_dag_point} are very similar to
 \link[ggplot2:geom_point]{ggplot2::geom_point} but with a few defaults changed. \code{geom_dag_node} is

@@ -4,7 +4,7 @@
 \alias{edge_cap_params}
 \title{Edge cap parameter}
 \arguments{
-\item{edge_cap}{The distance, in millimetres, that each edge stops short of
+\item{edge_cap}{The distance, in millimeters, that each edge stops short of
 the center of the node at either end, scaled by \code{size}. When neither this
 argument nor the \code{ggdag.edge_cap} option is set, each end of an edge stops
 2 mm outside the outline of the node drawn there, a gap also scaled by

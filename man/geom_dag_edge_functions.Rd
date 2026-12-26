@@ -104,7 +104,7 @@ the plot data as specified in the call to ggplot(). A data.frame, or other
 object, will override the plot data. All objects will be fortified to
 produce a data frame. See fortify() for which variables will be created. A
 function will be called with a single argument, the plot data. The return
-value must be a data.frame., and will be used as the layer data.}
+value must be a data frame and will be used as the layer data.}
 
 \item{arrow}{specification for arrow heads, as created by arrow()}
 
@@ -123,20 +123,20 @@ select the aesthetics to display.}
 
 \item{inherit.aes}{If FALSE, overrides the default aesthetics, rather than
 combining with them. This is most useful for helper functions that define
-both data and aesthetics and shouldn't inherit behaviour from the default
+both data and aesthetics and shouldn't inherit behavior from the default
 plot specification, e.g. borders().}
 
 \item{...}{Other arguments passed to ggraph::geom_edge_*()}
 
-\item{curvature}{The bend of the curve. 1 approximates a halfcircle while 0
-will give a straight line. Negative number will change the direction of the
+\item{curvature}{The bend of the curve. 1 approximates a half circle while 0
+will give a straight line. A negative value reverses the direction of the
 curve. Only used if layout circular = FALSE. \code{geom_dag_edges_arc()} keeps
 its own default rather than reading the \code{curvature} option: the option
 sets the bend of the arcs the packaged plots draw, and a layer you build
 yourself takes the value you give it.}
 
-\item{fold}{Logical. Should arcs appear on the same side of the nodes despite
-different directions. Default to FALSE.}
+\item{fold}{Logical. Should arcs appear on the same side of the nodes
+regardless of edge direction? The default is \code{FALSE}.}
 
 \item{n}{The number of points to create along the path.}
 
@@ -176,6 +176,9 @@ to add to the label in case of \code{angle_calc} is either 'along' or 'across'}
 to add to the label in case of \code{angle_calc} is either 'along' or 'across'}
 
 \item{spread}{Deprecated. Use \code{strength} instead.}
+}
+\value{
+A layer that draws DAG edges on a ggplot.
 }
 \description{
 Directed DAG edges

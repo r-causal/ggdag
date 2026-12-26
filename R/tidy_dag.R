@@ -8,7 +8,8 @@
 #'   Alternatively, name a layout available in `ggraph`, such as `"nicely"`;
 #'   see [ggraph::create_layout()] for details. You can also pass the result of
 #'   `time_ordered_coords()` directly: the coordinate tibble it returns when
-#'   called with `.vars`, or the layout function it returns otherwise.
+#'   called with `.vars` and `optimize = FALSE`, or the layout function it
+#'   returns otherwise.
 #' @param ... optional arguments for the layout. When `layout` names a layout
 #'   ggdag computes itself, an argument named after one of that layout's own
 #'   arguments is passed to it: `"time_ordered"` takes the arguments of
@@ -19,7 +20,7 @@
 #' @param use_existing_coords (Advanced). Logical. Use the coordinates produced
 #'   by `dagitty::coordinates(.dagitty)`? If the coordinates are empty,
 #'   `tidy_dagitty()` will generate a layout. Generally, setting this to `FALSE`
-#'   is thus only useful when there is a difference in the variables coordinates
+#'   is thus only useful when there is a mismatch between the stored coordinates
 #'   and the variables in the DAG, as sometimes happens when recompiling a DAG.
 #'
 #' @details
@@ -39,7 +40,9 @@
 #'
 #' The layout is kept in the tidy data. The `dagitty` object, which
 #' [pull_dag()] returns, keeps the coordinates it came with, updated to the
-#' layout, and a DAG that came without coordinates is left without them.
+#' layout. A DAG that came without coordinates is left without them, unless
+#' `layout` is a data frame of coordinates, which the `dagitty` object then
+#' stores.
 #'
 #' @return a `tidy_dagitty` object
 #' @export
@@ -288,8 +291,9 @@ tidy_dagitty <- function(
 #' `exposure`, `outcome`, or `latent`) by including a `status` column. Any other
 #' columns in the data set will also be joined to the `tidy_dagitty` data.
 #'
-#' @param x An object to convert into a `tidy_dagitty`. Currently supports
-#'   `dagitty` and `data.frame` objects.
+#' @param x An object to convert into a `tidy_dagitty`: a `dagitty` object, a
+#'   data frame of edges, or a list of character vectors representing
+#'   successive time points.
 #' @param layout the layout to use. For a `dagitty` object or a data frame,
 #'   the default is the `layout` option of [ggdag_options_set()], which is
 #'   `"time_ordered"` unless you set it. A list of time points is a time order,
@@ -297,9 +301,10 @@ tidy_dagitty <- function(
 #'   [tidy_dagitty()] for the other layouts you can name or pass.
 #' @inheritParams tidy_dagitty
 #' @inheritParams dagify
-#' @param saturate Logical. Saturate the DAG such that there is an edge going
-#'   from every point in the future from a given node? Setting this to `TRUE`
-#'   will potentially lead to more edges than present in `x`.
+#' @param saturate Logical. For a data frame, add an edge from each node to
+#'   every node later in the time order? Setting this to `TRUE` can add edges
+#'   that are not present in `x`. A list of time points always produces a
+#'   saturated DAG.
 #'
 #' @return a `tidy_dagitty` object
 #' @export
@@ -713,6 +718,8 @@ check_verboten_layout <- function(layout) {
 #' Test for object class for tidy_dagitty
 #'
 #' @param x object to be tested
+#'
+#' @return `TRUE` if `x` inherits from `tidy_dagitty`, otherwise `FALSE`.
 #' @export
 is.tidy_dagitty <- function(x) {
   inherits(x, "tidy_dagitty")
@@ -724,6 +731,7 @@ is.tidy_dagitty <- function(x) {
 #' @param data (not used)
 #' @param ... (not used)
 #'
+#' @return A tibble of the DAG's nodes, edges, and coordinates for plotting.
 #' @export
 #' @importFrom ggplot2 fortify
 #'
@@ -753,6 +761,7 @@ fortify.dagitty <- function(model, data = NULL, ...) {
 #'   !optional)`
 #' @param ... optional arguments passed to `as.data.frame()`
 #'
+#' @return A data frame containing the tidy DAG data.
 #' @export
 as.data.frame.tidy_dagitty <- function(
   x,
@@ -772,6 +781,7 @@ as.data.frame.tidy_dagitty <- function(
 #'
 #' @inheritParams dag_params
 #'
+#' @return A tibble containing the tidy DAG data.
 #' @export
 #' @importFrom dplyr tbl_df
 tbl_df.tidy_dagitty <- function(.tdy_dag) {
@@ -790,6 +800,7 @@ tbl_df.tidy_dagitty <- function(.tdy_dag) {
 #'   !optional)`
 #' @param ... optional arguments passed to [`dplyr::as_tibble()`]
 #'
+#' @return A tibble containing the tidy DAG data.
 #' @export
 #' @method as.tbl tidy_dagitty
 #' @importFrom dplyr as.tbl as_tibble
@@ -1009,6 +1020,7 @@ tbl_format_footer.tidy_dagitty <- function(x, setup, ...) {
 #' @param x an object of class `tidy_dagitty`
 #' @param ... optional arguments passed to `format()`
 #'
+#' @return `x`, invisibly.
 #' @export
 print.tidy_dagitty <- function(x, ...) {
   # Use pillar's formatting system to include footer

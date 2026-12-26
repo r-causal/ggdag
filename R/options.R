@@ -18,7 +18,7 @@
 #' hand then stop each edge 2 mm outside the outline of the node at each of
 #' its ends, following that node's size and shape, so the arrowheads keep the
 #' same distance from nodes of any size and from the sides of square nodes as
-#' from circles. Setting the option to a number fixes the cap, in millimetres,
+#' from circles. Setting the option to a number fixes the cap, in millimeters,
 #' at every end of the edges the plotters and [geom_dag()] draw. An edge
 #' layer added by hand reads the option only where it has no node to follow:
 #' a ggarrow layer ([geom_dag_arrow()], [geom_dag_arrows()],
@@ -52,8 +52,10 @@
 #'
 #' `edge_route_options` carries the constants the router draws with, built by
 #' [edge_route_options()]. It is read only when `edge_route` names a routing
-#' mode. A field left unset is derived when the plot is drawn, from the node
-#' size the plot uses, so an object set once holds at every plot size.
+#' mode. The distances in millimeters and `tight_penalty`, left unset, are
+#' derived when the plot is drawn from the node size the plot uses, so an
+#' object set once holds at every plot size. The other fields keep the
+#' router's fixed defaults.
 #' [geom_dag_routed_arrows()] takes the same object, and its own `clearance`,
 #' `edge_sep`, and `edge_sep_min` arguments override the object's fields for
 #' that layer.

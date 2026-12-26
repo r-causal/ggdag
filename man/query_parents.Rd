@@ -10,7 +10,7 @@ query_parents(.tdy_dag, .var = NULL)
 \item{.tdy_dag}{A \code{tidy_dagitty} or \code{dagitty} object}
 
 \item{.var}{Character vector of variables to query. If NULL, returns
-parents for all nodes.}
+results for all nodes.}
 }
 \value{
 A tibble with columns:

@@ -94,7 +94,9 @@ and will be used as the layer data.}
 
 \item{arrow_head, arrow_fins, arrow_mid}{Arrow ornament functions from
 ggarrow (e.g., \code{ggarrow::arrow_head_wings()},
-\code{ggarrow::arrow_head_line()}). Set to \code{NULL} to suppress an ornament.}
+\code{ggarrow::arrow_head_line()}). Set to \code{NULL} to suppress an ornament,
+except that \code{geom_dag_arrows()} draws wings at the fins end of its
+bidirected edges when \code{arrow_fins = NULL}.}
 
 \item{length, length_head, length_fins, length_mid}{Size of arrow ornaments.
 A numeric value sets the size relative to \code{linewidth}; a
@@ -110,12 +112,12 @@ than the arrow ornaments. Default \code{FALSE}.}
 \item{mid_place}{Numeric vector with values between 0 and 1 setting
 positions for interior arrows, or a \code{\link[grid:unit]{grid::unit()}} for spacing.}
 
-\item{resect}{A numeric value in millimetres to shorten the arrow from both
+\item{resect}{A numeric value in millimeters to shorten the arrow from both
 ends, or \code{NULL} (the default) to leave both ends to auto-resection.
 Overridden by \code{resect_head}/\code{resect_fins} if set. \code{0} is a value like any
 other: it turns auto-resection off and draws the edge up to the node.}
 
-\item{resect_head, resect_fins}{Numeric values in millimetres to shorten the
+\item{resect_head, resect_fins}{Numeric values in millimeters to shorten the
 arrow from the head or fins end respectively, or \code{NULL} (the default) to
 leave that end to auto-resection.}
 
@@ -148,7 +150,7 @@ and zero produces a straight line.}
 control points of the curve.}
 
 \item{ncp}{The number of control points used to draw the curve. More control
-points creates a smoother curve.}
+points create a smoother curve.}
 
 \item{unset}{What an edge whose \code{edge_curvature} is unset (\code{NA}) is drawn
 as, once some other edge of the layer carries a value. \code{"chord"} (the
@@ -162,7 +164,9 @@ and bidirected edges respectively. By default, these filter the plot data
 by edge direction.}
 }
 \value{
-A \code{\link[ggplot2:layer]{ggplot2::layer()}} object that can be added to a plot.
+\code{geom_dag_arrow()} and \code{geom_dag_arrow_arc()} return a
+\code{\link[ggplot2:layer]{ggplot2::layer()}} object that can be added to a plot. \code{geom_dag_arrows()}
+returns a list of two layers, one for each edge direction.
 }
 \description{
 These geoms draw DAG edges using the ggarrow package for rendering,

@@ -1,7 +1,7 @@
-#' Create a time-ordered coordinate data frame
+#' Create time-ordered coordinates or a layout function
 #'
 #' `time_ordered_coords()` is a helper function to create time-ordered DAGs.
-#' Pass the results to the `coords` argument of `dagify()`. If `.vars` if not
+#' Pass the results to the `coords` argument of `dagify()`. If `.vars` is not
 #' specified, these coordinates will be determined automatically. If you want to
 #' be specific, you can also use a list or data frame. The default is to assume
 #' you want variables to go from left to right in order by time. Manually
@@ -28,9 +28,9 @@
 #'   direction travels with the coordinates, so the edge router of
 #'   [geom_dag_routed_arrows()] knows which axis a layout that runs down the
 #'   panel ordered its layers along.
-#' @param auto_sort_direction If `.vars` is `NULL`: nodes will be placed as far
-#'   `"left"` or `"right"` of in the graph as is reasonable. Default is right,
-#'   meaning the nodes will be as close as possible in time to their
+#' @param auto_sort_direction When `.vars` is `NULL`, place nodes as early
+#'   (`"left"`) or as late (`"right"`) as the graph permits. The default,
+#'   `"right"`, places nodes as close as possible in time to their
 #'   descendants.
 #' @param fixed_time A named numeric vector pinning specific nodes to time
 #'   points (e.g., `c(x = 3, z = 1)`). Only used in auto mode (`.vars =

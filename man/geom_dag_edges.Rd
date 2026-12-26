@@ -29,16 +29,13 @@ specified and inherit.aes = TRUE (the default), it is combined with the
 default mapping at the top level of the plot. You must supply mapping if
 there is no plot mapping.}
 
-\item{data_directed, data_bidirected}{The data to be displayed in this layer.
-There are three options: If NULL, the default, the data is inherited from
-the plot data as specified in the call to ggplot(). A data.frame, or other
-object, will override the plot data. All objects will be fortified to
-produce a data frame. See fortify() for which variables will be created. A
-function will be called with a single argument, the plot data. The return
-value must be a data.frame., and will be used as the layer data.}
+\item{data_directed, data_bidirected}{Data for the directed and bidirected
+edge layers, respectively. By default, each layer filters the plot data to
+its own edge direction. Supply a data frame, or a function that takes the
+plot data and returns a data frame, to replace that filter.}
 
-\item{curvature}{The bend of the bidirected arc. 1 approximates a halfcircle
-while 0 will give a straight line. Negative number will change the
+\item{curvature}{The bend of the bidirected arc. 1 approximates a half
+circle while 0 will give a straight line. A negative value reverses the
 direction of the curve. Only used if layout circular = FALSE. Defaults to
 the \code{curvature} option, which both edge engines read, though each engine
 draws that value with its own depth and to its own side.}
@@ -61,11 +58,11 @@ select the aesthetics to display.}
 
 \item{inherit.aes}{If FALSE, overrides the default aesthetics, rather than
 combining with them. This is most useful for helper functions that define
-both data and aesthetics and shouldn't inherit behaviour from the default
+both data and aesthetics and shouldn't inherit behavior from the default
 plot specification, e.g. borders().}
 
-\item{fold}{Logical. Should arcs appear on the same side of the nodes despite
-different directions. Default to FALSE.}
+\item{fold}{Logical. Should arcs appear on the same side of the nodes
+regardless of edge direction? The default is \code{FALSE}.}
 
 \item{edge_engine}{The engine used to draw edges. Either \code{"ggraph"}
 (default) or \code{"ggarrow"}. When \code{"ggarrow"}, edges are drawn using
@@ -88,12 +85,15 @@ router's own. It is read only when \code{edge_route} names a routing mode.}
 
 \item{...}{Other arguments passed to ggraph::geom_edge_*()}
 }
+\value{
+A list of two layers, one for directed and one for bidirected edges.
+}
 \description{
 Directed and bidirected DAG edges
 }
 \section{Aesthetics}{
 
-\code{geom_dag_edges} understand the following aesthetics. Bold aesthetics are
+\code{geom_dag_edges()} understands the following aesthetics. Bold aesthetics are
 required.
 \itemize{
 \item \strong{x}
@@ -131,7 +131,7 @@ edge layers instead, routed when \code{edge_route} names a routing mode, and
 takes its ornaments from the \code{arrow_head} and \code{arrow_fins} options rather
 than from \code{arrow_directed} and \code{arrow_bidirected}, which are
 \code{\link[grid:arrow]{grid::arrow()}} specifications no ggarrow layer can draw. The ggarrow
-layers take \code{resect}, \code{resect_head}, and \code{resect_fins} in millimetres, as
+layers take \code{resect}, \code{resect_head}, and \code{resect_fins} in millimeters, as
 \code{\link[=geom_dag_arrow]{geom_dag_arrow()}} does, and read a \code{start_cap} or \code{end_cap} given as a
 \code{\link[ggraph:circle]{ggraph::circle()}} in absolute units, such as \code{ggraph::circle(5, "mm")},
 as the resection of that end, whether it is set for the layer or mapped to

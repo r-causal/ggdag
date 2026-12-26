@@ -19,6 +19,9 @@ treatment, basically with the meaning of \verb{data.frame(*, check.names = !opti
 
 \item{...}{optional arguments passed to \code{as.data.frame()}}
 }
+\value{
+A data frame containing the tidy DAG data.
+}
 \description{
 Convert a \code{tidy_dagitty} object to data.frame
 }

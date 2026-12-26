@@ -63,7 +63,7 @@ allows you to change the scale of the DAG without changing the proportions.}
 
 \item{edge_width}{The width of the edges.}
 
-\item{edge_cap}{The distance, in millimetres, that each edge stops short of
+\item{edge_cap}{The distance, in millimeters, that each edge stops short of
 the center of the node at either end, scaled by \code{size}. When neither this
 argument nor the \code{ggdag.edge_cap} option is set, each end of an edge stops
 2 mm outside the outline of the node drawn there, a gap also scaled by
@@ -127,8 +127,8 @@ colliders or a \code{ggplot}
 }
 \description{
 Detects any colliders given a DAG.
-\code{node_collider} tags colliders and \code{ggdag_collider} plots all
-colliders.
+\code{node_collider} tags colliders and their descendants, and \code{ggdag_collider}
+plots them. To list only the colliders themselves, use \code{\link[=query_colliders]{query_colliders()}}.
 }
 \examples{
 dag <- dagify(m ~ x + y, y ~ x)

@@ -34,8 +34,12 @@ alpha scales were always included. Set it to \code{FALSE} when a layer maps
 \code{waiver()}, lists both. A plot whose layers have no rows of one status
 should leave it out: ggplot2 builds each legend key from the rows carrying
 its value, so a status with no rows draws a label beside an empty box.
-The scale keeps both statuses as its limits either way, so the colours and
+The scale keeps both statuses as its limits either way, so the colors and
 shapes do not move when one is left out.}
+}
+\value{
+A list of ggplot2 scales for displaying adjustment status and the
+paths that adjustment activates.
 }
 \description{
 \code{scale_adjusted()} is a convenience function that implements ways of

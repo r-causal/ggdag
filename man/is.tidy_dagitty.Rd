@@ -9,6 +9,9 @@ is.tidy_dagitty(x)
 \arguments{
 \item{x}{object to be tested}
 }
+\value{
+\code{TRUE} if \code{x} inherits from \code{tidy_dagitty}, otherwise \code{FALSE}.
+}
 \description{
 Test for object class for tidy_dagitty
 }

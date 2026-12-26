@@ -60,14 +60,14 @@ edges straight. \code{"orthogonal"} draws every edge as axis-aligned runs
 with rounded corners, passing the intermediate layers in the gaps
 between them or along a channel beyond them.}
 
-\item{clearance}{The daylight in millimetres a routed path keeps beyond
+\item{clearance}{The daylight in millimeters a routed path keeps beyond
 the node discs, or \code{NULL} (the default) for the router's own margin,
 half a node radius with a floor of 1.2 mm.}
 
-\item{edge_sep}{The gap in millimetres between two routed paths sharing a
+\item{edge_sep}{The gap in millimeters between two routed paths sharing a
 detour, or \code{NULL} (the default) for the router's own separation.}
 
-\item{edge_sep_min}{The gap in millimetres the orthogonal router may
+\item{edge_sep_min}{The gap in millimeters the orthogonal router may
 tighten \code{edge_sep} to when a gap between layers is too narrow for its
 slots at the full separation, or \code{NULL} (the default) for a quarter of
 the node radius with a floor of 1.5 mm. A value above a separation the
@@ -100,7 +100,9 @@ and zero produces a straight line.}
 
 \item{arrow_head, arrow_fins, arrow_mid}{Arrow ornament functions from
 ggarrow (e.g., \code{ggarrow::arrow_head_wings()},
-\code{ggarrow::arrow_head_line()}). Set to \code{NULL} to suppress an ornament.}
+\code{ggarrow::arrow_head_line()}). Set to \code{NULL} to suppress an ornament,
+except that \code{geom_dag_arrows()} draws wings at the fins end of its
+bidirected edges when \code{arrow_fins = NULL}.}
 
 \item{length, length_head, length_fins, length_mid}{Size of arrow ornaments.
 A numeric value sets the size relative to \code{linewidth}; a
@@ -116,12 +118,12 @@ than the arrow ornaments. Default \code{FALSE}.}
 \item{mid_place}{Numeric vector with values between 0 and 1 setting
 positions for interior arrows, or a \code{\link[grid:unit]{grid::unit()}} for spacing.}
 
-\item{resect}{A numeric value in millimetres to shorten the arrow from both
+\item{resect}{A numeric value in millimeters to shorten the arrow from both
 ends, or \code{NULL} (the default) to leave both ends to auto-resection.
 Overridden by \code{resect_head}/\code{resect_fins} if set. \code{0} is a value like any
 other: it turns auto-resection off and draws the edge up to the node.}
 
-\item{resect_head, resect_fins}{Numeric values in millimetres to shorten the
+\item{resect_head, resect_fins}{Numeric values in millimeters to shorten the
 arrow from the head or fins end respectively, or \code{NULL} (the default) to
 leave that end to auto-resection.}
 
@@ -152,14 +154,14 @@ A list of \code{\link[ggplot2:layer]{ggplot2::layer()}} objects that can be adde
 \description{
 \code{geom_dag_routed_arrows()} draws DAG edges with the ggarrow engine,
 routing every directed edge whose path a node blocks around that node.
-The routing happens when the plot is drawn, in the millimetres of the
+The routing happens when the plot is drawn, in the millimeters of the
 device, so the detour clears the drawn node discs whatever the shape of
 the panel and the picture re-routes when the plot is resized. Unblocked
 edges stay straight, bidirected edges are drawn as arcs by the same curve
 geom \code{\link[=geom_dag_arrows]{geom_dag_arrows()}} uses, and the routing is deterministic: the same
 DAG at the same size always draws the same paths. In spline mode an
 unblocked edge that would run through another edge's drawn arrowhead is
-nudged past it by a few millimetres, so it still reads as straight and
+nudged past it by a few millimeters, so it still reads as straight and
 the arrowhead is drawn whole.
 }
 \details{

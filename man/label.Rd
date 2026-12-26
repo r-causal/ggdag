@@ -35,7 +35,9 @@ labels}
 \code{NULL} to reuse the labels already attached to the DAG}
 }
 \value{
-\code{label} returns the label attribute of x
+\code{label()} returns the named character vector of node labels, or
+\code{NULL}. \code{has_labels()} returns a logical value. \code{dag_label()} returns a
+\code{tidy_dagitty} object, and \verb{label<-} returns \code{x} with its labels updated.
 }
 \description{
 Label or otherwise retrieve labels from objects of either class

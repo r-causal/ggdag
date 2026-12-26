@@ -5,6 +5,7 @@
 #' slightly stylized and includes an internal white circle, while
 #' `geom_dag_point` plots a single point.
 #'
+#' @return A ggplot2 layer that draws DAG nodes.
 #' @export
 #'
 #' @inheritParams ggplot2::geom_point
@@ -108,11 +109,12 @@ geom_dag_point <- function(
 #' @param nudge_x,nudge_y Horizontal and vertical adjustment to nudge labels by.
 #'
 #' @section Aesthetics:
-#' `geom_dag_text` understand the following aesthetics (required aesthetics are in bold):
+#' `geom_dag_text()` understands the following aesthetics (required aesthetics
+#' are in bold):
 #'
 #' - **x**
 #' - **y**
-#' - **label**
+#' - label (defaults to the node name)
 #' - alpha
 #' - angle
 #' - colour
@@ -124,6 +126,7 @@ geom_dag_point <- function(
 #' - size
 #' - vjust
 #'
+#' @return A layer that draws text at the DAG nodes.
 #' @export
 #'
 #' @examples
@@ -187,11 +190,12 @@ geom_dag_text <- function(
 #' @param nudge_x,nudge_y Horizontal and vertical adjustment to nudge labels by.
 #'
 #' @section Aesthetics:
-#' `geom_dag_label` understand the following aesthetics (required aesthetics are in bold):
+#' `geom_dag_label()` understands the following aesthetics (required aesthetics
+#' are in bold):
 #'
 #' - **x**
 #' - **y**
-#' - **label**
+#' - label (defaults to the node name)
 #' - alpha
 #' - angle
 #' - colour
@@ -203,6 +207,7 @@ geom_dag_text <- function(
 #' - size
 #' - vjust
 #'
+#' @return A layer that draws boxed labels at the DAG nodes.
 #' @export
 #'
 #' @examples
@@ -217,7 +222,7 @@ geom_dag_text <- function(
 #'   ggplot(aes(x = .data$x, y = .data$y, xend = .data$xend, yend = .data$yend)) +
 #'   geom_dag_edges(aes(
 #'     start_cap = label_rect(name, padding = margin(2.5, 2.5, 2.5, 2.5, "mm")),
-#'     end_cap = label_rect(name, padding = margin(2.5, 2.5, 2.5, 2.5, "mm"))
+#'     end_cap = label_rect(to, padding = margin(2.5, 2.5, 2.5, 2.5, "mm"))
 #'   )) +
 #'   geom_dag_label(size = 5, fill = "black", color = "white") +
 #'   theme_dag()
@@ -326,8 +331,8 @@ geom_dag_label <- function(
 #'   simulation. Set to `NA` for ggrepel's default behavior, a new arrangement
 #'   on every draw.
 #' @param segment.color,segment.size See [ggrepel::geom_text_repel()]
-#' @param segment.alpha Transparency of the line segment. Set to NULL (default) to
-#'   use ggrepel's default behavior, or provide a value between 0 and 1
+#' @param segment.alpha Opacity of the line segment, from 0 to 1. The default is
+#'   1. Set to `NULL` to use ggrepel's default.
 #'
 #' @details
 #' These geoms are wrappers around [ggrepel::geom_text_repel()] and
@@ -347,7 +352,7 @@ geom_dag_label <- function(
 #' data units: the disc radius is `node_size` times the average spread of the
 #' nodes divided by 400 (the same divisor sizes the debug overlay described in
 #' [ggdag_options_set()]). Because the panel converts data units to
-#' millimetres at drawing time, that disc is congruent with the drawn node only
+#' millimeters at drawing time, that disc is congruent with the drawn node only
 #' on a panel about 180 mm wide. On a narrower device the disc is smaller than
 #' the node it stands for and a label may come to rest on the node; on a wider
 #' one it is larger and labels are pushed further away than they need to be.
@@ -372,6 +377,7 @@ geom_dag_label <- function(
 #'
 #' You can also pass `point.size` and `point.colour` through `...`.
 #'
+#' @return A layer that adds repelled text or boxed labels to a ggplot.
 #' @importFrom purrr %||%
 #' @export
 #'
@@ -1025,15 +1031,12 @@ expand_edge_aes <- function(mapping) {
 #'   specified and inherit.aes = TRUE (the default), it is combined with the
 #'   default mapping at the top level of the plot. You must supply mapping if
 #'   there is no plot mapping.
-#' @param data_directed,data_bidirected The data to be displayed in this layer.
-#'   There are three options: If NULL, the default, the data is inherited from
-#'   the plot data as specified in the call to ggplot(). A data.frame, or other
-#'   object, will override the plot data. All objects will be fortified to
-#'   produce a data frame. See fortify() for which variables will be created. A
-#'   function will be called with a single argument, the plot data. The return
-#'   value must be a data.frame., and will be used as the layer data.
-#' @param curvature The bend of the bidirected arc. 1 approximates a halfcircle
-#'   while 0 will give a straight line. Negative number will change the
+#' @param data_directed,data_bidirected Data for the directed and bidirected
+#'   edge layers, respectively. By default, each layer filters the plot data to
+#'   its own edge direction. Supply a data frame, or a function that takes the
+#'   plot data and returns a data frame, to replace that filter.
+#' @param curvature The bend of the bidirected arc. 1 approximates a half
+#'   circle while 0 will give a straight line. A negative value reverses the
 #'   direction of the curve. Only used if layout circular = FALSE. Defaults to
 #'   the `curvature` option, which both edge engines read, though each engine
 #'   draws that value with its own depth and to its own side.
@@ -1051,14 +1054,14 @@ expand_edge_aes <- function(mapping) {
 #'   select the aesthetics to display.
 #' @param inherit.aes If FALSE, overrides the default aesthetics, rather than
 #'   combining with them. This is most useful for helper functions that define
-#'   both data and aesthetics and shouldn't inherit behaviour from the default
+#'   both data and aesthetics and shouldn't inherit behavior from the default
 #'   plot specification, e.g. borders().
-#' @param fold Logical. Should arcs appear on the same side of the nodes despite
-#'   different directions. Default to FALSE.
+#' @param fold Logical. Should arcs appear on the same side of the nodes
+#'   regardless of edge direction? The default is `FALSE`.
 #' @param ... Other arguments passed to ggraph::geom_edge_*()
 #'
 #' @section Aesthetics:
-#' `geom_dag_edges` understand the following aesthetics. Bold aesthetics are
+#' `geom_dag_edges()` understands the following aesthetics. Bold aesthetics are
 #' required.
 #'
 #' - **x**
@@ -1093,7 +1096,7 @@ expand_edge_aes <- function(mapping) {
 #' takes its ornaments from the `arrow_head` and `arrow_fins` options rather
 #' than from `arrow_directed` and `arrow_bidirected`, which are
 #' [grid::arrow()] specifications no ggarrow layer can draw. The ggarrow
-#' layers take `resect`, `resect_head`, and `resect_fins` in millimetres, as
+#' layers take `resect`, `resect_head`, and `resect_fins` in millimeters, as
 #' [geom_dag_arrow()] does, and read a `start_cap` or `end_cap` given as a
 #' [ggraph::circle()] in absolute units, such as `ggraph::circle(5, "mm")`,
 #' as the resection of that end, whether it is set for the layer or mapped to
@@ -1104,6 +1107,8 @@ expand_edge_aes <- function(mapping) {
 #' then `resect`; an end given none of them stops 2 mm outside its node.
 #'
 #' @inheritParams geom_dag
+#'
+#' @return A list of two layers, one for directed and one for bidirected edges.
 #' @export
 #'
 #' @examples
@@ -1392,9 +1397,9 @@ mapped_cap_resect <- function(cap, arg, instead) {
 #'   object, will override the plot data. All objects will be fortified to
 #'   produce a data frame. See fortify() for which variables will be created. A
 #'   function will be called with a single argument, the plot data. The return
-#'   value must be a data.frame., and will be used as the layer data.
-#' @param curvature The bend of the curve. 1 approximates a halfcircle while 0
-#'   will give a straight line. Negative number will change the direction of the
+#'   value must be a data frame and will be used as the layer data.
+#' @param curvature The bend of the curve. 1 approximates a half circle while 0
+#'   will give a straight line. A negative value reverses the direction of the
 #'   curve. Only used if layout circular = FALSE. `geom_dag_edges_arc()` keeps
 #'   its own default rather than reading the `curvature` option: the option
 #'   sets the bend of the arcs the packaged plots draw, and a layer you build
@@ -1412,10 +1417,10 @@ mapped_cap_resect <- function(cap, arg, instead) {
 #'   select the aesthetics to display.
 #' @param inherit.aes If FALSE, overrides the default aesthetics, rather than
 #'   combining with them. This is most useful for helper functions that define
-#'   both data and aesthetics and shouldn't inherit behaviour from the default
+#'   both data and aesthetics and shouldn't inherit behavior from the default
 #'   plot specification, e.g. borders().
-#' @param fold Logical. Should arcs appear on the same side of the nodes despite
-#'   different directions. Default to FALSE.
+#' @param fold Logical. Should arcs appear on the same side of the nodes
+#'   regardless of edge direction? The default is `FALSE`.
 #' @param ... Other arguments passed to ggraph::geom_edge_*()
 #'
 #' @section Aesthetics:
@@ -1449,6 +1454,7 @@ mapped_cap_resect <- function(cap, arg, instead) {
 #' `geom_dag_edges_fan` requires **to** and **from**, but these are also
 #' automatically set.
 #'
+#' @return A layer that draws DAG edges on a ggplot.
 #' @export
 #'
 #' @examples
@@ -1706,13 +1712,17 @@ geom_dag_edges_fan <- function(
 
 #' Edges for paths activated by stratification on colliders
 #'
-#' Adjusting for a collider activates pathways between the parent of the
-#' collider. This geom adds a curved edge between any such parent nodes.
+#' Adjusting for a collider, or a descendant of one, activates pathways between
+#' variables upstream of the collider. This geom adds a curved edge between the
+#' variables of each such pathway, using the rows [activate_collider_paths()]
+#' adds.
 #'
 #' @inheritParams ggplot2::geom_curve
 #' @param linewidth a numeric vector of length 1. Edge width
 #' @param size deprecated. Please use `linewidth`.
 #'
+#' @return A layer that draws curves for the paths that conditioning on
+#'   colliders or their descendants activates.
 #' @export
 #'
 #' @examples
@@ -2233,7 +2243,7 @@ geom_dag_ggarrow_edges <- function(
 #' @param text_col The color of the text.
 #' @param label_col The color of the labels.
 #' @param edge_width The width of the edges.
-#' @param edge_cap The distance, in millimetres, that each edge stops short of
+#' @param edge_cap The distance, in millimeters, that each edge stops short of
 #'   the center of the node at either end, scaled by `size`. When neither this
 #'   argument nor the `ggdag.edge_cap` option is set, either edge engine
 #'   stops each end of an edge 2 mm outside the outline of the node drawn
@@ -2267,9 +2277,11 @@ geom_dag_ggarrow_edges <- function(
 #'   [geom_dag_text_auto()], wrap their text; the repel label geoms are not
 #'   given it. `NULL`, the default, wraps nothing, and the `ggdag.label_wrap`
 #'   option sets it for every plot.
-#' @param n_edge_points Number of invisible points to interpolate along each
-#'   edge for label repulsion. Passed to repel label geoms. Defaults to `NULL`
-#'   (uses `StatNodesRepel` default of 50). Set to 0 to disable.
+#' @param n_edge_points Number of points traced along each edge for label
+#'   placement, passed to the label geom. `NULL`, the default, uses the geom's
+#'   own default: 50 points per edge for the repel geoms, and 20 per curved
+#'   edge for the automatic geoms. For the repel geoms, 0 turns edge repulsion
+#'   off.
 #' @param n_node_points Target number of invisible skeleton points filling the
 #'   disc that covers each node for label repulsion: a center point plus four
 #'   concentric rings, each holding at least six points, so every value from 1
@@ -2310,7 +2322,7 @@ geom_dag_ggarrow_edges <- function(
 #' dag_labeled <- dagify(
 #'   y ~ x,
 #'   z ~ y,
-#'   labels = c(x = "Exposure", y = "Outcome", z = "Mediator")
+#'   labels = c(x = "Exposure", y = "Mediator", z = "Outcome")
 #' )
 #'
 #' # Default: automatically placed labels
@@ -2920,6 +2932,9 @@ is_quo_logical <- function(x) {
 #' Create a new ggplot
 #'
 #' @inheritParams ggplot2::ggplot
+#'
+#' @return A ggplot initialized with the DAG's tidy data and with its position
+#'   scales expanded to fit the nodes.
 #' @export
 #' @rdname ggplot.tidy_dagitty
 #' @importFrom ggplot2 ggplot aes

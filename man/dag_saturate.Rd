@@ -50,8 +50,8 @@ A \code{tidy_dagitty} object
 \code{dag_saturate()} takes a tidy DAG object and, optionally using existing
 coordinates, saturates the DAG based on time ordering of the nodes. To create
 a saturated DAG from scratch, see \code{\link[=as_tidy_dagitty.list]{as_tidy_dagitty.list()}}. \code{dag_prune()}
-takes an existing DAG and removes edges. This is most useful when used
-together with saturated DAG.
+takes an existing DAG and removes edges. This is particularly useful for
+removing edges from a saturated DAG.
 }
 \details{
 Bidirected edges carry no time-ordering information, so \code{dag_saturate()}
@@ -62,8 +62,9 @@ no edges at all carries no time-ordering information either, so it takes no
 part in the saturation and is kept as an isolated node.
 
 \code{dag_prune()} errors if \code{edges} is empty, and if it names an edge the DAG
-does not contain, including an edge written in the reverse direction. A node
-whose every edge is pruned is kept as an isolated node.
+does not contain, including a directed edge written in the reverse
+direction. A bidirected or undirected edge can be named in either order. A
+node whose every edge is pruned is kept as an isolated node.
 
 A pair of nodes can hold a directed edge and a bidirected edge at the same
 time, and endpoints alone name both of them. \code{dag_prune()} errors on such a

@@ -122,7 +122,7 @@ ggdag <- function(
 #' @param size text size, with a default of 8.
 #' @param label_rect_size specify the `fontsize` argument in
 #'   `ggraph::label_rect`; default is `NULL`, in which case it is
-#'   scaled relative ti `size`
+#'   scaled relative to `size`
 #' @param text_label text variable, with a default of "name"
 #' @param text_col text color, with a default of "black"
 #' @param use_edges logical value whether to include edges

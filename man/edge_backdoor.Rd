@@ -16,11 +16,12 @@ edge_backdoor(
 \arguments{
 \item{.dag}{A \code{tidy_dagitty} or \code{dagitty} object}
 
-\item{from}{A character vector with starting node name(s), or \code{NULL}. If
-\code{NULL}, checks DAG for exposure variable.}
+\item{from}{A single starting node name, or \code{NULL} to use the DAG's
+exposure, which must then be a single variable.}
 
-\item{to}{A character vector with ending node name(s), or \code{NULL}. If \code{NULL},
-checks DAG for outcome variable.}
+\item{to}{A single ending node name, or \code{NULL} to use the DAG's outcome,
+which must then be a single variable. Use \code{\link[=query_paths]{query_paths()}} to examine
+several endpoint pairs.}
 
 \item{adjust_for}{character vector, a set of variables to control for.
 Default is \code{NULL}.}

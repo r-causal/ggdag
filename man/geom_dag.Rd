@@ -79,7 +79,7 @@ its own side.}
 
 \item{edge_width}{The width of the edges.}
 
-\item{edge_cap}{The distance, in millimetres, that each edge stops short of
+\item{edge_cap}{The distance, in millimeters, that each edge stops short of
 the center of the node at either end, scaled by \code{size}. When neither this
 argument nor the \code{ggdag.edge_cap} option is set, either edge engine
 stops each end of an edge 2 mm outside the outline of the node drawn
@@ -116,9 +116,11 @@ value written last is the one the layer uses, so yours takes effect. The
 mirror shape, \code{function(...) geom_dag_label_auto(size = 4.6, ...)}, writes
 your value first and therefore loses to the value \code{geom_dag()} writes.}
 
-\item{n_edge_points}{Number of invisible points to interpolate along each
-edge for label repulsion. Passed to repel label geoms. Defaults to \code{NULL}
-(uses \code{StatNodesRepel} default of 50). Set to 0 to disable.}
+\item{n_edge_points}{Number of points traced along each edge for label
+placement, passed to the label geom. \code{NULL}, the default, uses the geom's
+own default: 50 points per edge for the repel geoms, and 20 per curved
+edge for the automatic geoms. For the repel geoms, 0 turns edge repulsion
+off.}
 
 \item{n_node_points}{Target number of invisible skeleton points filling the
 disc that covers each node for label repulsion: a center point plus four
@@ -195,7 +197,7 @@ ggplot(dag, aes_dag()) +
 dag_labeled <- dagify(
   y ~ x,
   z ~ y,
-  labels = c(x = "Exposure", y = "Outcome", z = "Mediator")
+  labels = c(x = "Exposure", y = "Mediator", z = "Outcome")
 )
 
 # Default: automatically placed labels

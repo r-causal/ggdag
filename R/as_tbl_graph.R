@@ -1,4 +1,4 @@
-#' Convert DAGS to tidygraph
+#' Convert DAGs to tidygraph
 #'
 #' A thin wrapper to convert `tidy_dagitty` and `dagitty` objects to
 #' `tbl_graph`, which can then be used to work in `tidygraph` and

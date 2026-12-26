@@ -9,7 +9,8 @@ draw_key_dag_collider(data, params, size)
 \arguments{
 \item{data}{A data frame containing aesthetic information for the legend key}
 
-\item{params}{Additional parameters (not currently used)}
+\item{params}{Layer parameters. Their \code{edge_engine} decides how the key
+draws the arrow.}
 
 \item{size}{Legend key size (not currently used)}
 }

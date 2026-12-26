@@ -19,6 +19,10 @@ If not specified, must be supplied in each layer added to the plot.}
 
 \item{...}{Other arguments passed on to methods. Not currently used.}
 }
+\value{
+A ggplot initialized with the DAG's tidy data and with its position
+scales expanded to fit the nodes.
+}
 \description{
 Create a new ggplot
 }

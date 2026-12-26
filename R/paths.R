@@ -96,9 +96,10 @@ strip_path_results <- function(.tdy_dag) {
 
 #' Find Open Paths Between Variables
 #'
-#' `dag_paths` finds open paths between a given exposure and outcome.
-#' `ggdag_paths` and `ggdag_paths_fan` plot all open paths. See
-#' [dagitty::paths()] for details.
+#' `dag_paths` finds open paths between a given exposure and outcome, among
+#' the paths [dagitty::paths()] enumerates up to `limit`. `ggdag_paths` and
+#' `ggdag_paths_fan` plot those open paths. See [dagitty::paths()] for
+#' details.
 #'
 #' `ggdag_paths_fan()` draws one copy of each edge per open path and spreads
 #' the copies apart by giving each one a curvature. Edge routing draws an edge
@@ -110,12 +111,18 @@ strip_path_results <- function(.tdy_dag) {
 #' @inheritParams dag_params
 #' @inheritParams path_params
 #' @inheritParams dagitty::paths
+#' @param from A single starting node name, or `NULL` to use the DAG's
+#'   exposure, which must then be a single variable.
+#' @param to A single ending node name, or `NULL` to use the DAG's outcome,
+#'   which must then be a single variable. Use [query_paths()] to examine
+#'   several endpoint pairs.
 #' @param adjust_for character vector, a set of variables to control for.
 #'   Default is `NULL`.
 #' @param directed logical. Should only directed paths be shown?
 #' @param paths_only logical. Should only open paths be returned? Default is
 #'   `FALSE`, which includes every variable and edge in the DAG regardless
-#'   if they are part of the path.
+#'   of whether they are part of the path. If no path is open, the whole DAG
+#'   is returned, with `NA` in `path` and `path_type`, either way.
 #' @param shadow logical. Show edges which are not on an open path?
 #' @param ... additional arguments passed to `tidy_dagitty()`
 #' @inheritParams geom_dag
@@ -748,6 +755,11 @@ extract_edges_from_paths <- function(paths) {
 #'
 #' @inheritParams dag_params
 #' @inheritParams path_params
+#' @param from A single starting node name, or `NULL` to use the DAG's
+#'   exposure, which must then be a single variable.
+#' @param to A single ending node name, or `NULL` to use the DAG's outcome,
+#'   which must then be a single variable. Use [query_paths()] to examine
+#'   several endpoint pairs.
 #' @param adjust_for character vector, a set of variables to control for.
 #'   Default is `NULL`.
 #' @param ... additional arguments passed to `tidy_dagitty()`

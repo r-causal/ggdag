@@ -1,6 +1,6 @@
 #' Simulate Data from Structural Equation Model
 #'
-#' This is a thin wrapper for the `simulateSEM()`function in `dagitty`
+#' This is a thin wrapper for the `simulateSEM()` function in `dagitty`
 #' that works with tidied dagitty objects. It treats the input DAG as a
 #' structural equation model, generating random path coefficients and simulating
 #' corresponding data. See [dagitty::simulateSEM()] for
@@ -17,7 +17,7 @@
 #' @param standardized whether a standardized output is desired (all variables
 #'   have variance 1).
 #'
-#' @return a `tbl`with N values for each variable in .tdy_dag
+#' @return A tibble with `N` simulated values for each variable in `.tdy_dag`
 #' @export
 #'
 #' @examples

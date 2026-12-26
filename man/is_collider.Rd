@@ -33,7 +33,7 @@ is_downstream_collider(dag, "m_jr")
 #  a downstream collider is also treated as a collider
 is_collider(dag, "m_jr")
 
-#  but a direct collider is not treated as a downstream collider
+#  but m, which has no collider upstream of it, is not a downstream collider
 is_downstream_collider(dag, "m")
 
 }

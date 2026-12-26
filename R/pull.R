@@ -6,7 +6,7 @@
 #' components manually, e.g. `my_dag$data`, because the internal structure of
 #' these objects may change over time. Similarly, use `update_dag()` if you want
 #' to sync the data back to the DAG object or override it with another DAG; use
-#' `update_dag_data()` to do update the data frame. This is useful with
+#' `update_dag_data(x) <- value` to replace the data frame. This is useful with
 #' `pull_dag_data()`.
 #'
 #' @param x a `tidy_dagitty` or `dagitty` object.
@@ -15,7 +15,9 @@
 #' @param ... For `dagitty` objects, passed to `tidy_dagitty()` if needed,
 #'   otherwise currently unused.
 #'
-#' @return a DAG object, e.g. `dagitty`, or data frame
+#' @return `pull_dag()` returns a `dagitty` object and `pull_dag_data()` the
+#'   tidy data frame. `update_dag()` and the replacement functions return the
+#'   updated `tidy_dagitty` object.
 #'
 #' @examples
 #'

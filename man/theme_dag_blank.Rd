@@ -22,10 +22,13 @@ replaces the theme's own setting for that element. \code{complete} is the one
 exception: the result takes its completeness from the base theme, so a
 \code{complete} passed here has no effect.}
 }
+\value{
+A complete ggplot2 theme for plotting DAGs.
+}
 \description{
 Minimalist DAG themes
 }
 \examples{
-ggdag(m_bias()) + theme_dag_blank() # the default
+ggdag(m_bias()) + theme_dag_blank() # equivalent to theme_dag()
 
 }

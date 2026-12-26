@@ -22,7 +22,7 @@
 \alias{ggdag_quartet_mediator}
 \alias{ggdag_quartet_m_bias}
 \alias{ggdag_quartet_time_collider}
-\title{Quickly create a DAGs with common structures of bias}
+\title{Quickly create DAGs with common structures of bias}
 \usage{
 m_bias(
   x = NULL,
@@ -391,13 +391,16 @@ ggdag_quartet_time_collider(
 \arguments{
 \item{x, y, a, b, m, z}{Character vector. Optional label. Default is \code{NULL}}
 
-\item{x_y_associated}{Logical. Are x and y associated? Default is \code{FALSE}
-for the bias-structure DAGs and for \code{quartet_mediator()}, and \code{TRUE} for
-\code{quartet_collider()}, \code{quartet_confounder()}, and \code{quartet_m_bias()},
-whose datasets have x and y associated by construction.
+\item{x_y_associated}{Logical. Include a directed edge from x to y? Default
+is \code{FALSE} for the bias-structure DAGs and for \code{quartet_mediator()}, and
+\code{TRUE} for \code{quartet_collider()}, \code{quartet_confounder()}, and
+\code{quartet_m_bias()}, whose datasets have x and y associated by
+construction. Other paths can still associate x and y when it is \code{FALSE}.
 \code{quartet_time_collider()} has no such argument.}
 
-\item{u1, u2}{Character vector. Optional label for unmeasured nodes, used in \code{quartet_m_bias()}. Default is \code{NULL}}
+\item{u1, u2}{Character vector. Optional labels for the common causes \code{u1}
+and \code{u2}, used in \code{quartet_m_bias()}. Default is \code{NULL}. These nodes are
+not marked as latent in the returned DAG.}
 
 \item{x0, x1, x2, x3, y1, y2, y3, z1, z2, z3}{Character vector. Optional labels for
 time-indexed nodes, used in \code{quartet_time_collider()}. Default is \code{NULL}.
@@ -425,7 +428,7 @@ allows you to change the scale of the DAG without changing the proportions.}
 
 \item{edge_width}{The width of the edges.}
 
-\item{edge_cap}{The distance, in millimetres, that each edge stops short of
+\item{edge_cap}{The distance, in millimeters, that each edge stops short of
 the center of the node at either end, scaled by \code{size}. When neither this
 argument nor the \code{ggdag.edge_cap} option is set, either edge engine
 stops each end of an edge 2 mm outside the outline of the node drawn
@@ -501,8 +504,8 @@ option sets it for every plot.}
 a DAG of class \code{dagitty} or a \code{ggplot}
 }
 \description{
-base functions create an object of class \code{dagitty}; \verb{ggdag_* } functions
-are wrappers that also call \code{ggdag()} on the \code{dagitty} object.
+The constructor functions return a \code{dagitty} object. The corresponding
+\verb{ggdag_*()} functions pass that object to \code{ggdag()} and return a plot.
 }
 \details{
 The \verb{quartet_*} functions create DAGs that represent the causal quartet,
@@ -517,7 +520,8 @@ outcome (y), and a covariate (z):
 \item Collider: z is caused by both x and y (should not adjust for z)
 \item Confounder: z causes both x and y (must adjust for z)
 \item Mediator: z is on the causal path from x to y (adjust for direct effect only)
-\item M-bias: z is a collider with unmeasured confounders u1 and u2 (should not adjust for z)
+\item M-bias: z is a collider on the path x <- u1 -> z <- u2 -> y (should
+not adjust for z)
 }
 
 The time-varying collider (\code{quartet_time_collider()}) demonstrates how

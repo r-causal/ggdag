@@ -1,7 +1,7 @@
-#' Quickly create a DAGs with common structures of bias
+#' Quickly create DAGs with common structures of bias
 #'
-#' base functions create an object of class `dagitty`; `ggdag_* ` functions
-#' are wrappers that also call `ggdag()` on the `dagitty` object.
+#' The constructor functions return a `dagitty` object. The corresponding
+#' `ggdag_*()` functions pass that object to `ggdag()` and return a plot.
 #'
 #' The `quartet_*` functions create DAGs that represent the causal quartet,
 #' which are four example datasets with identical statistical properties but
@@ -15,7 +15,8 @@
 #'   \item Collider: z is caused by both x and y (should not adjust for z)
 #'   \item Confounder: z causes both x and y (must adjust for z)
 #'   \item Mediator: z is on the causal path from x to y (adjust for direct effect only)
-#'   \item M-bias: z is a collider with unmeasured confounders u1 and u2 (should not adjust for z)
+#'   \item M-bias: z is a collider on the path x <- u1 -> z <- u2 -> y (should
+#'     not adjust for z)
 #' }
 #'
 #' The time-varying collider (`quartet_time_collider()`) demonstrates how
@@ -23,17 +24,20 @@
 #' measured at multiple time points.
 #'
 #' @param x,y,a,b,m,z Character vector. Optional label. Default is `NULL`
-#' @param u1,u2 Character vector. Optional label for unmeasured nodes, used in `quartet_m_bias()`. Default is `NULL`
+#' @param u1,u2 Character vector. Optional labels for the common causes `u1`
+#'   and `u2`, used in `quartet_m_bias()`. Default is `NULL`. These nodes are
+#'   not marked as latent in the returned DAG.
 #' @param x0,x1,x2,x3,y1,y2,y3,z1,z2,z3 Character vector. Optional labels for
 #'   time-indexed nodes, used in `quartet_time_collider()`. Default is `NULL`.
 #'   The DAG holds six nodes, `x1`, `x2`, `y2`, `y3`, `z2`, and `z3`; `x0`,
 #'   `x3`, `y1`, and `z1` name none of them and are accepted only so that code
 #'   written against the older signature still runs. Labels given for them are
 #'   ignored.
-#' @param x_y_associated Logical. Are x and y associated? Default is `FALSE`
-#'   for the bias-structure DAGs and for `quartet_mediator()`, and `TRUE` for
-#'   `quartet_collider()`, `quartet_confounder()`, and `quartet_m_bias()`,
-#'   whose datasets have x and y associated by construction.
+#' @param x_y_associated Logical. Include a directed edge from x to y? Default
+#'   is `FALSE` for the bias-structure DAGs and for `quartet_mediator()`, and
+#'   `TRUE` for `quartet_collider()`, `quartet_confounder()`, and
+#'   `quartet_m_bias()`, whose datasets have x and y associated by
+#'   construction. Other paths can still associate x and y when it is `FALSE`.
 #'   `quartet_time_collider()` has no such argument.
 #' @inheritParams geom_dag
 #'

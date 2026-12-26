@@ -23,7 +23,8 @@ tidy_dagitty(
 Alternatively, name a layout available in \code{ggraph}, such as \code{"nicely"};
 see \code{\link[ggraph:create_layout]{ggraph::create_layout()}} for details. You can also pass the result of
 \code{time_ordered_coords()} directly: the coordinate tibble it returns when
-called with \code{.vars}, or the layout function it returns otherwise.}
+called with \code{.vars} and \code{optimize = FALSE}, or the layout function it
+returns otherwise.}
 
 \item{...}{optional arguments for the layout. When \code{layout} names a layout
 ggdag computes itself, an argument named after one of that layout's own
@@ -36,7 +37,7 @@ argument is passed to \code{ggraph::create_layout()}.}
 \item{use_existing_coords}{(Advanced). Logical. Use the coordinates produced
 by \code{dagitty::coordinates(.dagitty)}? If the coordinates are empty,
 \code{tidy_dagitty()} will generate a layout. Generally, setting this to \code{FALSE}
-is thus only useful when there is a difference in the variables coordinates
+is thus only useful when there is a mismatch between the stored coordinates
 and the variables in the DAG, as sometimes happens when recompiling a DAG.}
 }
 \value{
@@ -61,7 +62,9 @@ tidying it.
 
 The layout is kept in the tidy data. The \code{dagitty} object, which
 \code{\link[=pull_dag]{pull_dag()}} returns, keeps the coordinates it came with, updated to the
-layout, and a DAG that came without coordinates is left without them.
+layout. A DAG that came without coordinates is left without them, unless
+\code{layout} is a data frame of coordinates, which the \code{dagitty} object then
+stores.
 }
 \examples{
 library(dagitty)

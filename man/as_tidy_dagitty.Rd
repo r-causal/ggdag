@@ -42,8 +42,9 @@ as_tidy_dagitty(x, ...)
 )
 }
 \arguments{
-\item{x}{An object to convert into a \code{tidy_dagitty}. Currently supports
-\code{dagitty} and \code{data.frame} objects.}
+\item{x}{An object to convert into a \code{tidy_dagitty}: a \code{dagitty} object, a
+data frame of edges, or a list of character vectors representing
+successive time points.}
 
 \item{...}{optional arguments for the layout. When \code{layout} names a layout
 ggdag computes itself, an argument named after one of that layout's own
@@ -72,12 +73,14 @@ name in the DAG)}
 
 \item{labels}{a named character vector, labels for variables in the DAG}
 
-\item{coords}{coordinates for the DAG nodes. Can be a named list or a
-\code{data.frame} with columns x, y, and name}
+\item{coords}{coordinates for the DAG nodes. Can be a named list of \code{x} and
+\code{y} vectors, a \code{data.frame} with columns x, y, and name, or a layout
+function such as the one \code{\link[=time_ordered_coords]{time_ordered_coords()}} returns}
 
-\item{saturate}{Logical. Saturate the DAG such that there is an edge going
-from every point in the future from a given node? Setting this to \code{TRUE}
-will potentially lead to more edges than present in \code{x}.}
+\item{saturate}{Logical. For a data frame, add an edge from each node to
+every node later in the time order? Setting this to \code{TRUE} can add edges
+that are not present in \code{x}. A list of time points always produces a
+saturated DAG.}
 }
 \value{
 a \code{tidy_dagitty} object

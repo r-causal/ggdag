@@ -73,7 +73,7 @@ allows you to change the scale of the DAG without changing the proportions.}
 
 \item{edge_width}{The width of the edges.}
 
-\item{edge_cap}{The distance, in millimetres, that each edge stops short of
+\item{edge_cap}{The distance, in millimeters, that each edge stops short of
 the center of the node at either end, scaled by \code{size}. When neither this
 argument nor the \code{ggdag.edge_cap} option is set, either edge engine
 stops each end of an edge 2 mm outside the outline of the node drawn
@@ -146,14 +146,15 @@ If \code{use_labels = TRUE}, the default is to use \code{label}.}
 \item{stylized}{Deprecated.}
 
 \item{collider_lines}{logical. Should the plot show paths activated by
-adjusting for a collider? These paths are drawn as dashed ggraph curves
+adjusting for a collider? These paths are drawn as dashed ggplot2 curves
 whatever \code{edge_engine} is in use: they mark an association rather than an
 edge of the DAG, so they stay visibly apart from the arrows the engine
 draws.}
 }
 \value{
-a \code{tidy_dagitty} with a \code{adjusted} column for adjusted
-variables, as well as any biasing paths that arise, or a \code{ggplot}
+\code{control_for()} and \code{adjust_for()} return a \code{tidy_dagitty} with an
+\code{adjusted} column for adjusted variables, as well as rows for any biasing
+paths that adjustment activates. \code{ggdag_adjust()} returns a \code{ggplot}.
 }
 \description{
 Adjust for variables and activate any biasing paths that result

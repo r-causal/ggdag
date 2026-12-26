@@ -5,7 +5,7 @@
 \alias{theme_dag_gray}
 \alias{theme_dag_grey_grid}
 \alias{theme_dag_gray_grid}
-\title{Simple grey themes for DAGs}
+\title{Simple gray themes for DAGs}
 \usage{
 theme_dag_grey(base_size = 12, base_family = "", ...)
 
@@ -25,8 +25,11 @@ replaces the theme's own setting for that element. \code{complete} is the one
 exception: the result takes its completeness from the base theme, so a
 \code{complete} passed here has no effect.}
 }
+\value{
+A complete ggplot2 theme with a gray panel background.
+}
 \description{
-Simple grey themes for DAGs
+Simple gray themes for DAGs
 }
 \examples{
 

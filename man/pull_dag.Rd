@@ -49,7 +49,9 @@ otherwise currently unused.}
 depending on the function.}
 }
 \value{
-a DAG object, e.g. \code{dagitty}, or data frame
+\code{pull_dag()} returns a \code{dagitty} object and \code{pull_dag_data()} the
+tidy data frame. \code{update_dag()} and the replacement functions return the
+updated \code{tidy_dagitty} object.
 }
 \description{
 \code{pull_dag()} and \code{pull_dag_data()} are generic methods to pull components of
@@ -58,7 +60,7 @@ frame associated with it. These methods are recommended over extracting
 components manually, e.g. \code{my_dag$data}, because the internal structure of
 these objects may change over time. Similarly, use \code{update_dag()} if you want
 to sync the data back to the DAG object or override it with another DAG; use
-\code{update_dag_data()} to do update the data frame. This is useful with
+\code{update_dag_data(x) <- value} to replace the data frame. This is useful with
 \code{pull_dag_data()}.
 }
 \examples{

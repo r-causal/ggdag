@@ -154,7 +154,8 @@ draw_key_dag_point <- function(data, params, size) {
 #' entry for plots that show both nodes and edges.
 #'
 #' @param data A data frame containing aesthetic information for the legend key
-#' @param params Additional parameters (not currently used)
+#' @param params Layer parameters. Their `edge_engine` decides how the key
+#'   draws the arrow.
 #' @param size Legend key size (not currently used)
 #'
 #' @return A grob object for the legend key
@@ -233,7 +234,8 @@ draw_key_dag_combined <- function(data, params, size) {
 #' visualizing collider relationships in DAGs.
 #'
 #' @param data A data frame containing aesthetic information for the legend key
-#' @param params Additional parameters (not currently used)
+#' @param params Layer parameters. Their `edge_engine` decides how the key
+#'   draws the arrow.
 #' @param size Legend key size (not currently used)
 #'
 #' @return A grob object for the legend key
@@ -353,7 +355,8 @@ draw_key_dag_collider <- function(data, params, size) {
 #' This is appropriate for edge-specific legends where nodes are not relevant.
 #'
 #' @param data A data frame containing aesthetic information for the legend key
-#' @param params Additional parameters (not currently used)
+#' @param params Layer parameters. Their `edge_engine` decides how the key
+#'   draws the arrow.
 #' @param size Legend key size (not currently used)
 #'
 #' @return A grob object for the legend key

@@ -114,16 +114,20 @@ rather than combining with them. This is most useful for helper functions
 that define both data and aesthetics and shouldn't inherit behaviour from
 the default plot specification, e.g. \code{\link[ggplot2:annotation_borders]{annotation_borders()}}.}
 }
+\value{
+A layer that draws boxed labels at the DAG nodes.
+}
 \description{
 Node text labels
 }
 \section{Aesthetics}{
 
-\code{geom_dag_label} understand the following aesthetics (required aesthetics are in bold):
+\code{geom_dag_label()} understands the following aesthetics (required aesthetics
+are in bold):
 \itemize{
 \item \strong{x}
 \item \strong{y}
-\item \strong{label}
+\item label (defaults to the node name)
 \item alpha
 \item angle
 \item colour
@@ -149,7 +153,7 @@ g |>
   ggplot(aes(x = .data$x, y = .data$y, xend = .data$xend, yend = .data$yend)) +
   geom_dag_edges(aes(
     start_cap = label_rect(name, padding = margin(2.5, 2.5, 2.5, 2.5, "mm")),
-    end_cap = label_rect(name, padding = margin(2.5, 2.5, 2.5, 2.5, "mm"))
+    end_cap = label_rect(to, padding = margin(2.5, 2.5, 2.5, 2.5, "mm"))
   )) +
   geom_dag_label(size = 5, fill = "black", color = "white") +
   theme_dag()

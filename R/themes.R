@@ -12,6 +12,8 @@
 #'   exactly or to within floating-point noise: a multiplicative expansion of
 #'   a zero-width range adds nothing, so such an axis takes an additive
 #'   expansion of an eighth of the other axis's span on each side instead.
+#'
+#' @return A list of continuous x and y scales with expanded ranges.
 #' @export
 expand_plot <- function(
   expand_x = expansion(c(0.10, 0.10)),
@@ -113,10 +115,11 @@ is_zero_range <- function(range) {
 #'   exception: the result takes its completeness from the base theme, so a
 #'   `complete` passed here has no effect.
 #'
+#' @return A complete ggplot2 theme for plotting DAGs.
 #' @export
 #'
 #' @examples
-#' ggdag(m_bias()) + theme_dag_blank() # the default
+#' ggdag(m_bias()) + theme_dag_blank() # equivalent to theme_dag()
 #'
 #' @rdname theme_dag_blank
 #'
@@ -161,7 +164,7 @@ theme_dag_grid <- function(base_size = 12, base_family = "", ...) {
     )
 }
 
-#' Simple grey themes for DAGs
+#' Simple gray themes for DAGs
 #'
 #' @inheritParams ggplot2::theme_grey
 #' @param ... additional arguments passed to `theme()`. A value given here
@@ -169,6 +172,7 @@ theme_dag_grid <- function(base_size = 12, base_family = "", ...) {
 #'   exception: the result takes its completeness from the base theme, so a
 #'   `complete` passed here has no effect.
 #'
+#' @return A complete ggplot2 theme with a gray panel background.
 #' @export
 #'
 #' @rdname theme_dag_grey
@@ -256,9 +260,11 @@ dag_theme <- function(presets, ...) {
 #'   `waiver()`, lists both. A plot whose layers have no rows of one status
 #'   should leave it out: ggplot2 builds each legend key from the rows carrying
 #'   its value, so a status with no rows draws a label beside an empty box.
-#'   The scale keeps both statuses as its limits either way, so the colours and
+#'   The scale keeps both statuses as its limits either way, so the colors and
 #'   shapes do not move when one is left out.
 #'
+#' @return A list of ggplot2 scales for displaying adjustment status and the
+#'   paths that adjustment activates.
 #' @export
 #' @rdname scale_adjusted
 scale_adjusted <- function(
@@ -339,10 +345,11 @@ scale_dag <- function(breaks = ggplot2::waiver()) {
 
 #' Quickly remove plot axes and grids
 #'
-#' `remove_axes()` and `remove_grid()` are convenience functions that removes
+#' `remove_axes()` and `remove_grid()` are convenience functions that remove
 #' the axes and grids from a ggplot, respectively. This is useful when you want
 #' to use an existing theme, e.g. those included in `ggplot2`, for a DAG.
 #'
+#' @return A ggplot2 theme that removes the axes or the panel grid.
 #' @export
 #'
 #' @examples

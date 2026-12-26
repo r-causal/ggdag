@@ -474,7 +474,7 @@ routed_position_keys <- function(x, y) {
 #' Route and draw the edges of one panel
 #'
 #' Runs at draw time, inside the panel viewport, where positions in npc
-#' convert to true millimetres: it calls `route_edges_mm()` on the node discs
+#' convert to true millimeters: it calls `route_edges_mm()` on the node discs
 #' and edge chords of the panel and emits the routed paths as one ggarrow
 #' arrow grob, plus one curve grob per curvature the user set.
 #'
@@ -1193,7 +1193,7 @@ square_end_grob <- function(grob, data, ends, units) {
 #' Resect the ends of a drawn ggarrow grob at the squares they meet
 #'
 #' Runs at draw time, inside the panel viewport, where the paths ggarrow is
-#' about to draw are known in millimetres. Each path is matched to the row it
+#' about to draw are known in millimeters. Each path is matched to the row it
 #' draws by its ends, and an end marked as meeting a square is resected where
 #' the path crosses the square of the half side the row carries, centered on
 #' the node there.
@@ -1552,7 +1552,9 @@ inherited_caps_as_resects <- function(layer, plot_mapping) {
 #'   and will be used as the layer data.
 #' @param arrow_head,arrow_fins,arrow_mid Arrow ornament functions from
 #'   ggarrow (e.g., `ggarrow::arrow_head_wings()`,
-#'   `ggarrow::arrow_head_line()`). Set to `NULL` to suppress an ornament.
+#'   `ggarrow::arrow_head_line()`). Set to `NULL` to suppress an ornament,
+#'   except that `geom_dag_arrows()` draws wings at the fins end of its
+#'   bidirected edges when `arrow_fins = NULL`.
 #' @param length,length_head,length_fins,length_mid Size of arrow ornaments.
 #'   A numeric value sets the size relative to `linewidth`; a
 #'   [grid::unit()] sets an absolute size.
@@ -1563,11 +1565,11 @@ inherited_caps_as_resects <- function(layer, plot_mapping) {
 #'   than the arrow ornaments. Default `FALSE`.
 #' @param mid_place Numeric vector with values between 0 and 1 setting
 #'   positions for interior arrows, or a [grid::unit()] for spacing.
-#' @param resect A numeric value in millimetres to shorten the arrow from both
+#' @param resect A numeric value in millimeters to shorten the arrow from both
 #'   ends, or `NULL` (the default) to leave both ends to auto-resection.
 #'   Overridden by `resect_head`/`resect_fins` if set. `0` is a value like any
 #'   other: it turns auto-resection off and draws the edge up to the node.
-#' @param resect_head,resect_fins Numeric values in millimetres to shorten the
+#' @param resect_head,resect_fins Numeric values in millimeters to shorten the
 #'   arrow from the head or fins end respectively, or `NULL` (the default) to
 #'   leave that end to auto-resection.
 #' @param lineend Line end style: `"butt"` (default), `"round"`, or
@@ -1584,7 +1586,9 @@ inherited_caps_as_resects <- function(layer, plot_mapping) {
 #'   combining with them.
 #' @param ... Other arguments passed on to the layer.
 #'
-#' @return A [ggplot2::layer()] object that can be added to a plot.
+#' @return `geom_dag_arrow()` and `geom_dag_arrow_arc()` return a
+#'   [ggplot2::layer()] object that can be added to a plot. `geom_dag_arrows()`
+#'   returns a list of two layers, one for each edge direction.
 #'
 #' @examples
 #' library(ggplot2)
@@ -1708,7 +1712,7 @@ geom_dag_arrow <- function(
 #' @param angle A numeric value between 0 and 180, giving an amount to skew the
 #'   control points of the curve.
 #' @param ncp The number of control points used to draw the curve. More control
-#'   points creates a smoother curve.
+#'   points create a smoother curve.
 #' @param unset What an edge whose `edge_curvature` is unset (`NA`) is drawn
 #'   as, once some other edge of the layer carries a value. `"chord"` (the
 #'   default) draws it straight, which is what a directed layer wants:
@@ -2247,14 +2251,14 @@ dag_routed_arrow_layer <- function(
 #'
 #' `geom_dag_routed_arrows()` draws DAG edges with the ggarrow engine,
 #' routing every directed edge whose path a node blocks around that node.
-#' The routing happens when the plot is drawn, in the millimetres of the
+#' The routing happens when the plot is drawn, in the millimeters of the
 #' device, so the detour clears the drawn node discs whatever the shape of
 #' the panel and the picture re-routes when the plot is resized. Unblocked
 #' edges stay straight, bidirected edges are drawn as arcs by the same curve
 #' geom [geom_dag_arrows()] uses, and the routing is deterministic: the same
 #' DAG at the same size always draws the same paths. In spline mode an
 #' unblocked edge that would run through another edge's drawn arrowhead is
-#' nudged past it by a few millimetres, so it still reads as straight and
+#' nudged past it by a few millimeters, so it still reads as straight and
 #' the arrowhead is drawn whole.
 #'
 #' Curvature the user set is never rerouted. When the data carries an
@@ -2345,12 +2349,12 @@ dag_routed_arrow_layer <- function(
 #'   edges straight. `"orthogonal"` draws every edge as axis-aligned runs
 #'   with rounded corners, passing the intermediate layers in the gaps
 #'   between them or along a channel beyond them.
-#' @param clearance The daylight in millimetres a routed path keeps beyond
+#' @param clearance The daylight in millimeters a routed path keeps beyond
 #'   the node discs, or `NULL` (the default) for the router's own margin,
 #'   half a node radius with a floor of 1.2 mm.
-#' @param edge_sep The gap in millimetres between two routed paths sharing a
+#' @param edge_sep The gap in millimeters between two routed paths sharing a
 #'   detour, or `NULL` (the default) for the router's own separation.
-#' @param edge_sep_min The gap in millimetres the orthogonal router may
+#' @param edge_sep_min The gap in millimeters the orthogonal router may
 #'   tighten `edge_sep` to when a gap between layers is too narrow for its
 #'   slots at the full separation, or `NULL` (the default) for a quarter of
 #'   the node radius with a floor of 1.5 mm. A value above a separation the

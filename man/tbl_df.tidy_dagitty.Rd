@@ -9,6 +9,9 @@ tbl_df.tidy_dagitty(.tdy_dag)
 \arguments{
 \item{.tdy_dag}{A \code{tidy_dagitty} or \code{dagitty} object}
 }
+\value{
+A tibble containing the tidy DAG data.
+}
 \description{
 Convert a \code{tidy_dagitty} object to tbl_df
 }

@@ -89,11 +89,12 @@ ggdag_paths_fan(
 \arguments{
 \item{.dag}{A \code{tidy_dagitty} or \code{dagitty} object}
 
-\item{from}{A character vector with starting node name(s), or \code{NULL}. If
-\code{NULL}, checks DAG for exposure variable.}
+\item{from}{A single starting node name, or \code{NULL} to use the DAG's
+exposure, which must then be a single variable.}
 
-\item{to}{A character vector with ending node name(s), or \code{NULL}. If \code{NULL},
-checks DAG for outcome variable.}
+\item{to}{A single ending node name, or \code{NULL} to use the DAG's outcome,
+which must then be a single variable. Use \code{\link[=query_paths]{query_paths()}} to examine
+several endpoint pairs.}
 
 \item{adjust_for}{character vector, a set of variables to control for.
 Default is \code{NULL}.}
@@ -106,7 +107,8 @@ is not useful except for the most simple models.}
 
 \item{paths_only}{logical. Should only open paths be returned? Default is
 \code{FALSE}, which includes every variable and edge in the DAG regardless
-if they are part of the path.}
+of whether they are part of the path. If no path is open, the whole DAG
+is returned, with \code{NA} in \code{path} and \code{path_type}, either way.}
 
 \item{...}{additional arguments passed to \code{tidy_dagitty()}}
 
@@ -133,7 +135,7 @@ allows you to change the scale of the DAG without changing the proportions.}
 
 \item{edge_width}{The width of the edges.}
 
-\item{edge_cap}{The distance, in millimetres, that each edge stops short of
+\item{edge_cap}{The distance, in millimeters, that each edge stops short of
 the center of the node at either end, scaled by \code{size}. When neither this
 argument nor the \code{ggdag.edge_cap} option is set, either edge engine
 stops each end of an edge 2 mm outside the outline of the node drawn
@@ -215,9 +217,10 @@ exposure), or "other" (any other path, such as one through a collider), or
 a \code{ggplot}.
 }
 \description{
-\code{dag_paths} finds open paths between a given exposure and outcome.
-\code{ggdag_paths} and \code{ggdag_paths_fan} plot all open paths. See
-\code{\link[dagitty:paths]{dagitty::paths()}} for details.
+\code{dag_paths} finds open paths between a given exposure and outcome, among
+the paths \code{\link[dagitty:paths]{dagitty::paths()}} enumerates up to \code{limit}. \code{ggdag_paths} and
+\code{ggdag_paths_fan} plot those open paths. See \code{\link[dagitty:paths]{dagitty::paths()}} for
+details.
 }
 \details{
 \code{ggdag_paths_fan()} draws one copy of each edge per open path and spreads
