@@ -224,6 +224,7 @@ slice.tidy_dagitty <- function(.data, ..., .dots = list()) {
 }
 
 #' @name dplyr
+#' @method select_ tidy_dagitty
 #' @export
 #' @importFrom dplyr select_
 select_.tidy_dagitty <- function(.data, ..., .dots = list()) {
@@ -232,6 +233,7 @@ select_.tidy_dagitty <- function(.data, ..., .dots = list()) {
 }
 
 #' @name dplyr
+#' @method filter_ tidy_dagitty
 #' @export
 #' @importFrom dplyr filter_
 filter_.tidy_dagitty <- function(.data, ..., .dots = list()) {
@@ -240,6 +242,7 @@ filter_.tidy_dagitty <- function(.data, ..., .dots = list()) {
 }
 
 #' @name dplyr
+#' @method mutate_ tidy_dagitty
 #' @export
 #' @importFrom dplyr mutate_
 mutate_.tidy_dagitty <- function(.data, ..., .dots = list()) {
@@ -248,6 +251,7 @@ mutate_.tidy_dagitty <- function(.data, ..., .dots = list()) {
 }
 
 #' @name dplyr
+#' @method summarise_ tidy_dagitty
 #' @export
 #' @importFrom dplyr summarise_
 summarise_.tidy_dagitty <- function(.data, ..., .dots = list()) {
@@ -256,6 +260,7 @@ summarise_.tidy_dagitty <- function(.data, ..., .dots = list()) {
 }
 
 #' @name dplyr
+#' @method arrange_ tidy_dagitty
 #' @export
 #' @importFrom dplyr arrange_
 arrange_.tidy_dagitty <- function(.data, ..., .dots = list()) {
@@ -264,6 +269,7 @@ arrange_.tidy_dagitty <- function(.data, ..., .dots = list()) {
 }
 
 #' @name dplyr
+#' @method slice_ tidy_dagitty
 #' @export
 #' @importFrom dplyr slice_
 slice_.tidy_dagitty <- function(.data, ..., .dots = list()) {
