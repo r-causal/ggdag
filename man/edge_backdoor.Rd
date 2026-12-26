@@ -33,8 +33,10 @@ Default is \code{NULL}.}
 \value{
 A \code{tidy_dagitty} object with additional columns:
 \itemize{
-\item \code{path_type}: "direct", "backdoor", "other", or "both" classification for
-each edge
+\item \code{path_type}: the kind of path each edge lies on, "direct", "backdoor",
+or "other", or "both" for an edge that lies on paths of more than one
+of those kinds. Each path is classified as one of the first three; an
+edge shared by paths of different kinds is "both"
 \item \code{open}: logical indicating if the edge is part of an open path
 }
 }

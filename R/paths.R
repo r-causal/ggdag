@@ -755,8 +755,10 @@ extract_edges_from_paths <- function(paths) {
 #'   `FALSE`, includes information about closed paths as well.
 #'
 #' @return A `tidy_dagitty` object with additional columns:
-#'   * `path_type`: "direct", "backdoor", "other", or "both" classification for
-#'     each edge
+#'   * `path_type`: the kind of path each edge lies on, "direct", "backdoor",
+#'     or "other", or "both" for an edge that lies on paths of more than one
+#'     of those kinds. Each path is classified as one of the first three; an
+#'     edge shared by paths of different kinds is "both"
 #'   * `open`: logical indicating if the edge is part of an open path
 #'
 #' @details
