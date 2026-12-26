@@ -154,6 +154,20 @@ test_that("edges are correctly pruned from the DAG", {
   )
 })
 
+test_that("dag_prune() takes a dagitty object, as dag_saturate() does", {
+  dag <- dagify(y ~ x + z, x ~ z, coords = time_ordered_coords())
+
+  pruned_dag <- dag_prune(dag, c("z" = "x"))
+
+  expect_s3_class(pruned_dag, "tidy_dagitty")
+  expect_equal(
+    pull_dag(pruned_dag),
+    pull_dag(dag_prune(tidy_dagitty(dag), c("z" = "x")))
+  )
+  expect_false(is_adjacent(pruned_dag, "z", "x"))
+  expect_true(is_adjacent(pruned_dag, "z", "y"))
+})
+
 test_that("dag_prune() keeps a node when all of its edges are pruned at once", {
   withr::local_seed(1234)
   .tdy_dag <- tidy_dagitty(dagify(x ~ z, y ~ z))
