@@ -22,3 +22,8 @@ A custom legend key function that displays a collider pattern with two
 nodes pointing to one central node. This is particularly useful for
 visualizing collider relationships in DAGs.
 }
+\examples{
+dag <- dagify(m ~ x + y, y ~ z, x ~ z)
+
+ggdag_adjust(dag, "m", key_glyph = draw_key_dag_collider)
+}

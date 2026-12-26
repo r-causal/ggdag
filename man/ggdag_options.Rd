@@ -154,13 +154,22 @@ repelled from: the points traced along each edge and the disc filling each
 node. It is useful for understanding why a label came to rest where it did.
 }
 \examples{
+# Keep the options already set, to restore them at the end
+saved <- ggdag_options_get()
+
 # Set global options
 old <- ggdag_options_set(node_size = 20, text_size = 5)
 
 # Check current value
 ggdag_options_get("node_size")
 
-# Reset to defaults
+# Restore the previous values of the options just set
+do.call(ggdag_options_set, old)
+
+# Reset every option to its default
 ggdag_options_reset()
+
+# Restore the options that were set before
+do.call(ggdag_options_set, saved)
 
 }

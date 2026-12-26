@@ -51,3 +51,11 @@ sometimes used to demarcate opened pathways, and \code{scale_adjusted()} does th
 whenever \code{\link[=geom_dag_collider_edges]{geom_dag_collider_edges()}} is used. \code{scale_dag()} is deprecated in
 favor of \code{scale_adjusted()}.
 }
+\examples{
+dag <- dagify(y ~ x + z, x ~ z)
+
+ggplot(control_for(dag, "z"), aes_dag(shape = adjusted, color = adjusted)) +
+  geom_dag() +
+  scale_adjusted() +
+  theme_dag()
+}

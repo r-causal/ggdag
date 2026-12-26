@@ -21,3 +21,11 @@ A grob object for the legend key
 A custom legend key function that displays only an arrow (edge) without nodes.
 This is appropriate for edge-specific legends where nodes are not relevant.
 }
+\examples{
+dag <- dagify(y ~ x + z, x ~ z)
+
+ggplot(tidy_dagitty(dag), aes_dag()) +
+  geom_dag_edges(aes(edge_colour = to), key_glyph = draw_key_dag_edge) +
+  geom_dag_point() +
+  theme_dag()
+}

@@ -15,3 +15,8 @@ A tibble containing the tidy DAG data.
 \description{
 Convert a \code{tidy_dagitty} object to tbl_df
 }
+\examples{
+dag <- dagify(y ~ x + z, x ~ z)
+tidy_dag <- tidy_dagitty(dag)
+tbl_df.tidy_dagitty(tidy_dag)
+}

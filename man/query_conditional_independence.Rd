@@ -120,3 +120,17 @@ by a given DAG. These serve as potential robustness checks for your DAG.
 the DAG on a given dataset. \code{ggdag_conditional_independence()} plots the
 results as a forest plot.
 }
+\examples{
+dag <- dagify(y ~ m, m ~ x)
+query_conditional_independence(dag)
+
+set.seed(1)
+df <- data.frame(x = rnorm(100))
+df$m <- df$x + rnorm(100)
+df$y <- df$m + rnorm(100)
+
+test_results <- test_conditional_independence(dag, df)
+test_results
+ggdag_conditional_independence(test_results)
+
+}

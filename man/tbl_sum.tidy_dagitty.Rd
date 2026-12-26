@@ -17,4 +17,9 @@ A named character vector
 \description{
 Provide a succinct summary of a tidy_dagitty object
 }
+\examples{
+dag <- dagify(y ~ x + z, x ~ z)
+tidy_dag <- tidy_dagitty(dag)
+pillar::tbl_sum(tidy_dag)
+}
 \keyword{internal}

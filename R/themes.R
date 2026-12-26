@@ -14,6 +14,12 @@
 #'   expansion of an eighth of the other axis's span on each side instead.
 #'
 #' @return A list of continuous x and y scales with expanded ranges.
+#' @examples
+#' dag <- dagify(y ~ x + z, x ~ z)
+#'
+#' ggplot(tidy_dagitty(dag), aes_dag()) +
+#'   geom_dag() +
+#'   expand_plot(expand_x = expansion(c(0.2, 0.2)))
 #' @export
 expand_plot <- function(
   expand_x = expansion(c(0.10, 0.10)),
@@ -265,6 +271,13 @@ dag_theme <- function(presets, ...) {
 #'
 #' @return A list of ggplot2 scales for displaying adjustment status and the
 #'   paths that adjustment activates.
+#' @examples
+#' dag <- dagify(y ~ x + z, x ~ z)
+#'
+#' ggplot(control_for(dag, "z"), aes_dag(shape = adjusted, color = adjusted)) +
+#'   geom_dag() +
+#'   scale_adjusted() +
+#'   theme_dag()
 #' @export
 #' @rdname scale_adjusted
 scale_adjusted <- function(

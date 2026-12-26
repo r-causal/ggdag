@@ -23,3 +23,7 @@ A tibble of the DAG's nodes, edges, and coordinates for plotting.
 \description{
 Fortify a \code{tidy_dagitty} object for \code{ggplot2}
 }
+\examples{
+dag <- dagify(y ~ x + z, x ~ z)
+fortify(dag)
+}

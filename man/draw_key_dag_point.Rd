@@ -21,3 +21,10 @@ A custom legend key function that draws points at 25\% of their normal size
 with proportionally sized legend boxes. This creates much more compact
 legends while maintaining visual clarity.
 }
+\examples{
+dag <- dagify(y ~ x + z, x ~ z)
+
+ggplot(node_status(dag), aes_dag(color = status)) +
+  geom_dag(key_glyph = draw_key_dag_point) +
+  theme_dag()
+}

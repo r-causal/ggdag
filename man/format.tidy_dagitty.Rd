@@ -23,4 +23,9 @@ Character vector of formatted output
 \description{
 Format a \code{tidy_dagitty} object
 }
+\examples{
+dag <- dagify(y ~ x + z, x ~ z)
+tidy_dag <- tidy_dagitty(dag)
+format(tidy_dag)
+}
 \keyword{internal}

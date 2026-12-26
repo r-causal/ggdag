@@ -17,3 +17,8 @@
 \description{
 Print a \code{tidy_dagitty}
 }
+\examples{
+dag <- dagify(y ~ x + z, x ~ z)
+tidy_dag <- tidy_dagitty(dag)
+print(tidy_dag)
+}

@@ -22,3 +22,10 @@ A custom legend key function that displays a complete DAG representation
 showing two nodes connected by an arrow. This provides a unified legend
 entry for plots that show both nodes and edges.
 }
+\examples{
+dag <- dagify(y ~ x + z, x ~ z)
+
+ggplot(node_status(dag), aes_dag(color = status)) +
+  geom_dag(key_glyph = draw_key_dag_combined) +
+  theme_dag()
+}

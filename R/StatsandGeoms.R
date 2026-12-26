@@ -118,6 +118,12 @@ key_point_shape <- function(shape) {
 #' @param size Legend key size (not currently used)
 #'
 #' @return A grob object for the legend key
+#' @examples
+#' dag <- dagify(y ~ x + z, x ~ z)
+#'
+#' ggplot(node_status(dag), aes_dag(color = status)) +
+#'   geom_dag(key_glyph = draw_key_dag_point) +
+#'   theme_dag()
 #' @export
 draw_key_dag_point <- function(data, params, size) {
   scale_factor <- 0.25
@@ -159,6 +165,12 @@ draw_key_dag_point <- function(data, params, size) {
 #' @param size Legend key size (not currently used)
 #'
 #' @return A grob object for the legend key
+#' @examples
+#' dag <- dagify(y ~ x + z, x ~ z)
+#'
+#' ggplot(node_status(dag), aes_dag(color = status)) +
+#'   geom_dag(key_glyph = draw_key_dag_combined) +
+#'   theme_dag()
 #' @export
 draw_key_dag_combined <- function(data, params, size) {
   grob <- grobTree(
@@ -239,6 +251,10 @@ draw_key_dag_combined <- function(data, params, size) {
 #' @param size Legend key size (not currently used)
 #'
 #' @return A grob object for the legend key
+#' @examples
+#' dag <- dagify(m ~ x + y, y ~ z, x ~ z)
+#'
+#' ggdag_adjust(dag, "m", key_glyph = draw_key_dag_collider)
 #' @export
 draw_key_dag_collider <- function(data, params, size) {
   grob <- grobTree(
@@ -360,6 +376,13 @@ draw_key_dag_collider <- function(data, params, size) {
 #' @param size Legend key size (not currently used)
 #'
 #' @return A grob object for the legend key
+#' @examples
+#' dag <- dagify(y ~ x + z, x ~ z)
+#'
+#' ggplot(tidy_dagitty(dag), aes_dag()) +
+#'   geom_dag_edges(aes(edge_colour = to), key_glyph = draw_key_dag_edge) +
+#'   geom_dag_point() +
+#'   theme_dag()
 #' @export
 draw_key_dag_edge <- function(data, params, size) {
   # always use a single arrow head

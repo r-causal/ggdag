@@ -26,3 +26,10 @@ scales expanded to fit the nodes.
 \description{
 Create a new ggplot
 }
+\examples{
+dag <- dagify(y ~ x + z, x ~ z)
+
+ggplot(tidy_dagitty(dag), aes_dag()) +
+  geom_dag() +
+  theme_dag()
+}

@@ -25,3 +25,8 @@ A data frame containing the tidy DAG data.
 \description{
 Convert a \code{tidy_dagitty} object to data.frame
 }
+\examples{
+dag <- dagify(y ~ x + z, x ~ z)
+tidy_dag <- tidy_dagitty(dag)
+as.data.frame(tidy_dag)
+}

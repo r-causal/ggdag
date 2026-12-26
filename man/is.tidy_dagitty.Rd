@@ -15,3 +15,8 @@ is.tidy_dagitty(x)
 \description{
 Test for object class for tidy_dagitty
 }
+\examples{
+dag <- dagify(y ~ x + z, x ~ z)
+is.tidy_dagitty(dag)
+is.tidy_dagitty(tidy_dagitty(dag))
+}

@@ -28,3 +28,8 @@ A tibble containing the tidy DAG data.
 \description{
 Convert a \code{tidy_dagitty} object to tbl
 }
+\examples{
+dag <- dagify(y ~ x + z, x ~ z)
+tidy_dag <- tidy_dagitty(dag)
+dplyr::as_tibble(tidy_dag)
+}

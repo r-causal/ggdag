@@ -27,3 +27,10 @@ A list of continuous x and y scales with expanded ranges.
 ggplot, as the large node sizes in a DAG will often get clipped in themes
 that don't have DAGs in mind.
 }
+\examples{
+dag <- dagify(y ~ x + z, x ~ z)
+
+ggplot(tidy_dagitty(dag), aes_dag()) +
+  geom_dag() +
+  expand_plot(expand_x = expansion(c(0.2, 0.2)))
+}

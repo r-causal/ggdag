@@ -23,6 +23,19 @@
 #' @return Either a tibble summarizing the conditional independencies in the DAG
 #'   or test results, or a ggplot of the results.
 #'
+#' @examples
+#' dag <- dagify(y ~ m, m ~ x)
+#' query_conditional_independence(dag)
+#'
+#' set.seed(1)
+#' df <- data.frame(x = rnorm(100))
+#' df$m <- df$x + rnorm(100)
+#' df$y <- df$m + rnorm(100)
+#'
+#' test_results <- test_conditional_independence(dag, df)
+#' test_results
+#' ggdag_conditional_independence(test_results)
+#'
 #' @export
 query_conditional_independence <- function(
   .tdy_dag,

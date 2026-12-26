@@ -720,6 +720,10 @@ check_verboten_layout <- function(layout) {
 #' @param x object to be tested
 #'
 #' @return `TRUE` if `x` inherits from `tidy_dagitty`, otherwise `FALSE`.
+#' @examples
+#' dag <- dagify(y ~ x + z, x ~ z)
+#' is.tidy_dagitty(dag)
+#' is.tidy_dagitty(tidy_dagitty(dag))
 #' @export
 is.tidy_dagitty <- function(x) {
   inherits(x, "tidy_dagitty")
@@ -732,6 +736,9 @@ is.tidy_dagitty <- function(x) {
 #' @param ... (not used)
 #'
 #' @return A tibble of the DAG's nodes, edges, and coordinates for plotting.
+#' @examples
+#' dag <- dagify(y ~ x + z, x ~ z)
+#' fortify(dag)
 #' @export
 #' @importFrom ggplot2 fortify
 #'
@@ -762,6 +769,10 @@ fortify.dagitty <- function(model, data = NULL, ...) {
 #' @param ... optional arguments passed to `as.data.frame()`
 #'
 #' @return A data frame containing the tidy DAG data.
+#' @examples
+#' dag <- dagify(y ~ x + z, x ~ z)
+#' tidy_dag <- tidy_dagitty(dag)
+#' as.data.frame(tidy_dag)
 #' @export
 as.data.frame.tidy_dagitty <- function(
   x,
@@ -782,6 +793,10 @@ as.data.frame.tidy_dagitty <- function(
 #' @inheritParams dag_params
 #'
 #' @return A tibble containing the tidy DAG data.
+#' @examples
+#' dag <- dagify(y ~ x + z, x ~ z)
+#' tidy_dag <- tidy_dagitty(dag)
+#' tbl_df.tidy_dagitty(tidy_dag)
 #' @export
 #' @importFrom dplyr tbl_df
 tbl_df.tidy_dagitty <- function(.tdy_dag) {
@@ -801,6 +816,10 @@ tbl_df.tidy_dagitty <- function(.tdy_dag) {
 #' @param ... optional arguments passed to [`dplyr::as_tibble()`]
 #'
 #' @return A tibble containing the tidy DAG data.
+#' @examples
+#' dag <- dagify(y ~ x + z, x ~ z)
+#' tidy_dag <- tidy_dagitty(dag)
+#' dplyr::as_tibble(tidy_dag)
 #' @export
 #' @method as.tbl tidy_dagitty
 #' @importFrom dplyr as.tbl as_tibble
@@ -835,6 +854,10 @@ subtle_inline <- function(text, .envir = parent.frame()) {
 #' @param ... Ignored
 #'
 #' @return A named character vector
+#' @examples
+#' dag <- dagify(y ~ x + z, x ~ z)
+#' tidy_dag <- tidy_dagitty(dag)
+#' pillar::tbl_sum(tidy_dag)
 #' @export
 #' @keywords internal
 #' @importFrom pillar tbl_sum
@@ -961,6 +984,10 @@ tbl_sum.tidy_dagitty <- function(x, ...) {
 #' @param n_extra Number of extra columns to print
 #'
 #' @return Character vector of formatted output
+#' @examples
+#' dag <- dagify(y ~ x + z, x ~ z)
+#' tidy_dag <- tidy_dagitty(dag)
+#' format(tidy_dag)
 #' @export
 #' @keywords internal
 format.tidy_dagitty <- function(
@@ -1021,6 +1048,10 @@ tbl_format_footer.tidy_dagitty <- function(x, setup, ...) {
 #' @param ... optional arguments passed to `format()`
 #'
 #' @return `x`, invisibly.
+#' @examples
+#' dag <- dagify(y ~ x + z, x ~ z)
+#' tidy_dag <- tidy_dagitty(dag)
+#' print(tidy_dag)
 #' @export
 print.tidy_dagitty <- function(x, ...) {
   # Use pillar's formatting system to include footer
