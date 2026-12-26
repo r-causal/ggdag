@@ -10,6 +10,7 @@
 #' @param ... additional arguments passed to `tidy_dagitty()`, which lays out
 #'   the canonical DAG. `use_existing_coords` is not among them: the latent
 #'   variables that the canonical form introduces have no coordinates to reuse.
+#' @inheritParams edge_cap_params
 #' @inheritParams geom_dag
 #'
 #' @return a `tidy_dagitty` that includes L or a `ggplot`
@@ -41,8 +42,15 @@ node_canonical <- function(.dag, ...) {
     )
   }
 
-  .dag <- if_not_tidy_daggity(.dag)
-  canonical_dag <- dagitty::canonicalize(pull_dag(.dag))$g
+  # Only the DAG and its labels are read here, so a dagitty object is used as
+  # it is: tidying it would lay out a graph whose coordinates are thrown away
+  if (!inherits(.dag, "dagitty")) {
+    .dag <- pull_dag(if_not_tidy_daggity(.dag))
+  }
+  # dagitty canonicalizes other graph types too, or fails on them with an
+  # error of its own, so the type is checked here as tidying it would have
+  check_dag_graph_type(.dag, arg = ".dag")
+  canonical_dag <- dagitty::canonicalize(.dag)$g
 
   # dagitty builds the canonical graph from scratch, so carry the labels of the
   # input DAG over to the nodes that survive; the latent variables it
@@ -69,14 +77,15 @@ ggdag_canonical <- function(
   text_col = ggdag_option("text_col", "white"),
   label_col = ggdag_option("label_col", "black"),
   edge_width = ggdag_option("edge_width", 0.6),
-  edge_cap = ggdag_option("edge_cap", 8),
+  edge_cap = ggdag_option("edge_cap", NULL),
   arrow_length = ggdag_option("arrow_length", 5),
   use_edges = ggdag_option("use_edges", TRUE),
   use_nodes = ggdag_option("use_nodes", TRUE),
   use_stylized = ggdag_option("use_stylized", FALSE),
   use_text = ggdag_option("use_text", TRUE),
   use_labels = ggdag_option("use_labels", FALSE),
-  label_geom = ggdag_option("label_geom", geom_dag_label_repel),
+  label_geom = ggdag_option("label_geom", geom_dag_label_auto),
+  label_wrap = ggdag_option("label_wrap", NULL),
   unified_legend = TRUE,
   key_glyph = NULL,
   text = NULL,
@@ -87,6 +96,7 @@ ggdag_canonical <- function(
   if (missing(edge_type)) {
     edge_type <- ggdag_option("edge_type", "link_arc")
   }
+  local_layout_edges(edge_type)
 
   # `node_canonical()` lays the canonical DAG out, so that is where `...`
   # belongs; laying out the input first would only throw the coordinates away
@@ -108,6 +118,7 @@ ggdag_canonical <- function(
       use_text = use_text,
       use_labels = use_labels,
       label_geom = label_geom,
+      label_wrap = label_wrap,
       unified_legend = unified_legend,
       key_glyph = key_glyph,
       text = !!rlang::enquo(text),

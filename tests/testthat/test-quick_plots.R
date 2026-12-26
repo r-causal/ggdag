@@ -81,6 +81,31 @@ test_that("quick plots forward edge_type correctly", {
   )
 })
 
+
+test_that("the quick plotters bend their ggraph arcs by the curvature option", {
+  withr::local_options(ggdag.edge_engine = "ggraph")
+  local_ggdag_option_state()
+
+  dag <- dagify(y ~ x + z, x ~ z, exposure = "x", outcome = "y")
+
+  # `ggdag_paths()` builds its own ggraph edge layers so that it can colour
+  # them by path, and `ggdag_collider_triangle()` goes through `geom_dag()`
+  path_arcs <- function() {
+    arc_edge_strengths(ggdag_paths(dag, edge_type = "arc")$layers)
+  }
+  triangle_arcs <- function() {
+    arc_edge_strengths(ggdag_collider_triangle(edge_type = "arc")$layers)
+  }
+
+  expect_equal(unique(path_arcs()), 0.3)
+  expect_equal(unique(triangle_arcs()), 0.3)
+
+  ggdag_options_set(curvature = 0.5)
+
+  expect_equal(unique(path_arcs()), 0.5)
+  expect_equal(unique(triangle_arcs()), 0.5)
+})
+
 # The ten wrappers in R/quick_plots.R, each callable with no arguments.
 quick_plot_wrappers <- function() {
   list(
@@ -138,6 +163,8 @@ test_that("quartet wrappers forward text to the text layer", {
 })
 
 test_that("quick plot wrappers forward label to the repelling label layer", {
+  withr::local_options(ggdag.label_geom = geom_dag_label_repel)
+
   expect_equal(
     repel_label_expr(ggdag_m_bias(use_labels = TRUE, label = name)),
     repel_label_expr(ggdag(m_bias(), use_labels = TRUE, label = name))
@@ -179,8 +206,6 @@ test_that("unified_legend = FALSE shows the edge legend in a quick plot wrapper"
 })
 
 test_that("quick plot wrappers accept edge_engine", {
-  skip_if_not_installed("ggarrow")
-
   purrr::walk(quick_plot_wrappers(), function(wrapper) {
     p <- wrapper(edge_engine = "ggarrow")
     expect_s3_class(p, "gg")
@@ -189,8 +214,6 @@ test_that("quick plot wrappers accept edge_engine", {
 })
 
 test_that("a quick plot wrapper chooses the engine without the global option", {
-  skip_if_not_installed("ggarrow")
-
   expect_doppelganger(
     "ggdag_m_bias() with the ggarrow engine",
     ggdag_m_bias(edge_engine = "ggarrow")

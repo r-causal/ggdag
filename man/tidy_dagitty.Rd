@@ -7,7 +7,7 @@
 tidy_dagitty(
   .dagitty,
   seed = NULL,
-  layout = ggdag_option("layout", "nicely"),
+  layout = ggdag_option("layout", "time_ordered"),
   ...,
   use_existing_coords = TRUE
 )
@@ -17,14 +17,22 @@ tidy_dagitty(
 
 \item{seed}{a numeric seed for reproducible layout generation}
 
-\item{layout}{a layout available in \code{ggraph}. See \code{\link[ggraph:create_layout]{ggraph::create_layout()}}
-for details. Alternatively, \code{"time_ordered"} will use
-\code{time_ordered_coords()} to algorithmically sort the graph by time. You can
-also pass the result of \code{time_ordered_coords()} directly: either the
-function returned when called with no arguments, or the coordinate tibble
-returned when called with arguments.}
+\item{layout}{the layout to use. The default, \code{"time_ordered"}, uses
+\code{time_ordered_coords()} to algorithmically sort the graph by time. The
+\code{layout} option of \code{\link[=ggdag_options_set]{ggdag_options_set()}} changes that default.
+Alternatively, name a layout available in \code{ggraph}, such as \code{"nicely"};
+see \code{\link[ggraph:create_layout]{ggraph::create_layout()}} for details. You can also pass the result of
+\code{time_ordered_coords()} directly: the layout function it returns, or the
+coordinate tibble it returns when called with \code{.vars} and
+\code{optimize = FALSE}.}
 
-\item{...}{optional arguments passed to \code{ggraph::create_layout()}}
+\item{...}{optional arguments for the layout. When \code{layout} names a layout
+ggdag computes itself, an argument named after one of that layout's own
+arguments is passed to it: \code{"time_ordered"} takes the arguments of
+\code{\link[=time_ordered_coords]{time_ordered_coords()}}, so, for instance,
+\verb{layout = "time_ordered", adjust_exposure_outcome = FALSE} leaves a
+contemporaneous exposure and outcome in the same time period. Every other
+argument is passed to \code{ggraph::create_layout()}.}
 
 \item{use_existing_coords}{(Advanced). Logical. Use the coordinates produced
 by \code{dagitty::coordinates(.dagitty)}? If the coordinates are empty,
@@ -37,6 +45,20 @@ a \code{tidy_dagitty} object
 }
 \description{
 Tidy a \code{dagitty} object
+}
+\details{
+The time-ordered layout keeps nodes clear of the edges as they will be
+drawn, so it lays the DAG out for the \code{edge_type} and \code{edge_engine} options
+of \code{\link[=ggdag_options_set]{ggdag_options_set()}} in force when the layout is computed. \code{\link[=ggdag]{ggdag()}} and
+the quick plotting functions that lay a DAG out themselves use their own
+\code{edge_type} and \code{edge_engine} arguments instead. That includes a DAG
+tidied inside the call, such as \code{ggdag(tidy_dagitty(dag), edge_type = "arc")} or \code{dag_saturate(dag) |> ggdag(edge_type = "arc")}: R evaluates
+an argument only when the function first uses it, so the DAG is tidied
+after the plotting function has handed the layout its edge arguments. A
+DAG tidied beforehand, as in \code{td <- tidy_dagitty(dag)} followed by
+\code{ggdag(td, edge_type = "arc")}, keeps the layout it was given then, so to
+draw one with arcs, set \code{ggdag_options_set(edge_type = "arc")} before
+tidying it.
 }
 \examples{
 library(dagitty)

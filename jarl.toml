@@ -1,0 +1,4 @@
+[lint]
+
+[lint.per-file-ignores]
+"tests/**" = ["implicit_assignment"]

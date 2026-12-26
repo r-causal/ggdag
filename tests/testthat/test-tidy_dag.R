@@ -377,8 +377,8 @@ test_that("visual: as_tidy_dagitty() renders isolated nodes", {
     data.frame(name = c("a", "b", "c"), to = c("b", NA, NA)),
     seed = 42
   )
-  # never record a baseline that is missing the isolated node
-  skip_if_not(setequal(unique(pull_dag_data(tidy_dag)$name), c("a", "b", "c")))
+  # a regression here must fail, not skip
+  expect_true(setequal(unique(pull_dag_data(tidy_dag)$name), c("a", "b", "c")))
   expect_doppelganger("as_tidy_dagitty renders isolated nodes", ggdag(tidy_dag))
 })
 
@@ -479,8 +479,8 @@ test_that("visual: partial coordinates are completed by the layout", {
     coords = list(x = c(x = 0, y = 1), y = c(x = 0, y = 0))
   )
   tidy_dag <- suppressMessages(tidy_dagitty(dag))
-  # never record a baseline that still carries missing coordinates
-  skip_if_not(!anyNA(pull_dag_data(tidy_dag)$x))
+  # a regression here must fail, not skip
+  expect_false(anyNA(pull_dag_data(tidy_dag)$x))
   expect_doppelganger(
     "partial coordinates completed by layout",
     ggdag(tidy_dag)
@@ -597,8 +597,8 @@ test_that("visual: as_tidy_dagitty() renders supplied labels", {
       labels = c("c" = "confounder", "x" = "exposure", "y" = "outcome"),
       seed = 1234
     )
-  # never record a baseline from a DAG that dropped its labels
-  skip_if_not("label" %in% names(pull_dag_data(tidy_dag)))
+  # a regression here must fail, not skip
+  expect_true("label" %in% names(pull_dag_data(tidy_dag)))
   expect_doppelganger(
     "as_tidy_dagitty renders supplied labels",
     ggdag(tidy_dag, use_labels = TRUE)
@@ -623,11 +623,11 @@ test_that("as_tidy_dagitty() errors informatively on an empty list", {
 })
 
 test_that("as_tidy_dagitty() empty list error message", {
-  # never record a baseline from the pre-fix base R error
-  skip_if_not(inherits(
+  # a regression here must fail, not skip
+  expect_s3_class(
     tryCatch(as_tidy_dagitty(list()), error = identity),
     "ggdag_type_error"
-  ))
+  )
 
   expect_ggdag_error(as_tidy_dagitty(list()))
 })
@@ -644,11 +644,11 @@ test_that("as_tidy_dagitty() errors informatively on empty time points", {
 })
 
 test_that("as_tidy_dagitty() empty time point error message", {
-  # never record a baseline from the pre-fix compile_dag_from_df() error
-  skip_if_not(inherits(
+  # a regression here must fail, not skip
+  expect_s3_class(
     tryCatch(as_tidy_dagitty(list(character(0))), error = identity),
     "ggdag_type_error"
-  ))
+  )
 
   expect_ggdag_error(as_tidy_dagitty(list(character(0))))
   expect_ggdag_error(as_tidy_dagitty(list("a", character(0))))
@@ -672,8 +672,8 @@ test_that("as_tidy_dagitty() rejects unsupported direction values", {
 })
 
 test_that("as_tidy_dagitty() direction error message", {
-  # never record a baseline from the pre-fix silent coercion
-  skip_if_not(inherits(
+  # a regression here must fail, not skip
+  expect_s3_class(
     tryCatch(
       as_tidy_dagitty(
         data.frame(name = "a", to = "b", direction = "<-"),
@@ -682,7 +682,7 @@ test_that("as_tidy_dagitty() direction error message", {
       error = identity
     ),
     "ggdag_dag_error"
-  ))
+  )
 
   expect_ggdag_error(
     as_tidy_dagitty(
@@ -714,4 +714,136 @@ test_that("as_tidy_dagitty() keeps supported direction values in sync", {
     seed = 1234
   )
   expect_equal(n_edges(node_only), 1)
+})
+
+test_that("as_tidy_dagitty() passes the time-ordered layout's own arguments on", {
+  # The size guard tells the reader to set `force_y = FALSE`, so every entry
+  # point that lays a DAG out time-ordered takes it
+  time_points <- list(c("a", "b"), c("c", "d", "e"), "f")
+  evenly <- tidy_node_coords(as_tidy_dagitty(time_points, force_y = FALSE))
+  expect_false(identical(
+    evenly,
+    tidy_node_coords(as_tidy_dagitty(time_points))
+  ))
+  expect_identical(
+    evenly,
+    tidy_node_coords(
+      as_tidy_dagitty(
+        time_points,
+        layout = time_ordered_coords(force_y = FALSE)
+      )
+    )
+  )
+
+  edges <- data.frame(name = c("a", "a", "b"), to = c("b", "c", "c"))
+  evenly <- tidy_node_coords(as_tidy_dagitty(edges, force_y = FALSE))
+  expect_false(identical(evenly, tidy_node_coords(as_tidy_dagitty(edges))))
+  expect_identical(
+    evenly,
+    tidy_node_coords(
+      as_tidy_dagitty(edges, layout = time_ordered_coords(force_y = FALSE))
+    )
+  )
+})
+
+test_that("force_y = FALSE silences the size guard in as_tidy_dagitty()", {
+  # 22 time points of 3, saturated, is too large to refine
+  time_points <- lapply(1:22, function(i) paste0("t", i, "_", 1:3))
+  expect_message(
+    as_tidy_dagitty(time_points),
+    "force_y = FALSE",
+    class = "ggdag_layout_size_guard"
+  )
+  expect_no_message(
+    as_tidy_dagitty(time_points, force_y = FALSE),
+    class = "ggdag_layout_size_guard"
+  )
+})
+
+# The seed argument ------------------------------------------------------------
+
+# Every call that takes `seed`, each laying out the same DAG with the
+# random `nicely` layout. The DAG carries no coordinates, so every layout is
+# drawn from the generator. It is built before the call, because dagitty
+# draws from the generator itself.
+seeded_dag <- dagitty::dagitty(
+  "dag{a -> b; b -> c; a -> c; d -> c; e -> a; e -> d}"
+)
+seeded_layout_calls <- list(
+  tidy_dagitty = function(seed) {
+    tidy_dagitty(seeded_dag, seed = seed, layout = "nicely")
+  },
+  as_tidy_dagitty.dagitty = function(seed) {
+    as_tidy_dagitty(seeded_dag, seed = seed, layout = "nicely")
+  },
+  as_tidy_dagitty.data.frame = function(seed) {
+    as_tidy_dagitty(
+      data.frame(name = c("x", "z"), to = c("y", "y")),
+      seed = seed,
+      layout = "nicely"
+    )
+  },
+  as_tidy_dagitty.list = function(seed) {
+    as_tidy_dagitty(list(c("x", "z"), "y"), seed = seed, layout = "nicely")
+  },
+  dag_saturate = function(seed) {
+    dag_saturate(seeded_dag, seed = seed, layout = "nicely")
+  }
+)
+
+test_that("every seeded layout call draws its layout from the seed", {
+  withr::local_preserve_seed()
+  expect_true(all(is.na(dagitty::coordinates(seeded_dag)$x)))
+  for (nm in names(seeded_layout_calls)) {
+    expect_false(
+      identical(
+        pull_dag_data(seeded_layout_calls[[nm]](1234)),
+        pull_dag_data(seeded_layout_calls[[nm]](4321))
+      ),
+      label = paste(nm, "gives the same layout for two seeds")
+    )
+  }
+})
+
+test_that("a seeded layout leaves the global random number generator as it was", {
+  withr::local_preserve_seed()
+  for (nm in names(seeded_layout_calls)) {
+    set.seed(99)
+    before <- get(".Random.seed", envir = globalenv())
+    seeded_layout_calls[[nm]](1234)
+    expect_identical(
+      get(".Random.seed", envir = globalenv()),
+      before,
+      label = paste(nm, "leaves .Random.seed")
+    )
+  }
+})
+
+test_that("a seeded layout leaves an unseeded session unseeded", {
+  withr::local_preserve_seed()
+  for (nm in names(seeded_layout_calls)) {
+    if (exists(".Random.seed", envir = globalenv(), inherits = FALSE)) {
+      rm(".Random.seed", envir = globalenv())
+    }
+    seeded_layout_calls[[nm]](1234)
+    expect_false(
+      exists(".Random.seed", envir = globalenv(), inherits = FALSE),
+      label = paste(nm, "creates .Random.seed")
+    )
+  }
+})
+
+test_that("a seeded layout is the layout drawn after setting that seed", {
+  withr::local_preserve_seed()
+  for (nm in names(seeded_layout_calls)) {
+    seeded <- pull_dag_data(seeded_layout_calls[[nm]](1234))
+    set.seed(1234)
+    after_set_seed <- pull_dag_data(seeded_layout_calls[[nm]](NULL))
+    expect_identical(seeded, after_set_seed, label = nm)
+    expect_identical(
+      pull_dag_data(seeded_layout_calls[[nm]](1234)),
+      seeded,
+      label = nm
+    )
+  }
 })

@@ -320,7 +320,6 @@ test_that("ggdag_equivalent_dags has exact expected edge counts", {
 # suite cannot see a duplicated or missing ggarrow edge.
 
 test_that("edge counting sees the ggarrow engine", {
-  skip_if_not_installed("ggarrow")
   withr::local_options(ggdag.edge_engine = "ggarrow")
 
   dag <- dagify(
@@ -337,8 +336,6 @@ test_that("edge counting sees the ggarrow engine", {
 })
 
 test_that("ggarrow-engine quick plots draw the same edges as ggraph ones", {
-  skip_if_not_installed("ggarrow")
-
   dag <- dagify(
     y ~ x + z,
     x ~ z,

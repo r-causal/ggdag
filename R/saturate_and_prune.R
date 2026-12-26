@@ -10,7 +10,9 @@
 #' Bidirected edges carry no time-ordering information, so `dag_saturate()`
 #' assigns time order from the directed edges alone and then passes the input's
 #' bidirected edges through to the saturated DAG unchanged. A saturated model
-#' therefore never implies an independence that the input denies.
+#' therefore never implies an independence that the input denies. A node with
+#' no edges at all carries no time-ordering information either, so it takes no
+#' part in the saturation and is kept as an isolated node.
 #'
 #' `dag_prune()` errors if `edges` is empty, and if it names an edge the DAG
 #' does not contain, including an edge written in the reverse direction. A node
@@ -30,6 +32,10 @@
 #'   with a `name` and a `to` column, which says the same thing, and an optional
 #'   `direction` column of `"->"`, `"<->"`, or `"--"`, which names one of the
 #'   edges a pair of nodes holds.
+#' @param layout the layout to use. The default, `"time_ordered"`, lays the
+#'   saturated DAG out in the time order it was saturated by, whatever the
+#'   `layout` option of [ggdag_options_set()] says. See [tidy_dagitty()] for
+#'   the other layouts you can name or pass.
 #' @inheritParams tidy_dagitty
 #'
 #' @return A `tidy_dagitty` object
@@ -38,14 +44,20 @@
 #' @examples
 #' # Example usage:
 #' dag <- dagify(y ~ x, x ~ z)
+#'
+#' # the layout keeps nodes clear of the edges as they will be drawn, so a DAG
+#' # to be drawn with arcs is saturated with the `edge_type` option set to arcs
+#' old <- ggdag_options_set(edge_type = "arc")
 #' saturated_dag <- dag_saturate(dag)
 #'
 #' saturated_dag |>
-#'   ggdag(edge_type = "arc")
+#'   ggdag()
 #'
 #' saturated_dag |>
 #'   dag_prune(c("x" = "y")) |>
-#'   ggdag(edge_type = "arc")
+#'   ggdag()
+#'
+#' do.call(ggdag_options_set, old)
 #' @seealso [as_tidy_dagitty.list()]
 dag_saturate <- function(
   .tdy_dag,
@@ -54,11 +66,20 @@ dag_saturate <- function(
   seed = NULL,
   ...
 ) {
+  # The layout below is seeded where it is computed, as before, but dagitty
+  # draws from the generator on its own, so a seeded call keeps every draw
+  # it makes from reaching the session
+  if (!is.null(seed)) {
+    local_preserved_rng()
+  }
   .dag <- pull_dag(.tdy_dag)
   edges_df <- .dag |>
     get_dagitty_edges() |>
-    edges2df() |>
-    add_isolated_nodes(names(.dag))
+    edges2df()
+
+  # a node with no edges at all says nothing about its time order, so it takes
+  # no part in the saturation and is added back as an isolated node below
+  edged_nodes <- intersect(names(.dag), all_node_names(edges_df))
 
   bidirected_edges <- edges_df |>
     dplyr::filter(!is.na(.data$to), .data$direction == "<->")
@@ -67,8 +88,8 @@ dag_saturate <- function(
   # ordering comes from the directed edges alone; the bidirected edges are
   # added back to the saturated DAG below
   layer_assign <- edges_df |>
-    dplyr::filter(is.na(.data$to) | .data$direction != "<->") |>
-    add_isolated_nodes(names(.dag)) |>
+    dplyr::filter(.data$direction != "<->") |>
+    add_isolated_nodes(edged_nodes) |>
     longest_path_layers()
 
   df_time_order <- tibble::tibble(
@@ -82,6 +103,8 @@ dag_saturate <- function(
   .adjusted <- dagitty::adjustedNodes(.dag)
 
   saturated_dag <- split(df_time_order$name, df_time_order$order) |>
+    time_points_to_edges() |>
+    add_isolated_nodes(names(.dag)) |>
     as_tidy_dagitty(
       exposure = dagitty::exposures(.dag),
       outcome = dagitty::outcomes(.dag),
@@ -104,6 +127,10 @@ dag_saturate <- function(
 #' if it were a real layout leaves the layout unresolved further down the
 #' pipeline, so treat it as no coordinates at all.
 #'
+#' `dagitty::coordinates()` builds a fresh list, so the axis the layout that
+#' computed these coordinates ran its layers along is copied onto it: the
+#' saturated DAG is laid out with the coordinates the axis describes.
+#'
 #' @param .dag A `dagitty` object.
 #' @param use_existing_coords Whether the caller asked for the stored
 #'   coordinates.
@@ -119,7 +146,7 @@ stored_coordinates <- function(.dag, use_existing_coords) {
     return(NULL)
   }
 
-  coords
+  keep_layout_direction(coords, .dag)
 }
 
 #' Add the input's bidirected edges to a saturated DAG
@@ -212,7 +239,7 @@ add_adjusted_nodes <- function(.tdy_dag, .adjusted) {
 
   updated_dag <- pull_dag(.tdy_dag)
   dagitty::adjustedNodes(updated_dag) <- .adjusted
-  update_dag(.tdy_dag) <- updated_dag
+  update_dag(.tdy_dag) <- keep_layout_direction(updated_dag, pull_dag(.tdy_dag))
 
   dplyr::mutate(
     .tdy_dag,

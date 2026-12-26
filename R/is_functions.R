@@ -34,7 +34,60 @@ NULL
 #' @export
 is_acyclic <- function(.dag) {
   .dag <- pull_dag(.dag)
-  dagitty::isAcyclic(.dag)
+  if (dagitty::graphType(.dag) != "dag") {
+    return(dagitty::isAcyclic(.dag))
+  }
+  directed_edges_acyclic(.dag)
+}
+
+#' Whether the directed edges of a DAG form no cycle
+#'
+#' Kahn's topological sort: a queue holds the nodes no remaining directed
+#' edge points into, and taking a node off it removes the edges it sends,
+#' which can free its children. The edges form a cycle exactly when some
+#' nodes never reach the queue. Every node and every edge is handled once,
+#' where `dagitty::isAcyclic()` can take more than a minute on a densely
+#' joined DAG of a few dozen nodes. Only directed edges can form a cycle, as
+#' for `dagitty::isAcyclic()`.
+#'
+#' @param .dag A `dagitty` object of graph type `"dag"`.
+#' @return `TRUE` or `FALSE`.
+#' @noRd
+directed_edges_acyclic <- function(.dag) {
+  dag_edges <- dagitty::edges(.dag)
+  directed <- dag_edges$e == "->"
+  if (!any(directed)) {
+    return(TRUE)
+  }
+
+  nodes <- names(.dag)
+  n <- length(nodes)
+  from <- match(as.character(dag_edges$v[directed]), nodes)
+  to <- match(as.character(dag_edges$w[directed]), nodes)
+  children <- split(to, factor(from, levels = seq_len(n)))
+
+  # Each node waits on the directed edges that point into it. dagitty holds
+  # an edge between two nodes once, so removing a node's edges below takes
+  # one from each child's count
+  waiting <- tabulate(to, n)
+  queue <- integer(n)
+  ready <- which(waiting == 0L)
+  queue[seq_along(ready)] <- ready
+  tail <- length(ready)
+  head <- 0L
+  while (head < tail) {
+    head <- head + 1L
+    kids <- children[[queue[[head]]]]
+    if (length(kids) == 0L) {
+      next
+    }
+    waiting[kids] <- waiting[kids] - 1L
+    freed <- kids[waiting[kids] == 0L]
+    queue[tail + seq_along(freed)] <- freed
+    tail <- tail + length(freed)
+  }
+
+  tail == n
 }
 
 #' @rdname is_dag_properties

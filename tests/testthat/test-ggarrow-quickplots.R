@@ -26,7 +26,6 @@ confounder_dag <- dagify(
 # ggdag_paths() with ggarrow engine ----------------------------------------
 
 test_that("ggdag_paths() works with ggarrow engine", {
-  skip_if_not_installed("ggarrow")
   withr::local_options(ggdag.edge_engine = "ggarrow")
 
   p <- ggdag_paths(confounder_dag, from = "x", to = "y")
@@ -35,7 +34,6 @@ test_that("ggdag_paths() works with ggarrow engine", {
 })
 
 test_that("ggdag_paths() with ggarrow engine and shadow = FALSE", {
-  skip_if_not_installed("ggarrow")
   withr::local_options(ggdag.edge_engine = "ggarrow")
 
   p <- ggdag_paths(confounder_dag, from = "x", to = "y", shadow = FALSE)
@@ -44,8 +42,6 @@ test_that("ggdag_paths() with ggarrow engine and shadow = FALSE", {
 })
 
 test_that("ggdag_paths() with ggarrow supports edge_engine parameter", {
-  skip_if_not_installed("ggarrow")
-
   # Explicit parameter should work even without global option
 
   p <- ggdag_paths(
@@ -55,12 +51,12 @@ test_that("ggdag_paths() with ggarrow supports edge_engine parameter", {
     edge_engine = "ggarrow"
   )
   expect_s3_class(p, "ggplot")
+  expect_true(uses_ggarrow_edges(p))
 })
 
 # ggdag_adjustment_set() with ggarrow engine --------------------------------
 
 test_that("ggdag_adjustment_set() works with ggarrow engine", {
-  skip_if_not_installed("ggarrow")
   withr::local_options(ggdag.edge_engine = "ggarrow")
 
   p <- ggdag_adjustment_set(confounder_dag)
@@ -69,7 +65,6 @@ test_that("ggdag_adjustment_set() works with ggarrow engine", {
 })
 
 test_that("ggdag_adjustment_set() with ggarrow engine and shadow = FALSE", {
-  skip_if_not_installed("ggarrow")
   withr::local_options(ggdag.edge_engine = "ggarrow")
 
   p <- ggdag_adjustment_set(confounder_dag, shadow = FALSE)
@@ -78,16 +73,14 @@ test_that("ggdag_adjustment_set() with ggarrow engine and shadow = FALSE", {
 })
 
 test_that("ggdag_adjustment_set() with ggarrow supports edge_engine parameter", {
-  skip_if_not_installed("ggarrow")
-
   p <- ggdag_adjustment_set(confounder_dag, edge_engine = "ggarrow")
   expect_s3_class(p, "ggplot")
+  expect_true(uses_ggarrow_edges(p))
 })
 
 # ggdag_equivalent_class() with ggarrow engine ------------------------------
 
 test_that("ggdag_equivalent_class() works with ggarrow engine", {
-  skip_if_not_installed("ggarrow")
   withr::local_options(ggdag.edge_engine = "ggarrow")
 
   dag <- dagify(y ~ x + z, x ~ z)
@@ -97,17 +90,15 @@ test_that("ggdag_equivalent_class() works with ggarrow engine", {
 })
 
 test_that("ggdag_equivalent_class() with ggarrow supports edge_engine parameter", {
-  skip_if_not_installed("ggarrow")
-
   dag <- dagify(y ~ x + z, x ~ z)
   p <- ggdag_equivalent_class(dag, edge_engine = "ggarrow")
   expect_s3_class(p, "ggplot")
+  expect_true(uses_ggarrow_edges(p))
 })
 
 # Legend key glyphs with ggarrow engine ------------------------------------
 
 test_that("draw_key_dag_combined uses ggarrow rendering when engine is ggarrow", {
-  skip_if_not_installed("ggarrow")
   withr::local_options(ggdag.edge_engine = "ggarrow")
 
   data <- list(
@@ -137,7 +128,6 @@ test_that("draw_key_dag_combined uses ggarrow rendering when engine is ggarrow",
 })
 
 test_that("draw_key_dag_collider uses ggarrow rendering when engine is ggarrow", {
-  skip_if_not_installed("ggarrow")
   withr::local_options(ggdag.edge_engine = "ggarrow")
 
   data <- list(
@@ -165,7 +155,6 @@ test_that("draw_key_dag_collider uses ggarrow rendering when engine is ggarrow",
 })
 
 test_that("draw_key_dag_edge uses ggarrow rendering when engine is ggarrow", {
-  skip_if_not_installed("ggarrow")
   withr::local_options(ggdag.edge_engine = "ggarrow")
 
   data <- list(
@@ -252,21 +241,20 @@ arrow_edge_curvature <- function(plot) {
 }
 
 test_that("ggdag_paths() draws per-edge curvature with the ggarrow engine", {
-  skip_if_not_installed("ggarrow")
   withr::local_options(ggdag.edge_engine = "ggarrow")
 
   p <- ggdag_paths(curved_confounder_dag(), from = "x", to = "y")
   drawn <- arrow_edge_curvature(p)
 
   expect_gt(nrow(drawn), 0)
-  # the x -> y edge was curved; the two z edges were not
+  # the x -> y edge was curved; the two z edges were not, so they carry no
+  # curvature of their own and their layer draws them as chords
   x_to_y <- drawn[drawn$x == 0 & drawn$xend == 2, ]
   expect_equal(unique(x_to_y$edge_curvature), 0.6)
-  expect_setequal(unique(drawn$edge_curvature), c(0, 0.6))
+  expect_setequal(unique(drawn$edge_curvature), c(NA, 0.6))
 })
 
 test_that("ggdag_adjustment_set() draws per-edge curvature with the ggarrow engine", {
-  skip_if_not_installed("ggarrow")
   withr::local_options(ggdag.edge_engine = "ggarrow")
 
   p <- ggdag_adjustment_set(curved_confounder_dag())
@@ -278,7 +266,6 @@ test_that("ggdag_adjustment_set() draws per-edge curvature with the ggarrow engi
 })
 
 test_that("ggdag_paths() ggarrow curved edge snapshot", {
-  skip_if_not_installed("ggarrow")
   withr::local_options(ggdag.edge_engine = "ggarrow")
 
   p <- ggdag_paths(curved_confounder_dag(), from = "x", to = "y")
@@ -288,8 +275,6 @@ test_that("ggdag_paths() ggarrow curved edge snapshot", {
 # The remaining ggdag_* plotters that build their own edges -------------------
 
 test_that("ggdag_adjust() draws ggarrow edges when the engine asks for them", {
-  skip_if_not_installed("ggarrow")
-
   arrow_layers <- function(p) {
     sum(vapply(
       p$layers,
@@ -303,8 +288,6 @@ test_that("ggdag_adjust() draws ggarrow edges when the engine asks for them", {
 })
 
 test_that("ggdag_adjust() takes edge_engine directly", {
-  skip_if_not_installed("ggarrow")
-
   p <- ggdag_adjust(confounder_dag, "z", edge_engine = "ggarrow")
   expect_s3_class(p, "ggplot")
   expect_gt(
@@ -318,8 +301,6 @@ test_that("ggdag_adjust() takes edge_engine directly", {
 })
 
 test_that("ggdag_equivalent_dags() takes edge_engine directly", {
-  skip_if_not_installed("ggarrow")
-
   p <- ggdag_equivalent_dags(
     dagify(y ~ x + z, x ~ z),
     edge_engine = "ggarrow"
@@ -338,9 +319,13 @@ test_that("ggdag_equivalent_dags() takes edge_engine directly", {
 # Legend glyphs follow the engine the plot was asked for ----------------------
 
 guide_grob_classes <- function(plot) {
+  # a gtable measures its text on a device, and with none open grid would open
+  # the default one, which writes Rplots.pdf
+  withr::local_pdf(NULL)
   gtable <- ggplot2::ggplotGrob(plot)
   classes <- character()
   collect <- function(grob) {
+    # jarl-ignore undesirable_operator: the handler records into the test's local state
     classes <<- c(classes, class(grob)[1])
     if (!is.null(grob$children)) {
       invisible(lapply(grob$children, collect))
@@ -356,7 +341,6 @@ guide_grob_classes <- function(plot) {
 }
 
 test_that("legend glyphs follow an edge_engine given as an argument", {
-  skip_if_not_installed("ggarrow")
   withr::local_options(ggdag.edge_engine = "ggraph")
 
   # the plot draws ggarrow edges because the argument says so, so its key

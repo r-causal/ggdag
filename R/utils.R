@@ -13,6 +13,55 @@ if_not_tidy_daggity <- function(.dagitty, ...) {
   .dagitty
 }
 
+#' Lay a DAG out for the edges a quick plotter will draw
+#'
+#' The time-ordered layout clears its nodes of the edges as they will be
+#' drawn, and it reads the edge type and engine from the `edge_type` and
+#' `edge_engine` options when it is computed. A quick plotter that lays a DAG
+#' out itself sets those options to the values it was given until it returns,
+#' so an argument reaches the layout just as the option does. Because R
+#' evaluates the DAG argument lazily, that covers a DAG tidied inside the
+#' call, such as `ggdag(tidy_dagitty(dag))`, as long as this runs before the
+#' plotter first reads the argument. A DAG tidied beforehand was laid out
+#' already, under the options in force then.
+#'
+#' A value that is not an edge type or engine is left out, so the layout keeps
+#' the option and the geoms reject the value with the error they always gave.
+#'
+#' @param edge_type,edge_engine The edge type and engine the plotter draws
+#'   with, or `NULL` for a plotter that takes no such argument.
+#' @param frame The plotter's frame, whose exit restores the options.
+#' @return The previous option values, invisibly.
+#' @noRd
+local_layout_edges <- function(
+  edge_type = NULL,
+  edge_engine = NULL,
+  frame = rlang::caller_env()
+) {
+  edge_options <- list(
+    ggdag.edge_type = matched_choice(
+      edge_type,
+      c("link_arc", "link", "arc", "diagonal")
+    ),
+    ggdag.edge_engine = matched_choice(edge_engine, c("ggraph", "ggarrow"))
+  )
+  edge_options <- edge_options[!vapply(edge_options, is.null, logical(1))]
+
+  if (length(edge_options) == 0) {
+    return(invisible(list()))
+  }
+  rlang::local_options(!!!edge_options, .frame = frame)
+}
+
+# The choice `match.arg()` would resolve `x` to, or `NULL` where it would
+# raise an error instead.
+matched_choice <- function(x, choices) {
+  if (is.null(x)) {
+    return(NULL)
+  }
+  tryCatch(match.arg(x, choices), error = function(e) NULL)
+}
+
 unique_pairs <- function(x, exclude_identical = TRUE) {
   pairs <- expand.grid(x, x) |> purrr::map_dfc(as.character)
   if (exclude_identical) {
@@ -559,6 +608,35 @@ resolve_single_endpoints <- function(
   endpoints
 }
 
+#' Check that a `dagitty` object is a DAG
+#'
+#' dagitty also holds PDAGs, MAGs, PAGs, and undirected and directed graphs,
+#' which the tidy DAG and its layouts do not describe.
+#'
+#' @param .dag A `dagitty` object.
+#' @param arg The name of the argument `.dag` came in as, for the message.
+#' @param call The calling environment, for the error message.
+#' @return `.dag`, invisibly.
+#' @noRd
+check_dag_graph_type <- function(
+  .dag,
+  arg = ".dagitty",
+  call = rlang::caller_env()
+) {
+  graph_type <- dagitty::graphType(.dag)
+  if (graph_type != "dag") {
+    abort(
+      c(
+        "{.arg {arg}} must be of graph type {.val dag}.",
+        "x" = "Graph type is {.val {graph_type}}."
+      ),
+      error_class = "ggdag_dag_error",
+      call = call
+    )
+  }
+  invisible(.dag)
+}
+
 #' Check if DAG is acyclic and warn if not
 #' @noRd
 check_acyclic <- function(.dag, call = rlang::caller_env()) {
@@ -579,5 +657,82 @@ check_acyclic <- function(.dag, call = rlang::caller_env()) {
       call = call
     )
   }
+  invisible(NULL)
+}
+
+# Keeps the last of each named element and drops the earlier ones.
+#
+# A geom wrapper of the shape `function(...) geom_dag_label_auto(..., size = 4)`
+# writes a parameter name that the code calling the wrapper may have written
+# already, and both values arrive in the constructor's `...`. The value written
+# last is the wrapper's own, which is the one the caller asked for, so that is
+# the one kept. Unnamed elements are left alone.
+#' @noRd
+keep_last_named <- function(dots) {
+  nms <- names(dots)
+  named <- nzchar(nms %||% character())
+
+  if (!any(named) || anyDuplicated(nms[named]) == 0) {
+    return(dots)
+  }
+
+  dots[!named | !duplicated(nms, fromLast = TRUE)]
+}
+
+# The levels a scale should list in its legend, given the whole vocabulary the
+# scale maps and the values the plot actually has.
+#
+# ggplot2 builds each legend key from the layer rows carrying that key's value,
+# so a level with no rows renders as a label beside an empty box. Dropping the
+# level from the scale's `limits` would fix the key but move the palette, since
+# a discrete palette assigns colours by position within the limits. Using this
+# as the scale's `breaks` leaves `limits` alone, so every level keeps the
+# colour and shape it would have had.
+#' @noRd
+present_levels <- function(values, levels) {
+  intersect(levels, unique(as.character(values)))
+}
+
+#' Restore the random number generator when the calling function exits
+#'
+#' When `envir` exits, the global generator is put back as it was: the
+#' previous `.Random.seed` is restored, or removed if the session had none.
+#'
+#' @param envir The frame whose exit restores the generator.
+#' @return `NULL`, invisibly.
+#' @noRd
+local_preserved_rng <- function(envir = parent.frame()) {
+  had_seed <- exists(".Random.seed", envir = globalenv(), inherits = FALSE)
+  old_seed <- if (had_seed) {
+    get(".Random.seed", envir = globalenv(), inherits = FALSE)
+  }
+  restore <- function() {
+    if (had_seed) {
+      assign(".Random.seed", old_seed, envir = globalenv())
+    } else if (exists(".Random.seed", envir = globalenv(), inherits = FALSE)) {
+      rm(".Random.seed", envir = globalenv())
+    }
+  }
+  do.call(
+    base::on.exit,
+    list(as.call(list(restore)), add = TRUE),
+    envir = envir
+  )
+  invisible(NULL)
+}
+
+#' Seed the random number generator for the rest of the calling function
+#'
+#' Sets `seed` and restores the global generator when `envir` exits, as
+#' `local_preserved_rng()` does, so seeding a layout never changes the
+#' random numbers drawn after it.
+#'
+#' @param seed A seed for [set.seed()].
+#' @param envir The frame whose exit restores the generator.
+#' @return `NULL`, invisibly.
+#' @noRd
+local_rng_seed <- function(seed, envir = parent.frame()) {
+  local_preserved_rng(envir)
+  set.seed(seed)
   invisible(NULL)
 }

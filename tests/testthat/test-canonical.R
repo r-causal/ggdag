@@ -69,10 +69,37 @@ test_that("node_canonical() keeps the labels of the original DAG", {
   p <- ggdag_canonical(dag, use_labels = TRUE)
   expect_s3_class(p, "ggplot")
   expect_equal(
-    rlang::as_label(find_layer(p, "GeomLabelRepel")$mapping$label),
+    rlang::as_label(find_layer(p, "GeomDagLabelAuto")$mapping$label),
     "label"
   )
   expect_doppelganger("ggdag_canonical() keeps labels", p)
+})
+
+test_that("ggdag_canonical() lays out only the canonical DAG", {
+  # A DAG too large for the time-ordered layout to refine, so each layout of
+  # it says so once: the input is not laid out before it is canonicalized
+  nodes <- paste0("x", seq_len(300))
+  joined <- withr::with_seed(
+    1,
+    upper.tri(diag(300)) & matrix(stats::runif(300 * 300) < 0.03, 300, 300)
+  )
+  pairs <- which(joined, arr.ind = TRUE)
+  dag <- dagitty::dagitty(paste0(
+    "dag { ",
+    paste(nodes[pairs[, 1]], "->", nodes[pairs[, 2]], collapse = "; "),
+    " }"
+  ))
+
+  seen <- new.env()
+  seen$guarded <- 0L
+  withCallingHandlers(
+    ggdag_canonical(dag),
+    ggdag_layout_size_guard = function(cnd) {
+      seen$guarded <- seen$guarded + 1L
+      invokeRestart("muffleMessage")
+    }
+  )
+  expect_identical(seen$guarded, 1L)
 })
 
 test_that("ggdag_canonical() returns a ggplot", {
@@ -89,7 +116,7 @@ test_that("ggdag_canonical() defaults label_col to black", {
   )
 
   p <- ggdag_canonical(dag, use_labels = TRUE, label = name)
-  label_layer <- find_layer(p, "GeomLabelRepel")
+  label_layer <- find_layer(p, "GeomDagLabelAuto")
   expect_equal(label_layer$aes_params$colour, "black")
 
   expect_doppelganger("ggdag_canonical() draws black labels", p)
@@ -125,7 +152,7 @@ test_that("ggdag_canonical() forwards text, label, node, and stylized", {
 
   p_label <- ggdag_canonical(dag, use_labels = TRUE, label = to)
   expect_equal(
-    rlang::as_label(find_layer(p_label, "GeomLabelRepel")$mapping$label),
+    rlang::as_label(find_layer(p_label, "GeomDagLabelAuto")$mapping$label),
     "to"
   )
 
@@ -159,4 +186,37 @@ test_that("ggdag_canonical() carries the standard quick-plotter defaults", {
     formals(ggdag_canonical)$edge_type,
     formals(ggdag_status)$edge_type
   )
+})
+
+test_that("node_canonical() takes only DAGs, without laying the input out", {
+  # dagitty canonicalizes a MAG and fails on the other graph types with an
+  # error of its own; the check that tidying the input made has to stay
+  local_mocked_bindings(
+    tidy_dagitty = function(...) stop("the input was laid out")
+  )
+  graphs <- c(
+    pdag = "pdag { x -- y ; y -> z }",
+    pag = "pag { x @-> y ; y -> z }",
+    graph = "graph { x -- y ; y -- z }",
+    digraph = "digraph { x -> y ; y -> z }",
+    mag = "mag { x -- y ; y -> z }"
+  )
+  for (graph_type in names(graphs)) {
+    graph <- dagitty::dagitty(graphs[[graph_type]])
+    expect_identical(dagitty::graphType(graph), graph_type)
+    expect_error(
+      node_canonical(graph),
+      "graph type",
+      class = "ggdag_dag_error"
+    )
+    expect_error(
+      ggdag_canonical(graph),
+      "graph type",
+      class = "ggdag_dag_error"
+    )
+  }
+})
+
+test_that("node_canonical() names the argument a graph of the wrong type came in", {
+  expect_ggdag_error(node_canonical(dagitty::dagitty("pdag { x -- y }")))
 })

@@ -17,8 +17,6 @@ test_that("dags have correct status", {
 })
 
 test_that("ggdag_status() renders curved edges via geom_dag()", {
-  skip_if_not_installed("ggarrow")
-
   dag <- dagify(
     y ~ curved(x, -0.5) + m,
     m ~ x,

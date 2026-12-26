@@ -12,6 +12,127 @@ test_that("is_acyclic() correctly identifies acyclic graphs", {
   expect_true(is_acyclic(tidy_dag))
 })
 
+# A random graph over `n` nodes: each pair is joined with probability `p`
+# by an edge whose kind and direction are drawn at random, so cycles of
+# directed edges arise as well as bidirected and undirected edges.
+random_mixed_graph <- function(n, p, seed) {
+  withr::with_seed(seed, {
+    nodes <- paste0("v", seq_len(n))
+    edges <- character(0)
+    for (i in seq_len(n - 1)) {
+      for (j in (i + 1):n) {
+        if (stats::runif(1) < p) {
+          ends <- sample(nodes[c(i, j)])
+          kind <- sample(c("->", "->", "->", "<->", "--"), 1)
+          edges <- c(edges, paste(ends[1], kind, ends[2]))
+        }
+      }
+    }
+    dagitty::dagitty(
+      paste0("dag { ", paste(c(nodes, edges), collapse = " ; "), " }")
+    )
+  })
+}
+
+test_that("is_acyclic() agrees with dagitty::isAcyclic()", {
+  for (seed in 1:150) {
+    graph <- random_mixed_graph(sample(2:12, 1), 0.35, seed)
+    expect_identical(
+      is_acyclic(graph),
+      dagitty::isAcyclic(graph),
+      label = paste("is_acyclic() of graph", seed)
+    )
+  }
+  # Directed-only graphs, ordered and shuffled, so that both acyclic and
+  # cyclic ones are checked
+  for (seed in 1:50) {
+    graph <- withr::with_seed(seed, {
+      n <- sample(3:10, 1)
+      nodes <- paste0("v", seq_len(n))
+      pairs <- t(utils::combn(nodes, 2))
+      pairs <- pairs[stats::runif(nrow(pairs)) < 0.4, , drop = FALSE]
+      flip <- stats::runif(nrow(pairs)) < (seed %% 2) * 0.2
+      pairs[flip, ] <- pairs[flip, 2:1]
+      arrows <- if (nrow(pairs) > 0) paste(pairs[, 1], "->", pairs[, 2])
+      dagitty::dagitty(
+        paste0("dag { ", paste(c(nodes, arrows), collapse = " ; "), " }")
+      )
+    })
+    expect_identical(
+      is_acyclic(graph),
+      dagitty::isAcyclic(graph),
+      label = paste("is_acyclic() of directed graph", seed)
+    )
+  }
+})
+
+test_that("is_acyclic() is quick on a densely joined DAG", {
+  # Every node of each of 14 time points of 3 points at every node of every
+  # later time point: dagitty::isAcyclic() takes about a minute here
+  tiers <- lapply(seq_len(14), function(i) paste0("t", i, "_", 1:3))
+  edges <- unlist(lapply(seq_len(13), function(i) {
+    outer(tiers[[i]], unlist(tiers[(i + 1):14]), paste, sep = " -> ")
+  }))
+  dag <- dagitty::dagitty(paste0(
+    "dag { ",
+    paste(edges, collapse = " ; "),
+    " }"
+  ))
+
+  setTimeLimit(elapsed = 10, transient = TRUE)
+  on.exit(setTimeLimit(elapsed = Inf), add = TRUE)
+  expect_true(is_acyclic(dag))
+  dag <- dagitty::dagitty(paste0(
+    "dag { ",
+    paste(c(edges, "t14_1 -> t1_1"), collapse = " ; "),
+    " }"
+  ))
+  expect_false(is_acyclic(dag))
+  setTimeLimit(elapsed = Inf)
+})
+
+test_that("the cycle check tidying makes is quick on a densely joined DAG", {
+  # As above: dagitty::isAcyclic() takes about a minute on this DAG
+  tiers <- lapply(seq_len(14), function(i) paste0("t", i, "_", 1:3))
+  edges <- unlist(lapply(seq_len(13), function(i) {
+    outer(tiers[[i]], unlist(tiers[(i + 1):14]), paste, sep = " -> ")
+  }))
+  dag <- dagitty::dagitty(paste0(
+    "dag { ",
+    paste(edges, collapse = " ; "),
+    " }"
+  ))
+
+  setTimeLimit(elapsed = 10, transient = TRUE)
+  on.exit(setTimeLimit(elapsed = Inf), add = TRUE)
+  expect_no_warning(check_acyclic(dag))
+  setTimeLimit(elapsed = Inf)
+})
+
+test_that("is_acyclic() is quick on a long chain", {
+  # Peeling the nodes round by round took a round per node of a chain
+  nodes <- paste0("c", 1:20000)
+  dag <- dagitty::dagitty(paste0(
+    "dag { ",
+    paste(nodes[-20000], "->", nodes[-1], collapse = " ; "),
+    " }"
+  ))
+  # Processor time, so a loaded machine does not count against the check
+  setTimeLimit(cpu = 5, transient = TRUE)
+  on.exit(setTimeLimit(cpu = Inf), add = TRUE)
+  expect_true(is_acyclic(dag))
+  setTimeLimit(cpu = Inf)
+})
+
+test_that("tidy_dagitty() still warns about a cycle, naming it", {
+  dag <- dagitty::dagitty("dag { x -> y ; y -> z ; z -> x ; z <-> q }")
+  expect_warning(
+    tidy_dagitty(dag),
+    "Cycle detected",
+    class = "ggdag_cyclic_warning"
+  )
+})
+
 test_that("is_adjustment_set() correctly identifies valid adjustment sets", {
   dag <- dagify(
     y ~ x + z,
