@@ -1,436 +1,526 @@
-# ggdag (development version)
-
-* ggdag has new defaults for layouts and labels. A DAG without coordinates of its own is now laid out in time order, so `ggdag(dag)` draws causes before their effects and draws the same picture every time without a seed: the `layout` option defaults to `"time_ordered"` rather than `"nicely"`. `dag_saturate()` and `as_tidy_dagitty()` on a list of time points still lay DAGs out in time order whatever the option says, because those inputs express a time order. Labels turned on with `use_labels = TRUE` are drawn by `geom_dag_label_auto()` rather than `geom_dag_label_repel()`, so they are placed deterministically clear of nodes, edges, and one another, in the same bordered boxes the repelled labels used. `use_labels` still defaults to `FALSE`. For the previous look, set `ggdag_options_set(layout = "nicely", label_geom = geom_dag_label_repel)`.
-
-* The time-ordered layout is much faster on larger DAGs. An 80-node DAG is laid out in about a third of a second rather than in more than three, a 150-node DAG in under a second rather than twenty, and a time order with hundreds of variables in one time point no longer stalls the ordering of that time point. A DAG so large that refining its layout would take more than a couple of seconds now skips the refinement with a message and spaces its nodes evenly within each time point, as `time_ordered_coords(force_y = FALSE)` does; setting `force_y = FALSE` also silences the message. The time is judged from the nodes, the directed edges, the pairs of directed edges between each two adjacent time points, which the ordering compares, the edges that span more than one time point and the nodes each edge passes over, and the nodes the layout traces each arc past, for bidirected edges and, under the `arc` and `diagonal` edge types, for edges that span several time points, along with the second pass of the correction the layout makes when it brings together parts of a DAG that only bidirected edges join, and the placements it scores while doing so. `as_tidy_dagitty()` and `dag_saturate()` take `force_y` and the other arguments of `time_ordered_coords()` as well, and a call that takes no layout arguments, such as `update_dag_data<-`, follows the `layout` option, so the message also names `ggdag_options_set(layout = time_ordered_coords(force_y = FALSE))`. A 300-node DAG used to take more than three minutes.
-
-* `tidy_dagitty()` and `is_acyclic()` check a DAG for cycles with a topological sort that handles each node and edge once. They called `dagitty::isAcyclic()`, which can take a minute or more on a densely joined DAG of a few dozen nodes, such as a saturated one, so tidying such a DAG stalled before its layout began. Reading the edges out of dagitty still takes a few seconds on a DAG of many thousands of nodes, such as a star of 10,000. A graph with a cycle is still reported with the same warning, which names the cycle.
-
-* The `seed` argument of `tidy_dagitty()`, `as_tidy_dagitty()`, and `dag_saturate()` no longer changes the session's random numbers. Each called `set.seed()` and left the generator where the layout ended, so every random draw after a seeded call repeated from one run to the next, and a session that had drawn no random numbers was left with a `.Random.seed`. The generator is now put back as it was when the call returns. A seeded layout is the same as before.
-
-* Arrowheads keep the same distance from nodes of any size and shape under both edge engines. Each edge used to stop a fixed 8 mm from the center of the node at either end, or 10 mm in the plotters that draw adjusted nodes as squares, so an arrowhead ran into a node drawn at `node_size = 30`, floated well clear of a small node, and came closer to the corners of a square node than to the edge of a circle. When `edge_cap` is not set, `geom_dag()` and every `ggdag_*()` plotter now stop each end of an edge 2 mm outside the outline of the node drawn there, the side of a square node as much as the edge of a circle, and the `ggdag.edge_cap` option is unset by default. The `geom_dag_edges*()` layers and the `geom_dag_arrow*()` and `geom_dag_routed_arrows()` layers of a plot assembled by hand do the same, following the size, shape, and any mapped size of the node layers whichever order the layers are added in, where they used to stop half the node size from each center; a `start_cap`, `end_cap`, `resect_head`, or `resect_fins` the user sets, on the layer or in the plot's mapping, still wins at its end. Routed edges clear the corners of a square node and stop at its side. `geom_dag_label_auto()` and `geom_dag_text_auto()` keep labels clear of the edges as they are drawn, cut back at each end where the edge stops. `ggdag()` and `geom_dag()` at the default node size draw exactly as before under either engine. Setting `edge_cap` on `geom_dag()` or a plotter, or the `ggdag.edge_cap` option, still fixes the cap at every end those draw. A layer added by hand follows the nodes whatever the option says and reads it only on a plot with no node layer, where a ggarrow layer stops every end at the option, 8 mm when it is unset, and a ggraph layer keeps its own 8 mm cap.
-
-* A plot that draws its edges in more than one orthogonal routed layer, such as the blocked and the open edges of `ggdag_adjustment_set()`, routes them as one scene. Each layer used to be routed without the others, so two layers could put two edges on one slot and one row, and in the adjustment sets of a four-layer DAG `w1 -> z1` was drawn exactly on top of `v -> z1`, arrowhead included. Each routed layer now routes the edges the plot's other orthogonal routed layers draw with the same settings along with its own, each edge with the head resection and curvature of the layer that draws it, whether that layer sets them or maps them, and draws only its own. Layers whose arrowheads or fins differ only in how far they reach, such as layers drawn at different line widths or with heads of different lengths or shapes, route one scene as well, with the stubs of the farthest reach among them. In a panel where more than one of those layers draws edges, edges no longer merge into one run where they reach a node out of a gap between layers too narrow for a stub: each arrives on a row of its own, so every edge keeps an arrowhead of its own. `geom_dag_label_auto()` and `geom_dag_text_auto()` keep clear of the routes as the layers draw them. The router also measures the arrowheads and fins a routed layer draws, at the line width the layer sets, and the shortest stub a gap between layers keeps behind an arrowhead grows from 2 mm to the reach of the longest ornament where it reaches further. Spline and straight routes are unchanged, and so are the orthogonal routes of the plotters' single routed layers, whose arrowheads reach less than 2 mm. The default arrowhead of `geom_dag_routed_arrows()` reaches about 3 mm, so a single orthogonal layer built by hand can route differently on a small device.
-
-* Orthogonal routing keeps room for nodes drawn at different sizes. A gap between layers kept the stub a node of the layer's single node size needs, which is size 16 when the size is mapped to the data, so with `geom_dag_point(aes(size = s)) + scale_size(range = c(5, 30))` the run into a large node could be shorter than its arrowhead, and the head was drawn up to 33 degrees off its run on a 5 by 3.5 inch device. Each gap now keeps the stub, the shortest stub, and the clearance the largest node of the layer on each side needs, and a channel or a detour keeps the stub of the larger of its two nodes. A scene drawn at one node size routes exactly as before.
-
-* A routed edge is no longer drawn through a node deeper than its straight line would pass. Where the router could not keep a route clear of the nodes, in a gap between layers too narrow for its orthogonal runs or where a spline found no clear bow, it drew the route through a node even when the edge's straight line passes by that node, or only grazes a node. Such an edge is now drawn as its straight line, cut back at its two nodes as an unrouted edge is, under both `"spline"` and `"orthogonal"` routing, wherever the deepest that line passes inside any node is at least 0.05 mm less than the deepest the route passes inside one, measured within the circle or the square each node is drawn as. Only the deepest pass of each is compared, so the straight line may pass inside more nodes than the route did. Each edge is judged on its own, so the routing stays deterministic and the other edges keep their routes; an edge whose straight line passes about as deep inside a node as its route does keeps its route, and so does an edge that shares its two nodes with another, or whose straight line, cut back at its two nodes, would be shorter than 3 mm or than its arrowhead and fins together. The line is cut back as the arrow layer cuts it: where the edges follow the nodes, at a square node it is cut where it crosses the square, which along a diagonal is farther from the center than the cap, and where `resect`, `resect_head`, or `resect_fins`, or the `edge_cap` of a quick plot, fixes the length, that end is cut by that length, whatever the node's shape. Where several routed layers draw the edges of one orthogonal scene, every layer routes the same scene, so the line is cut back at each end by the cap the router gives the node there, which the heads set, and at the square only where a layer of the scene follows the nodes at that end. Two cases are read otherwise than the layers draw them: a scene whose layers cut one end differently, some following the nodes and others fixing the length or fixing different lengths, and fins the layers cut by another length than the cap the router gives the node, such as the node's own cap where the fins follow the nodes and the heads are fixed, or a fixed length where the heads follow them. On fifteen random DAGs of 12 to 20 nodes drawn at the package defaults on a 7 by 5 inch device, 31 of 360 orthogonal edges were routed into a node their straight line clears, and now none are. In the README's adjustment sets drawn with orthogonal routing on a 7 by 5 inch device, `v -> z2`, `w1 -> z1`, `w2 -> x`, and `x -> y` were drawn up to 4.5 mm inside a node in every set: at the README's node size of 14 no edge is now, and at the default node size only the straight lines of `w1 -> z1` and `x -> y` pass inside one, by 0.35 mm and 0.75 mm. On smaller devices fewer arrowheads are drawn off their runs or covered by another edge. The automatic label geoms keep clear of the edges as they are drawn.
-
-* The ggarrow edge layers draw the legend of a line width mapped through a scale. ggarrow sizes a legend key so that the arrow along its diagonal is as long as its arrowhead and fins together, which leaves no shaft for an arrow that has both, such as the bidirected arcs of `geom_dag_arrows()` and `geom_dag_routed_arrows()`: where that key set the size of the legend, as the key of the widest line width does, drawing the plot failed with the error "replacement has length zero". Such a key is now half as large again, so its arrow keeps a shaft. A key smaller than the legend's key size is drawn as before. The keys also draw their arrowheads and fins at the `length` the layer sets when that is a multiple of the line width or an absolute length, such as one in points or millimetres, where they were drawn 4 line widths long whatever the layer asked for. A key drawn for a length relative to the viewport or the text, such as one in `"npc"` or `"lines"`, keeps the default 4 line widths, since the key's own viewport is too small to draw that length in.
-
-* ggdag now depends on ggarrow (>= 0.2.1), which draws the edges under `edge_engine = "ggarrow"`. Version 0.2.0 ignores the `lineend` argument of `geom_dag_arrow()`.
-
-* The more spaced repel geoms keep their spacing under `geom_dag(use_labels = TRUE)`. `geom_dag_text_repel2()` and `geom_dag_label_repel2()` differ from `geom_dag_text_repel()` and `geom_dag_label_repel()` in the box padding they leave, 0.75 rather than 0.5, and declare it as a multiple of the plain padding, so the box padding `geom_dag()` threads to its label geom keeps that difference and still follows the plot's `size`.
-
-* A plot with labels reserves panel room for them. Nothing had ever asked the position scales for the room a label needs, so the panel was trained on the nodes alone and expanded by a tenth: a node near the edge of the panel had nowhere to put its label, and the label was pushed far out on a long leader or placed on the drawing. The label layers now train the scales on a strip beyond each node wide enough to hold a line of label text, the way the ggarrow arc layers already train them on the depth of a bow. A plot with labels turned off is drawn exactly as before.
-
-* `ggdag_adjustment_set()` keeps the adjustment it was given when no adjustment set closes the backdoor paths. Adjusting for a collider and then plotting the adjustment sets drew the dashed curves marking the paths that adjustment activates, but drew every node, the adjusted one included, in the unadjusted colour: the panel reported membership of the set it is named for, and that panel names no set. It now reports the adjustment the DAG carries, so the paths the plot draws are shown alongside the adjustment that activated them.
-
-* `ggdag_adjustment_set()` and `ggdag_paths()` list only the levels they have rows for in their legends. A legend key is built from the layer rows carrying its value, so `adjusted`, `blocked by adjustment`, and the path types the DAG has no paths of appeared as labels beside empty boxes. Each plot keeps the whole vocabulary as its scale limits, so no colour or shape moves when a level is left out of the legend.
-
-* `tidy_dagitty()` leaves the layout it computes out of the `dagitty` object of a DAG that came without coordinates, as ggdag 0.2.13 did with its default layout. The tidy data holds the layout, and `pull_dag()` returns the DAG as it was given. Writing the layout back put `pos` attributes into every DAG ggdag tidied, so code that exports the DAG, such as framework's `dag_json()`, sent ggdag's layout as node positions, and tidying the pulled DAG again with a named layout, as in `tidy_dagitty(pull_dag(x), layout = "circle")`, drew the stored positions rather than the circle. Coordinates the DAG came with, from `dagify(coords = )` or the DAG text, or given as a `layout` data frame, are still kept in step with the tidy data. `dag_saturate(use_existing_coords = TRUE)` reads the layout of a tidy DAG from its data, so a saturated DAG keeps the positions of the DAG it was built from.
-
-* Bidirected edges get an arrowhead at both ends under the `link`, `arc`, and `diagonal` edge types, as they do under the default `link_arc`. Each of these types drew every edge with one layer and one arrow, so a bidirected edge was drawn with a single head, as in ggdag 0.2.13, and looked like a directed edge. `geom_dag()`, `ggdag()`, and the quick plotting functions now draw the directed and the bidirected edges of these types on layers of their own, under both edge engines. Under the ggarrow engine with `edge_route`, the `link` type routes its directed edges and draws its bidirected edges as arcs beside the routed layer, as `link_arc` and `geom_dag_routed_arrows()` do, where it routed them with a single head.
-
-* The legend keys of `geom_dag_point()`, `geom_dag_node()`, and the other DAG layers draw a shape given by name, such as `shape = "circle filled"`, as the shape it names. The keys handed the name to grid as it stood, which draws its first letter, so `epicmodel::plot_dag()` drew a "c" for each fill in its legend.
-
-* `scale_adjusted()` gains `include_linetype`, `include_shape`, `include_color`, and `include_alpha`, which leave out the scale each one names. All four are `TRUE` by default, so `scale_adjusted()` still adds the alpha and edge alpha scales ggdag 0.2.13 always added, which code that maps `edge_alpha` to the adjustment status, such as `see::plot.check_dag()`, relies on to draw its edges, and now also adds a color scale for the adjustment status.
-
-* `scale_adjusted()` gains a `breaks` argument, which names the adjustment statuses to list in the legend. It was already documented but was not an argument of the function.
-
-* `geom_dag_routed_arrows()` takes a `data` argument. It draws directed and bidirected edges with a layer each, so it took `data_directed` and `data_bidirected`, and `data`, which every other layer takes and which the documentation offers, partially matched both of them: `geom_dag_routed_arrows(data = edges)` failed with "argument 1 matches multiple formal arguments" before drawing anything. `data` is now a formal of its own and is composed onto each direction's filter, as the `data` argument of `geom_dag()` is, so a subset of the plot's rows narrows the directed and the bidirected edges alike. Data named for one direction still replaces the filter for that direction.
-
-* `ggdag_paths_fan()` draws its fan under the ggarrow engine with an edge routing set, rather than failing. `ggdag_options_set(edge_engine = "ggarrow", edge_route = "spline")` followed by `ggdag_paths_fan(dag)` failed with an error that the column `edge_curvature` was not found, under `"orthogonal"` as well: the fan's edge layer named the per-edge curvature aesthetic unconditionally, and under a routing the layer that draws the edges is given the plot's own rows rather than the fan's, which are where that column is computed. The fan is what this plotter draws, one copy of each edge per open path spread by a curvature each, and a routed edge is drawn along the path the router chooses rather than along a curvature, so the copies would coincide. It now draws the fan and warns once that the routing is dropped, with the `ggdag_edge_route_warning` class every dropped routing is reported under, and points at `ggdag_paths()` for the same paths with routed edges. A straight routing is unaffected and says nothing.
-
-* A wrapper around an automatic label geom keeps the plot's `label_wrap` and `edge_cap`. `geom_dag()` names those two on the call it makes to `label_geom`, so a wrapper of the documented shape `function(...) geom_dag_label_auto(..., size = 4.6)` never received them: `label_wrap` was silently ignored through a wrapper, and the label engine traced the drawn edges against the `ggdag.edge_cap` option's 8 mm rather than the cap the plot draws them with. On a mediation triangle at `node_size = 30` and `edge_cap = 15`, drawn 5 by 4 inches, the label on the outcome node came to within 0.28 mm of the ink of the arrowheads arriving there, inside the two millimetres the engine keeps clear of an arrowhead, where the same plot with `label_geom = geom_dag_label_auto` kept 2.57 mm. Both parameters are now filled in on the layer the call returns, so a wrapper places labels exactly as a direct call does. A value written inside the wrapper, such as `function(...) geom_dag_label_auto(..., wrap = 4)`, still wins, and the repel label geoms, which take neither parameter, are unchanged.
-
-* The label geoms report a plot whose edges they cannot see. The automatic and repelled label geoms keep their labels clear of the drawn edges that reach them in their own data, and a plot that draws its edges from somewhere else, such as `geom_dag_routed_arrows(data_directed = )` given rows that are not among the plot's own, left them with nothing to avoid: every label was placed as though the plot had no edges, and a label was set down on a drawn detour with nothing said. Such a layer now warns once for the plot, with the class `ggdag_untraced_edges_warning`. A plot that draws no edges has nothing to cover and is silent, as is one whose edge layers draw no edges, such as a DAG of isolated nodes, and so is every plot whose edges are in the rows the label layer reads.
-
-* Each edge of a feedback loop is drawn as an arc of its own. The router spread a reciprocal pair by translating each member away from the shared chord, which separated the two everywhere along their length and still left each of them a straight line: measured on the drawn shaft of a two-node loop at 4.5 by 3.5 inches, each member stood 0.05 of its chord off that chord at its deepest, and the pair read as two slack lines rather than as two bows. In spline mode each member now follows the parabola of depth `sagitta_max / 2 = 0.11` of the chord over its own chord, floored at half the parallel spread so that a short chord still separates the pair and capped at two padded node radii so that a long one does not balloon, with the depth stepping down toward the plain translation until the curve clears the discs, the other edges' arrowheads and the panel margin. The bow is pinned at the quarter points rather than at mid-chord alone, so each member leaves its disc on the bow's own bearing instead of kinking onto it. Measured the same way, both members now stand 0.110 of the chord off it at 3 by 2.5, 4.5 by 3.5 and 7 by 5 inches, to within a thousandth, on opposite sides. Orthogonal mode is unchanged: its two parallel runs with a jog at each disc are the picture that style asks for.
-
-* The two edges of a feedback loop read as two edges at the nodes as well as across the middle. A pair of nodes joined by an edge each way is a parallel group, and the router spread such a group by translating each member away from the chord. That separates the two curves across the middle and leaves them anchored on the same two node centers, so the pair was drawn as a lens: six millimetres apart at mid-chord and pinched to nothing at each disc, where the two arrowheads sit. Each member now takes an arrival and a departure of its own at both of its nodes, aimed the edge separation apart, which is the same clearance the router keeps between any two arrivals at one target. In spline mode those are bearings: the departure of an edge's reciprocal twin now counts among the arrivals its own end tangent is turned away from. In orthogonal mode they are rows beside the node's center line, and the slots the two members run in are ordered on the rows the reader sees rather than on the centers, so a pair with the room to itself is drawn without a crossing. Across 862 reciprocal node-ends in 250 random layered scenes, the median closest approach between the two members' ink rose from 1.94 to 3.67 mm in spline mode and from 0.05 to 3.60 mm in orthogonal mode, and the ends closer together than 2 mm fell from 490 to 116 and from 723 to 78. It is an aim rather than a guarantee, and three limits are worth knowing. A third edge arriving at the same disc is placed by a rule that does not see the reciprocal ports, so its arrowhead can still be drawn on one of them. The spline bearings are reached by a feedback loop with a fixed number of passes, so the separation it delivers falls slowly as the picture grows, while orthogonal mode holds the full separation at every size. And a minority of ends came out closer than before, 61 in spline mode and 45 in orthogonal, typically falling from one or two millimetres to half of one or less. A graph with no anti-parallel pair has no parallel group to port, and every picture ggdag drew for one is unchanged.
-
-* A graph with a feedback loop is laid out across time rather than piled into one column. The time-ordered layout assigns layers by walking the graph forward from its roots, and a directed cycle has no root: every node on it waits for a parent that is itself waiting, so the walk reached none of them and the whole loop settled on a single layer. The two arrows of a two-node loop were then drawn between two nodes at the same time point, on top of each other. The layering now breaks the cycles first, as layered drawing engines do: a depth-first pass chooses a set of edges to reverse for the layer assignment alone, so the nodes of a loop spread over consecutive layers and the edge that closes the loop is drawn pointing back to the earlier node, which is how a feedback loop reads. ggdag still warns that a cyclic graph is not a valid DAG; it now draws a legible picture of one. The set of edges is a function of the graph and its node names, so the layout stays deterministic, and an acyclic DAG has no cycle to break: every layout it produced before is unchanged.
-
-* A panel makes room for the arcs the ggarrow engine draws. A curved edge is bent by `grid::curveGrob()` in the inches of the device rather than in the data, so the bow was not among the values the position scales trained on: an arc that reached past the nodes it joins was drawn outside the panel and cut off there, taking whole edges and sometimes the nodes beside them off the figure. The ggarrow arc layers now train the scales on the extent of the curve each edge draws, so the panel holds the ink, as it always did under the ggraph engine, whose arcs are real data rows. The room reserved follows each edge's own curvature, including a per-edge `edge_curvature`, so one deeply bowed edge does not put a margin around every other. Since the bow is settled on the device and no device exists while the scales train, the extent is an estimate: it assumes a panel between 4:7 and 7:4, which spans the shapes a figure is ordinarily drawn at, and is deliberately generous within that, so a scene of deep arcs gains a little white space on the side they bow toward. A figure drawn much wider or taller than that may still clip a deep arc. An edge with no curvature asks for nothing, so a plot of straight edges is drawn exactly as before, and so is every plot under the ggraph engine.
-
-* The automatic label geoms place labels around the arc a curved edge really draws. A ggarrow arc is the X-spline `grid::curveGrob()` lays through its control points, which reaches about 0.487 of the chord away from it per unit of curvature and is bent in the millimetres of the device rather than in the data. The obstacle the label engine avoided was neither: it was modelled as a far deeper bow, 1.7 times the drawn one at the default curvature and further out as the curvature grows, and it was traced in data units and then stretched by the shape of the panel, 1.5 times over on a 4.5 by 3.5 inch figure. A label could therefore settle in what the engine read as the clearing between two arcs and be drawn on top of them, as on a two-node feedback loop, where both labels sat on the ink. The arc is now modelled at the depth the spline draws, and every edge a ggarrow curve layer bends reaches the engine as the two ends of its chord and the curvature it is drawn at, to be traced in millimetres when the plot is drawn, so the labels clear the ink at every device size. It makes no difference whether one curvature bends the whole layer or `curve_edge()` bends each edge in turn: the same grob draws both, in the same units. An edge `curve_edge()` pins on a routed layer is traced the same way: the router leaves such an edge where the user put it, so it reached the engine as the arc the stat traced in data units and the panel's shape then stretched, and it is now traced between the same two ends in the millimetres it is drawn in. Repelled labels are unaffected: ggrepel works in data space with no draw-time hook, and it is handed exactly what it was handed before, the chord of an edge bent by the layer and the data-space arc of one bent by `curve_edge()`. A panel of per-edge arcs with automatic labels may sit a little differently, because the obstacle rows the automatic stat emits also train the position scales, and two chord ends ask for less room than a bowed trace did; the room the arcs themselves need is reserved separately and is unchanged. The time-ordered layouts are unchanged under the ggraph engine, and under the ggarrow engine the arc-aware stages price a bow 2.6 percent shallower, which moves a few layouts.
-
-* The label geoms keep clear of both edges between two nodes joined by a directed edge and a bidirected arc. `geom_dag_label_repel()`, `geom_dag_text_repel()`, `geom_dag_label_auto()`, and `geom_dag_text_auto()` traced only the arc, so a label could be placed across the straight edge beside it. The automatic label geoms also cut each of the two edges back by the caps of the layer that draws it, where they cut the arc by the caps of the straight layer, and an edge two straight layers draw, or two bent layers draw along one path, by the nearer of their caps at each end.
-
-* A layout named on the `layout` argument of `tidy_dagitty()` now takes its own arguments. `layout = "time_ordered"` stands for the layout function `time_ordered_coords()` returns, and an argument in `...` named after one of that function's arguments is passed to it, so `tidy_dagitty(dag, layout = "time_ordered", adjust_exposure_outcome = FALSE)` leaves a contemporaneous exposure and outcome in the same time period. Reaching that setting previously meant building the coordinates in `dagify()` with `coords = time_ordered_coords(adjust_exposure_outcome = FALSE)`. `time_points`, `direction`, `auto_sort_direction`, `fixed_time`, `force_y`, `optimize`, and `.vars`, which assigns the time periods by hand, all travel the same way, as do the dots of `ggdag()`, `ggdag_status()`, and the other quick plotting functions, which pass them to `tidy_dagitty()`. Every other argument still goes to `ggraph::create_layout()`, and an argument no layout takes is still an error there. So is a value the layout cannot take, such as `direction = "z"` or a `time_points` with a missing value: the layout is built from its arguments before anything is laid out, so such a mistake is reported as the error it is, not as a message followed by ggraph's default layout, which depends on the random seed. Only a failure inside the layout engine itself still falls back. A layout named this way also records the axis its layers run along, as the coordinates from `time_ordered_coords()` do, so `layout = "time_ordered", direction = "y"` reaches the edge router.
-
-* `use_labels = TRUE` on a DAG that carries no labels is a silent no-op, whichever geom draws the labels. `geom_dag()` writes the `label` mapping itself, so the label layer named a `label` column a DAG without labels does not have, and the layer was dropped only when `label_geom` was `geom_dag_label_auto()` or `geom_dag_text_auto()`. `geom_dag_label_repel()`, then the default, failed instead, taking `ggdag()`, `ggdag_status()`, and every quick plotting function down with it, and so did `geom_dag_label()`, the documented way to ask for static labels. The generated label layer is now dropped whatever `label_geom` is, including a plain ggplot2 geom such as `ggplot2::geom_label()`, so such a plot draws exactly as it would without the argument. A DAG that carries labels, or carries them for only some of its nodes, still draws them; a column named on the `label` argument is still drawn; and a `label` mapping you write yourself is still evaluated against the data as it was.
-
-* `geom_dag_edges()` draws with the edge engine and edge routing the options ask for, so a plot you assemble yourself gets the edges the packaged plots draw. It built the two ggraph edge layers whatever `edge_engine` and `edge_route` said, so a figure written as `ggplot(dag, aes_dag()) + geom_dag_edges() + geom_dag_point()` was drawn identically under `edge_route = "spline"` and `"orthogonal"`, and said nothing about it. It now takes `edge_engine`, `edge_route`, and `edge_route_options` arguments, defaulting to the matching options, and under the ggarrow engine builds the same routed layer `geom_dag()` builds. `arrow_directed` and `arrow_bidirected` are `grid::arrow()` specifications that no ggarrow layer can draw, so a call that supplies one under the ggarrow engine warns and takes its ornaments from the `arrow_head` and `arrow_fins` options instead; the formal defaults are left alone. Under the ggarrow engine it takes `resect`, `resect_head`, and `resect_fins` as `geom_dag_arrow()` does, and reads a `start_cap` or `end_cap` given as a `ggraph::circle()` in absolute units as the resection of that end, whether it is set for the layer or mapped to the data; any other cap, an ellipse from `ggraph::ellipsis()` included, is an error there, since ggarrow stops an edge a distance from its end. At each end `resect_head` or `resect_fins` wins, then the cap, then `resect`. `geom_dag_edges_link()`, `geom_dag_edges_arc()`, `geom_dag_edges_diagonal()`, and `geom_dag_edges_fan()` are ggraph layers whatever the engine option says, and each now warns once that a routing it was asked for is dropped. The packaged plots report an ignored routing once for the whole plot, as they did, and `ggdag_classic()` and `ggdag_paths_fan()` join the plotters that report it.
-
-* A parameter written in a label geom wrapper now reaches the label layer. `geom_dag()` sets `size` and `col` on the label layer it assembles, so a wrapper of the shape `function(...) geom_dag_label_auto(..., size = 4.6)`, the natural way to restyle labels across a document, wrote those names a second time. ggplot2 kept the value `geom_dag()` had written and discarded the wrapper's, warning about a duplicated aesthetic for `size` and about an unknown parameter for `col`, so the layer was drawn exactly as it would have been without the wrapper. The label geoms now keep the last value written for a name, which is the wrapper's, and no warning is emitted. `geom_dag_label_auto()`, `geom_dag_text_auto()`, `geom_dag_label_repel()`, and `geom_dag_text_repel()` all behave this way, as do `geom_dag_label_repel2()` and `geom_dag_text_repel2()`, which pass their arguments on. A parameter `geom_dag()` does not set still reaches the layer as it did. Writing your value before the dots, as in `function(...) geom_dag_label_auto(size = 4.6, ...)`, still gives way to the value `geom_dag()` writes.
-
-* `ggdag_adjustment_set()` draws the paths that adjusting for a collider activates. Such a path is an association rather than an edge of the DAG, and it was either dropped from the picture under the ggraph engine or drawn as an ordinary bidirected arc under the ggarrow engine. It is now drawn as a dashed curve under either engine, as `ggdag_adjust()` has always drawn it, and it is kept out of the ordinary directed and bidirected edge layers. The new `collider_lines` argument settles when those curves are drawn. Its default, `NULL`, draws them only when such paths exist and no adjustment set closes the backdoor paths, which is the case where they explain why no set was found; where an adjustment set does close them, the activated paths add nothing to the picture and are left out. `TRUE` draws them whenever they exist, and `FALSE` never draws them. `ggdag_adjust()`, where showing the activated paths is the point of the plot, still draws them by default. A DAG with no such path is drawn as before. `geom_dag_collider_edges()` also no longer takes its colour from the plot. The curves are an annotation about the path rather than a statement about the adjustment status of the nodes they join, so a plot that maps `colour` to `adjusted`, as `ggdag_adjustment_set()`, `ggdag_adjust()`, `ggdag_dseparated()`, and `ggdag_dconnected()` do, drew them in the palette colour of whichever row they came from. They now draw in the geom's own neutral default, the same colour with and without an adjustment set, and a colour you set or map on the layer yourself still wins.
-
-* A pair of nodes level to within floating-point noise is drawn level. An axis is read as degenerate, and given the additive expansion a degenerate axis takes, only when its two endpoints are equal or equal to within a relative tolerance, which is the rule ggplot2 applies. A relative tolerance has nothing to divide by when the smaller endpoint is exactly zero, and an axis whose coordinates come out of trigonometry is often anchored there: the circle layout places a pair of nodes at `0` and `sin(pi)`, which is 1.224647e-16 rather than 0. That axis was expanded as though its span were real, so the two nodes were drawn at opposite ends of the panel and a horizontal pair rendered as a diagonal, most visibly on a two-node feedback loop laid out in a circle. A span no wider than the noise of representing the values involved is now read as flat, alongside the tests already applied, so such a pair is drawn level at every plot size. A span of real coordinates is many orders of magnitude wider than that floor and is expanded exactly as it was.
-
-* A DAG drawn on a single line no longer collapses under `coord_fixed()`. When every node shares one coordinate, that axis trains to a zero-width range, and a multiplicative expansion of a zero-width range adds nothing, so the panel was left only millimetres tall and the node discs were clipped flat. A degenerate axis now takes an additive expansion of an eighth of the other axis's span on each side. `ggplot()` on a tidy DAG, `ggdag()`, and the quick plotting functions expand this way. Plots whose axes both hold a range are unchanged, and so is a plot of a single node, where there is no span to borrow from.
-
-* New `geom_dag_routed_arrows()` draws directed edges that detour around the nodes on their paths, and the new global option `edge_route` (default `"straight"`) swaps that layer into the packaged ggarrow edge rendering. Set `ggdag_options_set(edge_engine = "ggarrow", edge_route = "spline")` to have `geom_dag()`, `ggdag()`, and the quick plotting functions route their directed edges. Routing happens when the plot is drawn, in the millimetres of the device, so a detour clears the drawn node discs whatever the shape of the panel and the picture re-routes when the plot is resized. Unblocked edges stay straight, bidirected edges are drawn as arcs, and curvature you set through `curved()` or `curve_edge()` is never rerouted, though it still counts as an obstacle. Curving one edge no longer records a curvature of `0` on the others: an edge you have not curved keeps an unset (`NA`) curvature, which the arc geoms draw as a chord exactly as before and the router is free to detour, while an explicit `0` still pins an edge straight through whatever sits on it. Automatic labels keep clear of the routed paths: `geom_dag_label_auto()` and `geom_dag_text_auto()` call the same router on the same nodes, panel, and settings when the plot is drawn, so a label is never set down on a detour. They read the routed layer's arrowhead resection from the finished plot, so a label layer added before the routed layer, or before the node layer the resection is derived from, still traces the edges the reader sees. An edge handed to `geom_dag_routed_arrows()` through its own `data` argument, and not among the plot's own rows, is not one of the edges the label geoms trace, so a label may still be placed across it. The routing is deterministic: the same DAG at the same size always draws the same paths, and two edges with an equal claim on a route are ordered by the positions of their endpoints rather than by their names. A routed layer follows the axis the layout ordered time along: `time_ordered_coords()` records that axis on the coordinates it returns, `dagify()` and `tidy_dagitty()` carry the record on the DAG, and a routed edge layer takes its layer axis from it, so a layout built with `direction = "y"` is routed down the panel. Naming `layer_axis` in `geom_dag_routed_arrows()` still overrides it. `edge_route = "orthogonal"` (and `geom_dag_routed_arrows(route = "orthogonal")`) instead draws every directed edge as axis-aligned runs with rounded corners: an edge leaves its node through a port, crosses each gap between layers along an assigned vertical slot, and a long edge between the outermost nodes of their layers runs along a channel beyond the layers it passes. Every drawn segment belongs to one edge unless two edges share a port: channels are never shared, an arrival and a departure on one side of a node use distinct ports, the arrivals on a node's side take rows of their own beside its center line so that every arrowhead is drawn separately, a channel that would cut a node gives way to a run through the free space of the layers it crosses, and every candidate route is priced with its bends, so a two-bend channel beats a four-bend run of similar length. A long edge whose own line is clear now takes it, moving the channels placed before it aside by one separation when that is cheaper than a detour. A channel run keeps clear of the arrowhead at the end of a north-south stub, whether that run goes east-west or north-south: a run that would be drawn across such a head is moved past the head and past the same margin the router keeps behind every other head base, and is stacked again beyond any channel it crowds on the way. A chord tilted by no more than the corner radius is drawn straight rather than with a jog too short to show its corners, and such a nearly level edge now runs exactly horizontal, leaving its node at the height of its target rather than as a slightly tilted line between the two centers. A gap between layers too narrow for its slots at the nominal stub and separation gives those up rung by rung (a shorter stub, a tighter spacing down to the new `edge_sep_min` argument of `geom_dag_routed_arrows()`, a smaller corner radius) before it spreads the slots between the layers without clearance, so the picture holds at every plot size. In a gap too narrow for any stub, the slots are spread over the band from the source's clearance to a straight run before the target's layer that holds the cap, the head, and half an edge separation behind the head's base: centered in that band when they fit, and otherwise anchored at the target's end and overflowing toward the source, no further than the source's own layer line, so an arrowhead out of such a gap is drawn on a straight run rather than on a corner and no other edge's run is drawn across the base of it. A gap too narrow to hold its slots and that run together gives up the source's side first, then the margin behind the head, and the head's own run only after that, and a gap crossed in both directions keeps its centered slots. Once the run before the target is a whole cap and head, the arrivals out of such a gap take rows on their target's side like arrivals out of a wider gap, so the arrowheads at a shared target are drawn apart rather than on one point. The rows on a node's side are centered on the node when no arrival is level with it, so a pair of arrivals straddles the center line rather than sitting on it and one row above, and a stack keeps its rows only while they are at least half an edge separation apart, or the minimum slot separation apart where that is larger, merging onto one row otherwise. A node too small for rows of its own takes its arrivals on its center line, and below a node size of about 2.6 mm an arrival is no longer drawn on the far side of the center from its source. A node's center row has a single owner: a level chord drawn on its target's line keeps that line to itself, and a spanning edge into the same node takes a row beside it rather than the line where two arrowheads were drawn on one point. Parallel edges between one pair of nodes are spread in the order of their endpoints' positions rather than their names. Every arrowhead is drawn straight along the run it arrives on: a path into a row beside the center line ends on that row at the node's own coordinate instead of at the center, so the head is never angled toward the center, and each end is resected by the arc length its own port needs, so every tip sits the same distance past the node disc whatever its row. An arrival whose source lies within the corner radius of the row it is assigned is drawn as the horizontal run on that row, leaving its source at the height of the row, as a chord level with the center is drawn on the center line. `edge_route` applies to `edge_type = "link_arc"` and `"link"` under the ggarrow engine; the ggraph engine cannot route and says so.
-
-* The spline router keeps detours clear of the other edges' arrowheads and reads better in dense scenes. The last 8 mm of every other edge's drawn ink is an obstacle for a detour, so a skip edge no longer passes through the arrowhead of an edge into a node it bows around, and an edge that shares its target with others arrives at least 26 degrees away from them, so the arrowheads at a shared target are drawn apart rather than on top of one another. The arrival is aimed once and then drawn: the feedback loop that corrects the sampled curve now drives it to the direction chosen for it rather than working out a fresh target from whichever neighbor is nearest on the pass, so the curve reaches the slot it was given instead of oscillating between two neighbors, and the pass that separates the arrival best is the one drawn. Where the picture leaves no room, an arrival crowded to within 2.5 mm of drawn tip everywhere inside the usual 40 degree tangent clamp may be aimed as far as 60 degrees off the chord, and turned by a tangent as steep as 85 degrees to get there, which is what separates the two arrowheads in a scene such as three edges converging on one node from one side. A hook drawn that way is bounded against the arrival it replaces rather than promised clear of every arrowhead: a bearing from the wider window is drawn only while it reaches no further into another edge's head zone than the bearing inside the ordinary tangent clamp would, and a pass that turns the arrival past that clamp is drawn only while it reaches no further in than the bearing that pass started from. Setting `tangent_clamp` through `edge_route_options()` bounds all three angles, so a tight clamp keeps every tangent tight and gives up the wider arrivals it would have earned. The price of crossing other edges now saturates, so a long edge through a tangle is drawn as a shallow curve through it rather than as a deep arch around it, and a gap between two nodes that is too narrow for a slot at the full clearance but wide enough at the soft margin is threaded rather than bowed around. A candidate that cannot be verified opens the pool to the remaining candidates, and a bow that would have to be pressed against the panel border never replaces a route drawn inside it. The prices of an arrowhead in the way, of a tight slot, and of a crossing past the first are all reachable through `edge_route_options()`.
-
-* `max_bow` now caps the whole spline router rather than only its free bows. An edge that spans layers is routed through a free slot in each layer it crosses, and that tier used to ignore the option, so a DAG could still be drawn with a deep arch over a stack of nodes after the cap had been tightened. A route drawn deeper than the cap now gives way to any route drawn inside it. The gate that admits a route reads the cap off the curve the router draws rather than off the slots it passes through, since a curve interpolated through a chain of points bulges past them; the ranking that decides which route is tried first reads the chain of slots instead, which errs in the safe direction, since a candidate already over the cap at its chain is over it once drawn, so the ranking can only reorder the trials and never admit a route the gate would turn away. Where neither a slot nor a free bow meets the cap, the shallowest route the router could verify is drawn: the cap is a preference rather than a bound, and no edge is straightened through a node to honor it. Leaving `max_bow` unset draws what it drew before, since only a value you write reaches this tier, and writing `0.22`, the number a free bow is capped at by default, does reach it. One trade is worth knowing: a tightened cap can replace a route drawn at the full `clearance` with a shallower bow drawn at the soft margin, so the replacement passes a node with only the soft margin's daylight where the deeper route kept the whole `clearance`.
-
-* A straight edge no longer runs through another edge's arrowhead. In spline mode an edge whose chord clears every node but passes within 2.8 mm of the center of another edge's drawn arrowhead (at the default node size) is nudged past it, on the side away from that arrowhead's target, exactly as an edge that grazes a node is: the chord is moved so that it passes 2.8 mm from the center of that arrowhead, so the edge still reads as straight while the arrowhead it crossed is drawn whole. Arrowheads into the edge's own source or target are left to the arrival rules, and an edge that detours around a node is unchanged.
-
-* New `edge_route_options()` reaches the constants the edge router draws with. Pass it to `geom_dag()`, `ggdag()`, or `geom_dag_routed_arrows()`, or set it once with `ggdag_options_set(edge_route_options = ...)`, to change how deep a spline bows, how much daylight a detour keeps beyond a node, how far apart two edges sharing a slot are drawn, whether orthogonal corners are rounded and at what radius, and what the router charges for a crossing, a bend, a crowded arrival, or an arrowhead in the way. A field you leave unset is derived from the drawn node size when the plot is drawn, so one object holds at every plot size, and the automatic label geoms read the same object, so labels keep clear of the paths the options produce. A numeric field must be finite: an infinite value is rejected where it is written. An `edge_sep_min` above a separation the router derives for itself is reduced to it rather than widening the slots it is meant to floor, while an `edge_sep_min` above an `edge_sep` you set as well is an error, since the two together ask for something the router cannot do. An error about any of these values names the function you called, `geom_dag()`, `ggdag()`, or `geom_dag_routed_arrows()`, rather than an internal one.
-
-* New `geom_dag_label_auto()` and `geom_dag_text_auto()` place node labels deterministically. Each label is measured at draw time, on the device the plot is drawn on, and set down so that label boxes avoid node discs, the squares adjusted nodes are drawn as (corners included), drawn edges, arrowheads, one another, and the panel edge, preferring positions close to the node in a fixed order of anchors. No simulation and no random numbers are involved, so the same plot drawn on the same device at the same size always places its labels the same way, unlike the repel geoms; the boxes are measured with the device's font metrics, so a device whose fonts measure differently can place them differently. Edges are traced along the paths the plot draws, including per-edge curvature under the ggarrow engine, and a label pushed away from its node gets a leader line back to it. `geom_dag_label_auto()` draws its labels in white rounded boxes with a thin border in the text colour, like `geom_dag_label_repel()`, and the new `geom_dag_label_auto2()` draws them without a border, like `geom_dag_label_repel2()`, in the same places. Use them anywhere a label geom goes, such as `ggdag(dag, use_labels = TRUE, label_geom = geom_dag_label_auto)`. A `label` mapping of numbers, logicals, dates, or factors is drawn as its text, here and in `geom_dag_label_repel()` and `geom_dag_text_repel()`; a label of white space alone, a non-breaking space included, is skipped like an empty one rather than drawn as an empty box; and a panel too small to have any extent, on a device smaller than the plot's axes and legend, draws no labels rather than failing.
-
-* The automatic label geoms draw something when nothing maps `label`. A plot that added `geom_dag_label_auto()` or `geom_dag_text_auto()` with no mapping of its own drew no labels at all, and said nothing about it. Such a layer now falls back in order: the labels the DAG carries, and the node names when it carries none, so a DAG with labels draws them and a DAG without draws its node names. A `label` column of nothing but blanks and missing values counts as no labels. A `label` mapping you write, on the layer or on the plot, still wins over the fallback, and the `label` mapping `geom_dag(use_labels = TRUE)` generates on a DAG carrying no labels is still the silent no-op it was. `geom_dag_text()` and `geom_dag_label()` name their nodes as they always have. A missing DAG aesthetic is reported as well: the automatic and repelled label geoms now check the aesthetics they read before reading them, so a plot whose mapping leaves out `x` says which aesthetic is missing rather than failing on an internal subscript or on a `label` that resolved to the base function of that name.
-
-* The automatic label placement keeps each label beside its own node. The engine now scores every candidate position by its distance from the label's node and by how far it presses into a comfort zone around the other nodes' discs, and a position that would spill past the panel edge can slide the short way back inside instead of losing its spot. Labels that used to drift toward a far corner of the panel, or crowd a neighboring node, now settle on the nearest clear side of their own node. A label now sits within one and a half node radii of its node whenever a clear spot exists there, stays half a node radius inside the panel, is drawn with a leader line only when no clear spot within `min.segment.length` exists, and the labels the engine could not clear are named in the `unresolved` field of the drawn `dag_labels_auto` grob. A label is also kept from reading as another node's: a box that sits nearer a different node's disc than its own pays for the difference, and a box that would be drawn without a leader beside the wrong node gives way to a spot beside its own node even when that spot needs a leader. A label with no clear spot within reach of its node searches a fine grid around the node before it goes farther, and a leader is priced by its length and by every edge it crosses, so a longer leader over open space is preferred to a shorter one across the ink. A leader that would run through another node or under another label's box makes the label read as the wrong node's, so such a spot is the last resort: the engine takes it only when no admissible spot whose leader crosses nothing is left, after trying to take one from the single label blocking it, and the label is then reported as unresolved. A leader counts as running through a node when it passes within half a millimetre of the node's edge, the clearance a box keeps, since the drawn node's outline reaches a little past the radius the engine measures it by.
-
-* The automatic label geoms place labels faster on large and crowded plots, and stop at a work budget on the largest. The engine now finds the edge points, nodes, and other labels near each candidate spot from spatial indexes rather than by comparing every spot with every one of them, keeps each label's overlaps with the boxes already placed as a sparse list that is brought up to date only for the boxes that moved, and prices a leader line only when the spot it leads to could still win. These changes alone move no label. Across 300 recorded placement problems, from the fixture scenes, the canonical DAGs, the quick plots at two device sizes, the test suite, and random DAGs of 10 to 50 nodes, the new engine with its work budget and its fallback off the nodes turned off returns the same spot as the old one for 2,502 of the 2,511 labels, in about 60 percent of the time, and draws dense random DAGs of 50 and 80 nodes in under half of it. The other 9, one in each of 9 problems, move because the engine now takes its directions from correctly rounded values, as described below: 6 of them by a few units in the last place, under 3e-14 mm, and 3 by 0.02 mm. The engine's innermost geometric comparisons are now C++ code compiled through `cpp11`, so ggdag now contains compiled code and needs a C++ compiler to be installed from source. They return bit for bit what the R code they replace returned, so they move no label either, and they place the labels of the benchmark plots, dense random DAGs of 10 to 80 nodes among them, in 30 to 55 percent of the time the R code took. A sweep that falls into a cycle of moves stops where its cap on passes would have stopped it, without running the passes in between. The engine also counts the work it does and stops searching once that reaches a budget which grows with the number of labels: a label whose spots are not yet scored is given only its first anchor, the labels not yet placed take their best spot ignoring the others, a sweep ends with its pass, repair builds no further grids and tries no further swaps, and no further label is moved off the nodes. The count is deterministic, so a plot that reaches the budget is still drawn the same way every time. The budget's floor is seven times the work of the most expensive scene the tests pin but one, a 30-node scene drawn at 4 x 3 inches that needs twice the work of any other and uses a quarter of the floor. None of the fixture scenes, canonical DAGs, quick plots, or test plots reaches it, nor do the recorded random DAGs of up to 50 nodes drawn at 7 x 5 inches, which a budget under a third of this size stopped and placed differently. At that size a dense plot reaches it from about 50 to 80 labels: the recorded random DAGs of 48 and 50 nodes need 90 percent of it, and a dense random DAG of 80 nodes a third more than it. Past about 170 labels the budget grows with their number, and from about 200 it stops at a cap, which holds the placement of the labels of a dense DAG of 1,000 labeled nodes at 7 x 5 inches to a little over the 30-second time limit that `geom_dag_label_repel()` sets on its own placement by default: on a loaded machine, placing them took about 39 seconds of CPU time and drawing the plot about 46, and drawing it with `geom_dag_label_repel()` about 39. When the budget is reached and labels are left on the drawing, the warning says that placement stopped at its work budget and suggests fewer or shorter labels, or `geom_dag_label_repel()`, rather than a larger device. A label the engine cannot place clear is no longer left over a node when it has a spot clear of the nodes and inside the panel that leaves every placed label as it is and overlaps no more labels than its spot over the node: it takes the best such spot, over an edge or another unresolved label if need be, so the node stays readable. Labels the engine places clear never move for this, and moving the others off the nodes never makes more labels overlap, so in a scene with room off the nodes for only some of them, only some move. With both on, as they are when a plot is drawn, 36 of the 2,511 labels are placed elsewhere than before, in 19 of the problems: the 9 moved by the new directions, and 27 in 11 problems that are moved off the nodes. None of these problems reaches the budget. The directions the engine measures in, those of its rays and of its leader lines, are now taken from a table of correctly rounded cosines and sines and from pseudo-angles computed with ordinary arithmetic, rather than from the math library's `cos()`, `sin()`, and `atan2()`, which can differ in the last place between platforms. Given the same nodes, edges, and label boxes, the placement therefore no longer depends on the platform's math library, except that overlaps are summed in long double precision where the build of R has it, as `rowSums()` sums, and in double precision where it does not. The label boxes themselves are measured with the graphics device's font metrics, so the same plot can still be placed differently on different devices or platforms.
-
-* The automatic label geoms say when they run out of room, and can be told what to do about it. A plot that leaves any label on the ink now warns, naming the labels, instead of leaving the `unresolved` field of the drawn grob as the only sign. It warns once each time it is printed, since printing builds the plot's grobs afresh. Grobs that have already warned stay quiet when they are drawn again, as a resized device window or `grid::grid.force()` after a draw does, even when the redraw is smaller and leaves more labels on the ink; grobs whose earlier draw placed every label warn about the first redraw that does not. `max.overlaps` on `geom_dag_label_auto()` and `geom_dag_text_auto()` takes ggrepel's meaning on the count of things a label's final box still hits, counting as well the other nodes and label boxes its leader runs through: the default, `Inf`, draws every label, and a finite value leaves out the labels over the allowance, so `max.overlaps = 0` draws only the labels the engine placed cleanly. Dropping a label never moves the ones that stay, and the warning names every label the engine could not place, however many there are, and when labels are taken out it then names which of them were left out. The warning counts labels rather than texts, so two labels that share a text count as two and are named once. `wrap` on the same geoms, and `label_wrap` on `geom_dag()`, `ggdag()`, every quick plotting function that takes `use_labels`, and the new `ggdag.label_wrap` option, wrap the label text to a width in characters before the boxes are measured, so a long label asks for a smaller box and more often finds a clear spot. A line break written into a label survives the wrap, each side of it wrapped on its own. `wrap`, `min.segment.length`, `max.overlaps` (a single number of at least 0, `Inf` included), and `gap` (a single finite number of millimetres, at least 0, rather than a `grid::unit()`) are checked on the geom that takes them, so a bad value is refused where it is written rather than at draw time, and `min.segment.length` accepts a `grid::unit()`, resolved to millimetres on the device it is drawn on; a unit with a missing amount is refused. A label mapping naming a column the data does not hold is an error on either automatic label geom, naming the missing column; the silent no-op is reserved for the `label` mapping `geom_dag(use_labels = TRUE)` generates on a DAG that carries no labels.
-
-* The automatic label geoms draw plotmath labels. `geom_dag_label_auto()`, `geom_dag_label_auto2()`, and `geom_dag_text_auto()` take `parse = TRUE`, as the repel label geoms do, and parse each label into the expression it is drawn as, so `"beta[1]"` draws a beta with the subscript 1. The expression is what is measured, so each box fits the formula on the page rather than the source text. They used to drop the argument with ggplot2's warning about an unknown parameter and draw the source text. `wrap` does not apply to a parsed label, and the warning about unplaced labels does not suggest it for one. A label that parses to several expressions, such as `"alpha\nbeta"`, is drawn as its first, as `ggplot2::geom_text()` draws it, and the geoms warn that the rest was not drawn.
-
-* A label with no clear spot near its node now sits on the drawn edges beside it rather than flying across the panel. In a crowded scene the near field of a node can be nothing but discs and edges, and the engine used to send such a label to the nearest clear spot however far away that was, which on a 30-node DAG at 7 x 5 inches meant leaders of 46 to 82 mm crossing the whole picture. A box that covers only the mid-run of edges, never a node disc, an arrowhead, another label, or the panel border, is now admissible in a tier of its own: below every clear spot within seven and a half node radii of the label's disc, so a clear spot a reader would still read as beside the node keeps winning, and above every clear spot beyond that. Among such boxes the one covering the least ink and nearest its node wins, with a leader if it is past `min.segment.length`. A label placed this way is still named by the warning and by the `unresolved` field of the drawn grob, and `max.overlaps = 0` still leaves it out. Placements change only in scenes where, when some label's turn to be placed came, no clear spot within that distance was still free.
-
-* The repel label geoms place labels beside their nodes and reproduce across sessions. `geom_dag_text_repel()` and `geom_dag_label_repel()` now default to `box.padding = 0.5`, `point.padding = 0.5`, `min.segment.length = 1`, `force_pull = 2`, `max.time = 30`, `max.iter = 3000`, `max.overlaps = Inf`, and `seed = 1234`, so labels settle close to the nodes they name instead of drifting across the panel, every label is drawn, and the same plot drawn at the same size places its labels the same way every time. That reproducibility holds while the iteration cap, rather than the wall clock, ends the simulation. In ggdag 0.2.13 the simulation ran under ggrepel's `max.time = 0.5` and `seed = NA`, so a larger DAG could be stopped wherever the clock ran out and every draw placed its labels anew; 3000 iterations draw a DAG of 40 labeled nodes in about 2 to 4 seconds and one of 60 in about 5 to 9, well inside the new limit of 30 seconds. In ggdag 0.2.13, `geom_dag_text_repel()` and `geom_dag_label_repel()` defaulted to `box.padding = 0.35`, `point.padding = 1.5` (both in lines), and `max.iter = 2000`, and left `min.segment.length`, `force_pull`, `max.time`, `max.overlaps`, and `seed` to ggrepel's defaults of 0.5, 1, 0.5, 10, and `NA`. Those values can be restored through the constructor arguments, as in `geom_dag_text_repel(box.padding = 0.35, point.padding = 1.5, min.segment.length = 0.5, force_pull = 1, max.time = 0.5, max.iter = 2000, max.overlaps = 10, seed = NA)`, and the same arguments to `geom_dag_label_repel()`. The labels are also now repelled from invisible points along the drawn edges and across each node, which `n_edge_points = 0` and `n_node_points = 0` turn off. The more spaced `geom_dag_label_repel2()` and `geom_dag_text_repel2()`, new in this release, default to `box.padding = 0.75`, and `geom_dag(use_labels = TRUE)`, also new, threads the same box padding to the repel geoms and leaves the label padding of the boxed geoms at its constructor default. To write other values there, put them after the dots of a wrapped label geom, as in `label_geom = function(...) geom_dag_label_repel(..., box.padding = 0.35, point.padding = 1.5)`.
-
-* Automatic and repelled labels follow the arc of an edge whose curvature is mapped on the plot rather than on the edge layer, so `aes_dag(edge_curvature = ...)` now places labels off the drawn curve instead of off its chord. The geometry of each drawn edge is also described once, so a plot whose panels repeat coordinates, such as `ggdag_equivalent_dags()`, no longer stacks repeated obstacle points along its edges.
-
-* `time_ordered_coords()` can optimize manually supplied time periods. With `.vars` given and `optimize = TRUE`, it returns a layout function that keeps every variable at the time period you assigned while ordering and spacing the nodes with the same engine the automatic mode uses, so manual DAGs cross fewer edges and route fewer edges through nodes. Your `time_points` become the axis positions of the time periods, and your arrangement is respected: the evenly spread grid in your listed order is kept unless the optimized layout strictly reduces edge crossings, or matches them and routes fewer edges through nodes. An edge that contradicts the given time periods is still drawn, but a warning names it and it takes no part in the optimization. The optimized layout is also stricter than the spread coordinates: a variable in the DAG that the time periods do not cover is an error when the layout is computed, and a variable listed in more than one time period is an error when the coordinates are created. The default, `optimize = FALSE`, returns the evenly spread coordinate tibble ggdag 0.2.13 returned, so code that reads the coordinates `time_ordered_coords(.vars)` gives, rather than handing them to `dagify()`, keeps working. It now checks `time_points` and duplicated variables before it lays anything out, so a mismatch is reported in the same words the optimizing layout uses: a `time_points` longer than the list of periods failed with a recycling error from vctrs, and a shorter one silently put every variable at the first time point.
-
-* The time-ordered layout crosses fewer edges. Within each time layer, small layers are now ordered by an exact search over their permutations rather than the barycenter heuristic alone, multi-layer edges count toward the ordering through every layer they pass, and vertical positions start from a median-based placement whenever that draws a better DAG than even spacing. A mirror-symmetric DAG keeps its symmetric figure, though: when the evenly spaced placement is symmetric and clear of every node, it is kept over a placement that unwinds only a crossing or two by breaking the symmetry. Layouts that were already at their best are unchanged in structure, and the members of a bidirected pair sharing a layer are nudged next to each other so their arc stays short.
-
-* The time-ordered layout keeps the parts of a DAG together. Parts joined only by a bidirected edge used to drift apart, since bidirected edges take no part in placing the nodes: in a DAG whose `v5 -> v10` is tied to the rest only by `v1 <-> v10`, the pair sat more than eight times the distance between time points below the other nodes. Such parts are now brought back together, as parts joined by nothing already were, to within one node spacing of each other. Where that would draw an edge through a node it cleared before, the layout reruns its correction of the node positions and keeps the result if it draws no more crossings; otherwise it brings the parts only as close as keeps every node clear, and never closer than one node spacing, so large nodes stay apart. A close that puts no node on an edge that was clear of it is kept as it is, unless the rerun clears more nodes without adding a crossing. Connected DAGs no longer drift either. The median placement restored the spacing within each time point by pushing nodes one way only, which could carry part of a 40-node DAG five times the distance between time points away from the rest, and it now moves each time point's nodes as little as possible. It also starts from a wider spacing than the layout ends with, which leaves the force stage room to untangle edges, so the layout draws fewer crossings than before. `time_ordered_coords()` rejects a `time_points` that is not finite, and uses a `Date` or `difftime` vector at its numeric value. The time column of a data frame given as `.vars` is read the same way: a `Date` or `difftime` column is placed at its numeric values, and an infinite time is an error that names the variables it belongs to.
-
-* The time-ordered layout reads the `node_size` option when the layout is computed. The spacing between nodes in a time layer and the clearance the layout keeps between nodes and edges scale with the option, while the distance between time points does not, so a larger value spreads each layer further apart relative to the time axis: at `node_size = 26`, nodes in a layer sit about one and a half times as far apart as at the default. The extra room shows only where both axes are drawn to one scale, as under `coord_fixed()`. The default panel stretches each axis to fill the plot, so a plot with a free aspect ratio draws its nodes as close together as before, however large they are. The `node_size` argument of `ggdag()`, `geom_dag()`, and the other plotters sizes the drawn nodes only and does not reach the layout.
-
-* Time-ordered coordinates use one scale for both axes. The y axis was rescaled by the average within-layer gap, so the same DAG could come out vertically stretched or squashed depending on how many nodes shared a layer, and the clearance the layout had solved for did not survive into the drawn plot. Both axes are now divided by the layer gap, so solved spacing, edge clearance, and the bow of bidirected arcs mean the same thing on screen as in the layout. The arcs of bidirected edges are also traced during the final correction pass, so a node sitting on the drawn curve, invisible to the straight-line check, is moved clear. Under the `arc` and `diagonal` edge types, directed edges that span two or more time points are traced the same way, on the side the edge geoms draw them, so a node that cleared the straight chord no longer sits under the bow of the drawn arc. The layout models every arc at the value of the `curvature` option read when the layout is computed, so a DAG drawn with a shallower or deeper bow is cleared for the bow it is drawn with, not for the default. It also clears each arc on the side and at the depth its drawing engine gives it. ggraph draws a positive arc to the left of travel and ggarrow to the right, so the layout reads the `edge_engine` option when it traces bidirected arcs and the spanning arcs of the `arc` and `diagonal` edge types. `ggdag()` and the quick plotting functions that lay a DAG out themselves pass the layout their own `edge_type` and `edge_engine` arguments, so `ggdag(dag, edge_type = "arc")` lays the DAG out for the arcs it draws, just as setting the option does. A DAG tidied inside the call is laid out the same way, as in `ggdag(tidy_dagitty(dag), edge_type = "arc")` or `dag_saturate(dag) |> ggdag(edge_type = "arc")`, because R evaluates that argument only after the plotting function has handed the layout its edge arguments. A DAG tidied beforehand, as in `td <- tidy_dagitty(dag)` followed by `ggdag(td, edge_type = "arc")`, keeps the layout the options gave it when it was tidied. `ggdag_classic()`, which always draws ggraph links and arcs, lays a DAG out for those whatever the options say, and `ggdag_adjustment_set()`, `ggdag_equivalent_class()`, and `ggdag_paths_fan()`, which take no edge type, lay one out for the links and arcs they draw rather than for the `edge_type` option. A ggraph arc reaches three quarters of the sine of half its strength times pi, and a ggarrow curve its curvature exactly, both as a fraction of the half chord, against the 0.51 the model used to assume at the default: a node the drawn arc would have passed through is moved clear, and a node that was pushed aside for a bow no engine draws stays put.
-
-* The time-ordered layout is much faster on small DAGs too. On an eight-node DAG, ordering the nodes within their time layers takes 3.6 ms rather than 365 ms, about a hundredth of the time, and the whole layout takes 38 ms rather than 474 ms.
-
-* `dag_saturate()` no longer draws an edge out of a node that has no edges at all. Such a node says nothing about its time order, but it was placed at the first time point and completed forward, so `dag_saturate()` on a DAG holding `x -> y` and a lone `z` invented `z -> y`. An edge-free node now takes no part in the saturation and is kept as an isolated node, just as bidirected edges are set aside when the time order is read from the directed edges.
-
-* A label naming a variable the DAG does not hold is an error, from `dagify()`, `dag_label()`, and `label<-` alike. Such a name is a typo or a leftover from an edit to the DAG, and it was silently dropped, so a misspelled name left its node unlabeled without a word. Labels carried over when a DAG is rebuilt from filtered data still drop the removed variables' labels quietly.
-
-* Node layers now draw each variable once per panel. The tidy data holds a row per edge, so a node with several edges was drawn once per row, and where an analysis column such as `path` was mapped to a color, an unmarked copy drawn last hid the marked one underneath it. In `ggdag_paths()`, a variable on an open path could be drawn in the shadow color as a result. Two nodes given the same coordinates are still drawn as two. A node layer trains its scales on the rows it draws, so a level of an edge-level aesthetic that appeared only on a dropped duplicate row no longer reaches the legend.
-
-* `dag_prune()` takes a data frame of edges, with `name` and `to` columns and an optional `direction` column, as well as the named character vector it has always taken. A pair of nodes can hold a directed edge and a bidirected edge at once, and endpoints alone name both; `dag_prune()` now errors on such a pair rather than pruning both, and the `direction` column names the one to remove. An `edges` argument that names no edge at all is an error too, in either form, rather than returning the DAG unchanged.
-
-* `is_collider()`, `is_downstream_collider()`, `node_collider()`, `ggdag_collider()`, `activate_collider_paths()`, and `query_colliders()` count the arrowheads pointing into every variable from a single reading of the edges of the DAG. They asked dagitty for the parents and the spouses of one variable at a time, which cost two calls into its JavaScript engine per variable inspected and dominated the time a whole-DAG sweep took. The sweep behind `node_collider()` is around six times faster on a thirty-node DAG, and `query_colliders()` around three times.
-
-* `set_curve_edges()` reads the edges of the DAG once rather than three times while validating the edges it was given, which about halves what it costs on a large set of edges.
-
-* A dplyr verb on a `tidy_dagitty` that already has coordinates no longer computes a layout. Under the `time_ordered` default, every verb laid the DAG out again and threw the result away, which cost the work and could report on it.
-
-* `dagify()` raises its own condition classes for a formula it rejects. Each formula was validated through `purrr::walk()`, so a self-loop arrived wrapped in `purrr_error_indexed` and `tryCatch(ggdag_dag_error = )` did not see it.
-
-* `dagify()` keeps the curvature of an edge whose parent is a name written in backticks, such as `y ~ curved(\`my var\`, 0.5)`. The name was read in its deparsed form, backticks and all, so it matched no node and the curvature was dropped without a word.
-
-* A node name ending in a backslash is rejected with an error from ggdag rather than a parse error from dagitty. dagitty reads the last backslash of a name as escaping the closing quote, so such a name cannot be written down at all.
-
-* `ggdag_paths()` and `ggdag_adjust()` check `edge_type` under the ggarrow edge engine as well. Both build their own edge layers, and only the ggraph branch checked the type it was given.
-
-* The `na.rm` documentation for the edge geoms describes what they do. Every one of them defaults to `na.rm = TRUE`, since a node with no outgoing edge has a missing edge end, while the documentation said that `FALSE` was the default.
-
-* ggdag now requires ggplot2 3.5.0 or later, which is what it has used for some time: `linewidth` arrived in 3.4.0, the key sizes its legend glyphs report are read from 3.5.0 onward, and ggraph asks for 3.5.0 itself.
-
-* `ggdag_markov_blanket()` now draws node text only through `geom_dag()`, like every other quick plotter. It added a text layer of its own before that call, so the text was drawn twice with the defaults, `use_text = FALSE` still showed it, and `text_col`, `text_size`, and the matching options had no say over the extra layer.
-
-* `ggdag_status()`, `ggdag_instrumental()`, `ggdag_equivalent_dags()`, `ggdag_equivalent_class()`, and `ggdag_canonical()` now pass `...` on to `tidy_dagitty()` as documented. Each tidied its input before the dots could reach it, so `layout`, `seed`, and the rest were dropped without a word. `node_equivalent_class()` gains a `...` of its own for the same reason, and `node_canonical()` rejects `use_existing_coords`, which contradicts the layout it does from scratch.
-
-* `node_canonical()` and `ggdag_canonical()` lay out only the canonical DAG. Both used to tidy the input DAG as well, laying out a graph whose coordinates were then thrown away. A layout drawn at random, such as `layout = "nicely"` with a `seed`, therefore gives different coordinates than it did for the same seed, because the input's layout no longer draws from the random number stream first. A graph that is not a DAG, such as a PDAG or a MAG, is still rejected with an error, now before anything is laid out.
-
-* `ggdag_canonical()` takes the same `use_labels` and `edge_type` defaults as its sibling quick plotters. Its `use_labels` fell back to `NULL` rather than `FALSE`, and its `edge_type` was a bare string rather than the set of choices, so a misspelled type went unchecked.
-
-* `geom_dag()` says what is missing when a plot does not map the DAG aesthetics. Such a plot failed with an empty-subscript error raised while the edge stat was computing; the missing aesthetics are now named, with a pointer to `aes_dag()`. The check runs when the plot is built rather than when the layers are added, so a mapping supplied afterwards, as in `ggplot(dag) + geom_dag() + aes_dag()`, is seen, and each layer asks only for what it draws with, so `geom_dag(use_edges = FALSE)` needs `x` and `y` alone.
-
-* `geom_dag(size = )` now scales node text along with the nodes, edges, and labels. The scaled text size was computed and then passed over in favor of the unscaled one, so text stayed put while everything around it grew.
-
-* `ggdag_options_set()` rejects an unnamed value rather than storing it under the bare `ggdag.` prefix, where nothing reads it again. `ggdag_options_set(20)` set that option and reported success.
-
-* `ggdag_options_set()` accepts `NULL` for an option, which leaves it unset and returns it to the built-in default. Every value went through validation, which rejected `NULL`, so a single option could not be unset, `label_size`'s documented `NULL` default was unreachable, and restoring the previous values with `do.call(ggdag_options_set, old)` failed whenever one of them was unset.
-
-* `ggdag_options_set()` rejects `NA` for every kind of option, with the package's own error. A missing numeric value reached a comparison and raised a bare "missing value where TRUE/FALSE needed" instead; missing logical, character, and layout values passed validation and were stored, where an `NA` for `use_edges` or `use_text` silently dropped the layer it named.
-
-* The ten quick plotters in `quick_plots.R`, such as `ggdag_m_bias()` and `ggdag_quartet_collider()`, now forward the documented `text` and `label` arguments, including the deprecated logical `text = FALSE`. Both were accepted and discarded.
-
-* `ggdag_adjustment_set()`, `ggdag_paths()`, `ggdag_paths_fan()`, `ggdag_adjust()`, and `ggdag_equivalent_class()` now size the edge layers they build for themselves. These functions draw their own edges so that they can color or fade them by an analysis column, and `edge_cap`, `edge_width`, `arrow_length`, and, for `ggdag_paths()` and `ggdag_adjust()`, `edge_type` reached only the `geom_dag()` call that draws no edges. `ggdag_adjust()` also scales its edge cap by `size`, as the ggarrow engine already did. An `edge_type` these functions cannot draw now raises the same error `geom_dag()` raises rather than being passed to a layer builder that does not exist.
-
-* `ggdag()` gains `edge_engine`, `n_edge_points`, and `n_node_points`, which `geom_dag()` has always taken. Passing any of them went to `tidy_dagitty()` through `...` and on to the layout machinery, which either ignored the argument or failed with an unrelated error.
-
-* The ten quick plotters in `quick_plots.R` gain `edge_engine`, `unified_legend`, and `key_glyph`; `ggdag_adjustment_set()` gains `unified_legend` and `key_glyph`, `ggdag_adjust()` gains `unified_legend`, and `ggdag_paths_fan()` gains `edge_engine` and `key_glyph`. These arguments were an error on the wrappers and, in the adjustment set functions, fell through `...` into dagitty.
-
-* `set_curve_edges()` now raises `ggdag_dag_error` for a data frame that names one edge twice, in either orientation for a bidirected edge. An edge takes one curvature, and the second row silently replaced the first.
-
-* The deprecation warning for `stylized` now names `use_stylized` as its replacement rather than `stylized` again.
-
-* `quartet_time_collider()` no longer stores labels for `x0`, `x3`, `y1`, and `z1`, which name none of its six nodes, and no longer positions them. The arguments remain, so existing code still runs, and the help page now says that they are ignored.
-
-* Corrected documentation: `x_y_associated` defaults to `TRUE` in `quartet_collider()`, `quartet_confounder()`, and `quartet_m_bias()`, whose datasets have x and y associated by construction, and to `FALSE` elsewhere. The shared help text claimed `FALSE` throughout. The help pages also now say that paths opened by conditioning on a collider are drawn as dashed ggraph curves whatever `edge_engine` is in use, since they mark an association rather than an edge of the DAG.
-
-* `geom_dag_arrow()`, `geom_dag_arrow_arc()`, and `geom_dag_arrows()` now treat `resect = 0` as a resection of zero rather than as a request for the automatic one. The value `0` was the marker for "nothing was set", so an explicit `resect = 0` was replaced by the 8mm `ggdag.edge_cap` fallback, while `resect = 0L` escaped the test and drew an arrow that was not shortened at all, giving two spellings of the same number two different plots. The unset marker is now `NULL`, which no user value collides with.
-
-* Documented that auto-resection is decided one end at a time. The help page said that resection applies only when neither `resect` nor `resect_head`/`resect_fins` is set, while `geom_dag_arrow(resect_head = 4)` shortened the fins end by the automatic amount all the same. The implementation was already per end and is what the page now describes.
-
-* `geom_dag(edge_engine = "ggarrow")` now draws its edges at the documented `edge_width`, scales them with `size`, and honors `arrow_length`. The ggarrow branch read only the edge cap out of the size vector, so edges were drawn at ggarrow's own defaults, and the `ggdag.edge_width` and `ggdag.arrow_length` options had no effect on them. The arrow length travels as a `grid::unit()` in points, since ggarrow reads a bare number as a multiple of the shaft width.
-
-* `curve_edge()` called twice on one bidirected edge now replaces the first curvature rather than recording a second one behind it. A bidirected edge has no direction of its own, so `curve_edge(dag, "y", "z", 0.5)` followed by `curve_edge(dag, "z", "y", 0.2)` names the same edge twice; the second call matched no record in its own orientation, appended one, and the stale first record was the one that reached the plot.
-
-* `curved()` in a `dagify()` formula now reaches a bidirected edge. dagitty stores a bidirected edge in the order it was written, which is the reverse of the order `curved()` records, so the curvature was matched against nothing and filled in as zero. `curve_edge()` and `set_curve_edges()` accept either orientation of a bidirected edge for the same reason. Curvature is measured relative to the direction the edge is drawn in, so a match found the other way round has its sign flipped and the arc keeps the side of the page it was asked for.
-
-* A bidirected edge under the ggarrow engine now keeps the arc its edge layer draws it with when some other edge is curved. Every edge row was filled with a curvature of zero as soon as any edge carried one, and a value in the data overrides the layer's own curvature, so curving one directed edge silently straightened every bidirected edge on the plot.
-
-* The `curvature` option now reaches the ggraph edge layers. `geom_dag(edge_type = "arc")`, the quick plotting functions that build their own ggraph edge layers, and the bidirected arc of `geom_dag_edges()` all bend by the amount `curvature` resolves to, as the ggarrow engine already did. Arcs under ggraph were fixed at 0.5 and the bidirected arc at 0.3, so both engines now bow an edge by the amount the one option sets, each with its own depth and to its own side, and the default bend of `edge_type = "arc"` is 0.3 rather than 0.5, which draws shallower arcs. `geom_dag_edges_arc()` called directly keeps its own default of 0.5, and `ggdag_options_set(curvature = 0.5)` restores the old bow everywhere.
-
-* Per-edge curvature is now documented as a feature of the ggarrow edge engine, and asking for it under the default ggraph engine raises a `ggdag_edge_curvature_warning` rather than passing without a word, from `ggdag_paths()`, `ggdag_adjustment_set()`, `ggdag_adjust()`, and `ggdag_equivalent_class()` as much as from `geom_dag()`. The sign convention on the help pages for `curved()`, `curve_edge()`, and `set_curve_edges()` described how the ggraph engine renders positive curvature, which no ggraph stat or geom in the package has ever read.
-
-* Edge caps, and the automatic resection of ggarrow arrows, now follow the node layer whichever order the layers were added in. The node size was read from the layers already on the plot when the edge layer was added, so the edges-before-nodes order that every layer-by-layer example uses left the caps at their 8mm default and ran arrowheads under the nodes. Caps and resections that no node layer answered for at that point are settled when the plot is built, where the whole layer list is in view. Repelled labels find the plot's edge layers the same way, so a label geom added before its edges now repels from them.
-
-* An edge layer inside the list `geom_dag()` returns now goes through the same cap injection as one added on its own. The list was walked as a plain list of layers, which stepped over the wrapper that carries the injection.
-
-* A DAG edge or arrow layer stored in a variable and added to more than one plot no longer carries the first plot's caps and resections to the next. A layer is an environment, so what it learned from one plot was written into the object the caller was holding.
-
-* Repelled labels now avoid drawn diagonal and fan edges as they already avoided arcs, and they follow the drawn curve through a transforming position scale such as `scale_x_log10()`. The obstacles that guide the repulsion were placed along the straight chord between the two nodes for those geometries, and the edges were matched to the plot data by untransformed coordinates, which no longer matched once a scale had moved them. Obstacles are now placed on the corners of the path each edge is drawn as.
-
-* `ggdag_paths()`, `ggdag_adjustment_set()`, and `ggdag_equivalent_class()` now draw per-edge curvature under the ggarrow engine. These functions build their own edge layers so that they can color or fade edges by an analysis column, and those layers were given neither the `edge_curvature` aesthetic nor a geom able to bend an edge.
-
-* `ggdag_adjust()` gains an `edge_engine` argument and draws ggarrow edges when asked for them, and `ggdag_equivalent_dags()` gains the same argument. Passing `edge_engine` to either was an error, and `ggdag_adjust()` drew ggraph edges whatever the `ggdag.edge_engine` option said.
-
-* Legend key glyphs now follow the engine the plot was built with rather than the `ggdag.edge_engine` option in force when the legend is drawn. A plot given `edge_engine = "ggarrow"` as an argument drew ggarrow edges beside a key showing a grid arrow.
-
-* `ggdag()` now honors the `ggdag.edge_type` option. It always passed an edge type on to `geom_dag()`, which reads the option only when the argument is missing, so `options(ggdag.edge_type = "arc")` changed nothing.
-
-* The time-ordered layout no longer draws a directed edge backwards in time when its two nodes are also joined by a bidirected edge. Every group of nodes joined by bidirected edges is now condensed into a single node before the layers are assigned, so the shared layer a bidirected edge asks for comes out of the layering itself rather than from moving nodes onto one layer afterwards. Raising a group to the layer of its latest member used to leave a child of that group on its own parent's layer, and a pair joined by both a directed and a bidirected edge, such as `dagify(y ~ x + m, m ~ x, x ~~ y)`, placed the exposure after its own mediator. Where the directed edges order two members of a group no shared layer exists, and the directed order now decides.
-
-* The time-ordered layout honors a `fixed_time` pin on a node that bidirected edges join to others. The group was moved to the layer of its latest member, which overrode the pin with nothing said, even when the whole group could have sat at the pinned layer.
-
-* `sort_direction = "right"`, the default for the automatic time-ordered layout, now places every node one layer before its earliest child, as documented. The backward pass read the layer each node started at rather than the layer its children ended at, so a node whose child moved later was left behind, sometimes several time points before its only child.
-
-* `time_ordered_coords(fixed_time = )` now raises `ggdag_dag_error` for a pin no ordering can satisfy, such as a time earlier than the node's own ancestors allow. Such a pin gave those ancestors negative internal layers, which dropped them from the layout with nothing said; `dagify()` then stored no coordinates for them and plotting failed inside dagitty with `ReferenceError: NA is not defined`. `tidy_dagitty()` now passes these errors on rather than falling back to another layout.
-
-* `time_ordered_coords(fixed_time = )` now raises an error for a time that is not a whole number. A value such as `3.7` was truncated to 3, contradicting the documented promise that a pinned time comes back unchanged.
-
-* The time-ordered layout no longer shifts an outcome that shares a layer with the exposure onto the layer of a pinned descendant, which drew a cause and its effect at the same time point. That shift is now skipped with the message already used when the outcome itself is pinned. The shift also carries along any node a bidirected edge ties to the outcome, so such a pair stays on one layer.
-
-* `time_ordered_coords()` now raises `ggdag_missing_error` when the time column of a data frame holds a missing value, naming the variables it affects. Those rows were dropped, so the nodes left the coordinates with nothing said.
-
-* `time_ordered_coords()` now raises `ggdag_type_error` for a data frame whose time column is not numeric. Text or factor time labels were used as coordinates directly, which gave the result a non-numeric `x` column and ordered the variables alphabetically rather than by time.
-
-* `time_ordered_coords()` now raises an error when `time_points` is supplied alongside a data frame, whose second column already carries the time points. The argument was discarded with nothing said.
-
-* Corrected documentation: the `time_points` argument of `time_ordered_coords()` defaults to a sequence from 1 to the number of time periods, not to the number of variables.
-
-* `dag_prune()` now keeps a node whose every edge is pruned, as an isolated node. It protected such a node only when the node had exactly one edge to begin with and a row of its own to be converted, so pruning both edges of a node at once removed the node itself, batch pruning disagreed with pruning the same edges one at a time, and a node that only ever ends an edge was removed along with the edge. A node whose only outgoing edge is pruned while it is still the end of another edge also keeps a row of its own, so it is still drawn: in the help example, pruning `x -> y` from a saturated `dagify(y ~ x, x ~ z)` left `x` as the end of `z -> x` only, and the plot left it out.
-
-* `dag_prune()` no longer sets every edge direction to `NA` when the `direction` column holds text rather than a factor, which is the shape `as_tidy_dagitty()` produces for a data frame that supplies its own coordinates. It rebuilt the column from factor codes, so the corrupted directions were then compiled into the DAG. Reordering the levels of a factor `direction` column had the same effect.
-
-* `dag_prune()` now raises `ggdag_missing_edges_error` when `edges` names an edge that the DAG does not contain, including an edge written in the reverse direction, and reports which pairs are missing, each of them once. Such a call previously returned the DAG unchanged with nothing said. A bidirected or undirected edge carries no direction of its own, so either orientation of its endpoints names it for pruning. Unnamed and partially named `edges` vectors now raise the package's own `ggdag_type_error` rather than a bare `stopifnot()` message, and a partially named vector is no longer accepted with its unnamed elements quietly ignored. An `edges` vector that is not character, or that holds a missing value or a missing name, raises the same error; a missing value names no node.
-
-* `dag_saturate()` now carries the bidirected edges of its input through to the saturated DAG. It assigned time order from every edge, and a bidirected edge holds its two nodes in the same layer, so the edge was dropped and the saturated model asserted an independence the input denies. A pair joined by both a directed and a bidirected edge previously saturated to a DAG with no edges at all.
-
-* `dag_saturate()` now carries adjusted nodes over to the saturated DAG, as it already did for exposures, outcomes, latent variables, and labels.
-
-* `dag_saturate(use_existing_coords = TRUE)` now treats stored coordinates that are entirely missing as no coordinates at all and computes the layout, as `use_existing_coords = FALSE` does. `dagitty::coordinates()` reports that shape for any DAG whose coordinates have never been set, and it reached the layout engine as an unresolved layout name, which failed with an error from ggraph.
-
-* `update_dag()`, and with it every function that rebuilds a DAG from its own data, now carries the labels of the input over to the rebuilt `dagitty` object. `dagitty::coordinates<-` rebuilds the object and strips custom attributes, so `label()` came back empty afterwards even though the `label` column of the data survived. `dag_prune()` on a labeled DAG is the case most easily met.
-
-* `node_equivalent_dags()` is now idempotent: applying it to its own output returns the single-application result. The `dag` column of the earlier application was joined back alongside the new one, which left the plotting functions with no `dag` column to facet by.
-
-* `node_equivalent_class()` no longer marks a bidirected edge reversable. Both endpoints of a bidirected edge match the undirected edge of the equivalence class, so a pair holding both a directed and a bidirected edge had both of them drawn undirected; only the directed edge is the one the class leaves free to reverse.
-
-* `ggdag_equivalent_class()` no longer empties a mapped colour or fill legend. It passed an undefined `breaks` argument to its colour and fill scales, which R resolved to the package's internal `breaks()` function, so the trained scale reported no breaks at all and any colour or fill aesthetic added to the plot lost its legend.
-
-* `node_equivalent_dags()` no longer multiplies rows when its input carries columns beyond the standard ones, such as `label` or `status`. Those columns were joined back on node name from edge-level rows, so a node with several edges gained a row per edge in every equivalent DAG, which drew each of its edges more than once, doubled the reported edge counts, and mixed values across the edges of a node.
-
-* `node_equivalent_class()` and `ggdag_equivalent_class()` now work on DAGs with no edges. dagitty describes such a graph with a data frame that has no columns, which the filter for undirected edges could not read.
-
-* `node_equivalent_dags()` now identifies each equivalent DAG with an integer, so `ggdag_equivalent_dags()` orders its facets 1, 2, 3, and so on. They were sorted as text, so a DAG with ten or more equivalent DAGs drew its panels in the order 1, 10, 11, ..., 2.
-
-* `node_equivalent_class()` now matches the edges of the equivalence class on their endpoints rather than on a key built by pasting the two node names together with an underscore. An underscore is legal in a node name, so two different edges could produce the same key, which tagged a compelled edge as reversible and drew it undirected. `node_equivalent_class()` is also idempotent now: applying it to its own output returns the single-application result.
-
-* `node_equivalent_dags()` and `node_equivalent_class()` now default to the package's `layout` option rather than to `"auto"`, so an equivalence plot arranges a DAG the way every other function does, in time order unless the option is set.
-
-* `ggdag_canonical()` now defaults `label_col` to `"black"`, as every other plotting function in the package does. It defaulted to `text_col`, so labels were drawn in white.
-
-* `ggdag_canonical()` gains the standard `size`, `edge_width`, `edge_cap`, `arrow_length`, `unified_legend`, and `key_glyph` arguments, and now forwards `text`, `label`, `node`, and `stylized` to `ggdag()`. Passing `size` previously reached the layout algorithm through `...` and raised an error from it, and the four forwarding arguments had no effect.
-
-* `node_canonical()` now carries the labels of the input DAG over to the canonical graph, so `ggdag_canonical(dag, use_labels = TRUE)` labels the nodes that survive. The latent variables that replace bidirected edges have no label of their own.
-
-* Corrected documentation: the Equivalent DAGs and Classes help page said that the functions return a set of complete partially directed acyclic graphs. `node_equivalent_dags()` returns the DAGs of the Markov equivalence class, and `node_equivalent_class()` works from the single such graph that represents that class. The `pull_dag()` example renamed only the `name` column, which rebuilds a DAG holding a mix of the old and the new names.
-
-* `is_confounder()` now requires `z` to be a common cause of `x` and `y`: `z` must reach each of them by a directed path that does not run through the other. It previously tested only whether `x` and `y` were descendants of `z`. Being a descendant is transitive through `x`, so every upstream cause of the exposure was reported as a confounder, including instruments, mediators, and variables that open no backdoor path at all.
-
-* `is_instrumental()` no longer reports a conditioning variable as an instrument. dagitty returns a conditional instrument as the instrument together with the set that has to be conditioned on for it to work; both were matched against the variable being tested, so a variable that has to be adjusted for came back as an instrument.
-
-* `node_instrumental()` now marks the variables of an unconditional instrument as unadjusted. A DAG with both an unconditional and a conditional instrument left that column missing for the unconditional one, and `ggdag_instrumental()` maps it to shape, so its facet was drawn with edges and labels but no nodes.
-
-* `activate_collider_paths()`, and with it `control_for()` and `ggdag_adjust()`, now judges whether a path is open under the whole of `adjust_for` rather than under the adjusted colliders alone, and drops every adjusted variable from the pairs a biasing pathway can join. Adjusting for a collider and for a variable that blocks the path it opens no longer draws a bias line for an association that the adjustment blocks.
-
-* `activate_collider_paths()` now warns when `dagitty::paths()` reaches its enumeration limit, which happens on dense DAGs and can hide a pathway the adjustment opens. One warning names every pair affected by a call. It also no longer fails with a type error when the two variables sit in disconnected parts of the DAG.
-
-* `activate_collider_paths()` now rejects arguments passed through `...` when its input is already a `tidy_dagitty`. `...` is forwarded to `tidy_dagitty()`, which is not called in that case, so those arguments were silently discarded.
-
-* `query_parents()`, `query_children()`, `query_ancestors()`, `query_descendants()`, and `query_markov_blanket()` now represent an empty set as `"{}"` with a zero-length list element, the convention `query_adjustment_sets()` and `query_instrumental()` already use. They previously substituted `NA`, so the list column reported a length of 1 for a node whose `n_*` column said 0.
-
-* `query_parents()`, `query_children()`, `query_ancestors()`, `query_descendants()`, `query_markov_blanket()`, and `query_status()` now raise `ggdag_missing_nodes_error` when `.var` names a variable that is not in the DAG. The first five surfaced an internal dagitty error instead, and `query_status()` returned a plausible-looking row of `NA` status, indistinguishable from a real unlabeled node.
-
-* `query_conditional_independence()` now returns a zero-row tibble with its documented columns when a DAG implies no conditional independencies, rather than a tibble with no columns at all. Its `set` column is now the integer position of each conditional independence for every query type. dagitty names the independencies of the default `"missing.edge"` query, so `set` came back as a character vector of those names, and a result could not be row-bound with an empty one.
-
-* `query_conditional_independence()` now renders an empty conditioning set as `"{}"` with a zero-length list element, matching the rest of the query API. It previously reported `NA`.
-
-* `query_parents()`, `query_children()`, `query_ancestors()`, `query_descendants()`, `query_markov_blanket()`, and `query_status()` now return a zero-row tibble with their documented columns when `.var` names no nodes, and ask about a repeated node once rather than giving it a row per mention.
-
-* `query_instrumental()` now raises an error when `conditioned_on` is supplied. The argument never had an effect: `dagitty::instrumentalVariables()` works out the conditioning set an instrument requires itself and reports it in the `conditioning_set` and `conditioned_on` columns.
-
-* `dag_adjustment_sets()`, `ggdag_adjustment_set()`, `is_adjustment_set()`, `is_instrumental()`, `node_instrumental()`, and `ggdag_instrumental()` now raise `ggdag_missing_error` when the exposure and outcome they need are not set, in place of the error dagitty raises, which carries no ggdag class. The instrumental variable functions also report when either endpoint names more than one variable, which the algorithm in dagitty does not allow. An endpoint of `NA` is treated as unset rather than as a variable missing from the DAG.
-
-* `ggdag_adjust()` now raises the `ggdag_missing_error` it always intended to when no adjusting variable is set. `dagitty::adjustedNodes()` reports an unadjusted DAG as an empty list rather than as `NULL`, so the guard never fired and a plot of no adjustment was drawn instead. Passing `var = character(0)` errors for the same reason.
-
-* `ggdag_conditional_independence()` now reports the missing `independence` column when given the raw output of `dagitty::localTests()`, which keeps the independence statements in its row names. It previously failed with a low-level replacement error.
-
-* The `query_*()` functions now raise the package's own error classes when an exposure, outcome, `from`, or `to` is missing, or when `from` or `to` is not a character vector. These conditions carried no ggdag class, so `tryCatch()` handlers written for the rest of the package missed them.
-
-* `is_collider()`, `is_downstream_collider()`, `node_collider()`, `ggdag_collider()`, and `query_colliders()` now count the arrowheads that bidirected edges contribute. A variable with one directed parent and one bidirected partner, or with two bidirected partners, has two arrowheads pointing into it and is a collider; dagitty counts only directed edges as parents, so such a variable was previously reported as a non-collider. `activate_collider_paths()`, and with it `control_for()` and `ggdag_adjust()`, now draws the biasing pathway that conditioning on such a collider opens.
-
-* `activate_collider_paths()` now connects a pair of variables only when adjusting for the collider opens a path between them that is closed without the adjustment. It previously drew a biasing pathway between every pair of an adjusted collider's ancestors, including pairs that conditioning on the collider cannot connect, such as a cause and its own descendant.
-
-* `activate_collider_paths()` now adds one row per activated pair. Its coordinate joins did not drop duplicate matches, so a variable with several edges multiplied the pair's row, which overdrew the dashed bias edge and inflated the path counts reported by printing a `tidy_dagitty` and by `n_edges()`.
-
-* `node_collider()` is now idempotent: applying it to its own output, which happens when a precomputed result is piped into `ggdag_collider()`, returns the single-application result instead of failing with a size error from the suffixed `colliders.x` and `colliders.y` columns.
-
-* Corrected documentation: the Colliders help page said `ggdag_collider()` plots exogenous variables and promised a `collider` column rather than `colliders`, `node_exogenous()` said that exogenous variables are defined given an exposure and outcome, and the Variable Status page named `node_collider()` and `ggdag_collider()` instead of `node_status()` and `ggdag_status()`.
-
-* `node_dconnected()`, `node_dseparated()`, and `node_drelationship()` now label each node of `from` and `to` with its own d-relationship to the opposite set. Previously they computed the set-level answer from `dagitty::dconnected()` and wrote it onto every endpoint, so a node d-separated from the other set was labeled d-connected whenever any of its companions was. Multi-element endpoints arise without passing vectors, since `from` and `to` fall back to the exposures and outcomes set on the DAG.
-
-* `node_dseparated()` no longer adds `collider_line` and `adjusted` columns when `controlling_for` is `NULL`. These columns now appear only when adjustment actually occurs, as they do in `node_dconnected()`, `node_drelationship()`, and `control_for()`. Code that maps `shape = adjusted` on unadjusted `node_dseparated()` output needs to set `controlling_for` or drop the mapping.
-
-* The documented `list(c(...))` format for `controlling_for` now works in `node_dconnected()`, `node_dseparated()`, `node_drelationship()`, `is_d_separated()`, and `is_d_connected()`, and the same format is now accepted by `control_for()`'s `var`. The node functions previously reported the listed variables as missing from the DAG, and the `is_*()` functions failed with "the condition has length > 1".
-
-* `node_dconnected()`, `node_dseparated()`, `node_drelationship()`, `is_d_separated()`, and `is_d_connected()` now raise `ggdag_missing_nodes_error` when `from`, `to`, or `controlling_for` names a variable that is not in the DAG, matching the rest of the package. Previously an internal error from dagitty, which carries no ggdag class, surfaced instead.
-
-* `node_dseparated()` and `node_drelationship()` gain the documented `...`, and `node_dconnected()` now forwards it, so arguments such as `layout` and `coords` reach `tidy_dagitty()`. `ggdag_drelationship()`, `ggdag_dseparated()`, and `ggdag_dconnected()` pass their `...` on to the same place.
-
-* `node_parents()`, `node_children()`, `node_ancestors()`, `node_descendants()`, `node_markov_blanket()`, and `node_adjacent()` now handle a `.var` with more than one variable, which the documentation has always allowed. They previously emitted a recycling warning and mislabeled nodes, and the ancestor and descendant sets dropped only the first queried variable.
-
-* `is_collider()` and `is_downstream_collider()` no longer call each other recursively. The recursion was redundant, since ancestry is transitive, but it cost exponentially many dagitty calls, which made `node_collider()`, `ggdag_collider()`, and `control_for()` effectively hang on chain-like DAGs of realistic size.
-
-* `query_paths()` now skips pairs of identical endpoints and collapses repeated ones, rather than asking dagitty for the paths from a node to itself.
-
-* Printing a `dag_paths()` result no longer counts paths that dagitty cannot describe in the header, which previously produced an empty `{}` entry and a count larger than the list of paths shown.
-
-* `dag_paths()`, `query_paths()`, and `edge_backdoor()` now classify a path that is neither causal nor backdoor, such as a path opened by conditioning on a collider, as `"other"`. Previously every non-causal path was labeled `"backdoor"`, even though a backdoor path is one whose first edge points into the exposure. `ggdag_paths()` gains an `"other"` key in its path legend.
-
-* `dag_paths()`, `ggdag_paths()`, and `ggdag_paths_fan()` now pass `directed` to `dagitty::paths()`, so `directed = TRUE` returns and plots only directed causal paths. The argument was previously ignored.
-
-* `dag_paths()` and `edge_backdoor()` now match path edges by edge type as well as by node pair, so a directed and a bidirected edge between the same two nodes are treated as the distinct edges they are, each classified by the path it actually lies on.
-
-* `dag_paths()` no longer emits a duplicate row for the exposure or the outcome when the node is already the source of an edge on the open path. This removes duplicate nodes and labels drawn on top of each other by `ggdag_paths()`.
-
-* `dag_paths()` is now idempotent: applying it to its own output, which happens when a precomputed result is piped into `ggdag_paths()` or `ggdag_paths_fan()`, reproduces the single-application result instead of corrupting the path columns.
-
-* `dag_paths()` now raises its documented `ggdag_missing_error` when neither `from`/`to` nor an exposure and outcome are available, instead of passing empty endpoints to `dagitty::paths()`.
-
-* `dag_paths()` and `edge_backdoor()` now raise a classed error when the exposure or the outcome has more than one element, which `dagitty::paths()` cannot enumerate. `query_paths()` instead enumerates paths for each ordered pair of endpoints, one row per path, rather than recycling endpoints across every path.
-
-* Printing a `dag_paths()` result no longer errors when the DAG has no exposure and outcome set and the endpoints were given as `from` and `to`.
-
-* ggdag now requires ggrepel >= 0.9.7. `geom_dag_label_repel2()` hides its label borders with `linewidth = 0`, ggrepel's new `linewidth` aesthetic, and the `verbose` parameter of the repel functions defaults to `getOption("verbose", default = FALSE)`.
-
-* `geom_dag()` gains a `label_geom` parameter that allows users to specify which geom function to use for labels when `use_labels = TRUE` (#133). The default is now `geom_dag_label_auto`, and users can choose any label/text geom function such as `geom_dag_label`, `geom_dag_label_repel`, `geom_dag_text_repel`, `geom_dag_label_repel2`, or `geom_dag_text_repel2`.
-
-* `geom_dag_text_repel()` and `geom_dag_label_repel()` now support all current ggrepel parameters (#172):
-  - Added `stat`, `position`, `min.segment.length`, `force_pull`, `max.time`, `max.overlaps`, `xlim`, `ylim`, `direction`, `seed`, and `verbose` parameters
-  - `segment.alpha` now defaults to 1 but can be overridden by users
-  - All segment.* parameters (e.g., `segment.linetype`, `segment.curvature`, `segment.angle`) now pass through correctly via `...`
-  - Parameters like `point.size` and `point.colour` can also be passed through `...`
-  - Fixed support for `ggrepel::position_nudge_repel()` - users can now use either `nudge_x`/`nudge_y` parameters or `position = position_nudge_repel()`
-  - Both approaches now work with vector inputs for differential nudging of labels
-
-* Added comprehensive set of `is_*()` functions for testing DAG properties:
-  - `is_acyclic()`: Test if a DAG is acyclic
-  - `is_adjustment_set()`: Test if a set of variables is a valid adjustment set
-  - `is_d_separated()`, `is_d_connected()`: Test d-separation relationships
-  - `is_exogenous()`: Test if a variable has no parents
-  - `is_instrumental()`: Test if a variable is instrumental
-  - `is_exposure()`, `is_outcome()`, `is_latent()`: Test variable status
-  - `is_parent()`, `is_child()`, `is_ancestor()`, `is_descendant()`: Test node relationships
-  - `is_adjacent()`: Test if two nodes are adjacent
-* Added `edge_backdoor()` function to classify edges as being on backdoor paths, direct causal paths, or both between exposure and outcome (#137)
-* Enhanced `dag_paths()` and `query_paths()` to include `path_type` column that classifies paths as "backdoor" or "direct" (#137)
-* Changed default aesthetic in `ggdag_paths()` from coloring by path status to coloring by path type (direct vs backdoor), providing more informative visualization of causal pathways
-* Introduced new `query_*()` API for direct analytical queries on DAGs (#185). These functions return tibbles with results rather than tidy DAG objects for plotting:
-  - `query_adjustment_sets()`: Find adjustment sets to close backdoor paths
-  - `query_paths()`: Find and analyze paths between nodes
-  - `query_instrumental()`: Identify instrumental variables
-  - `query_dseparated()`/`query_dconnected()`: Test d-separation relationships
-  - `query_colliders()`: Identify collider nodes
-  - `query_exogenous()`: Find exogenous variables
-  - `query_parents()`, `query_children()`, `query_ancestors()`, `query_descendants()`: Query node relationships
-  - `query_markov_blanket()`: Find Markov blankets
-* All error messages, warnings, and informational messages now use the cli package for better formatting and user experience. This change adds custom error classes (`ggdag_error`, `ggdag_warning`) that enable programmatic error handling (#191).
-* Fixed `tidy_dagitty()` error when processing DAGs with no edges (#159)
-* Fixed `dag_paths()` error when no open paths exist between nodes (#180)
-* Introduced new functions `query_conditional_independence()`, `test_conditional_independence()`, and `ggdag_conditional_independence()` for detecting, testing, and visualizing implied conditional independencies in a given DAG and dataset (#139)
-* Added `sort` parameter to `ggdag_conditional_independence()` with default `TRUE` to sort conditional independence tests by their estimates for improved readability (#170)
-* Introduced new functions `aes_dag()` and `geom_dag()` to simplify specification of ggplot code for most DAGs. Also refactored most quick plots to use these functions (#121)
-* Added new functions `geom_dag_label_repel2()` and `geom_dag_text_repel2()` for more opinionated repelled labels that often look better on DAGs (#132)
-* Improved DAG data structure by removing unnecessary `circular` column when not needed. The column is now only included when using circular layouts. This simplifies the tidy DAG structure for most use cases (#119)
-* Edge geoms now support mapping `color`/`colour` aesthetics to `edge_color`/`edge_colour` for more intuitive usage, matching ggplot2 conventions (#166)
-* Fixed `theme_dag()` facet labels being clipped by adding margin to strip text (#173)
-* `scale_adjusted()` now sets an explicit legend `order` on each of its scales, so the adjustment legends appear in the same order in every session. The shape and color scales still merge into a single legend, but overriding one of them now requires passing `guide = guide_legend(order = 1)` as well; without it, the overridden scale gets a legend of its own and the pair splits.
-* Nodes with no edges are now preserved throughout the tidying pipeline, including `tidy_dagitty()`, `as_tidy_dagitty()`, layout generation, `dag_saturate()`, and `as_tbl_graph()`.
-* DAGs given coordinates for only some of their nodes now generate positions for the remaining nodes, reporting which nodes were missing, instead of producing a DAG with missing coordinates.
-* Labels are now validated. They must be a named character vector, and no node may be named more than once. Labels also survive `dag_saturate()`, and the quick plot DAG constructors (such as `m_bias()` and `confounder_triangle()`) ignore zero-length labels instead of failing on them.
-* The `direction` column of a data frame passed to `as_tidy_dagitty()` is now validated; only `"->"`, `"<->"`, and `"--"` are supported.
-* Added a `rename()` method for `tidy_dagitty` objects.
-* Grouping added with `group_by()` is now preserved when the tidy DAG data is rebuilt, rather than being dropped.
-* `update_dag()` now errors when given arguments other than the DAG, which it previously ignored. Use `update_dag(x) <- value` to install a different `dagitty` object.
-* Node names containing spaces or accented characters are now quoted when the underlying `dagitty` object is compiled, so they round-trip correctly.
-* Fixed an error when building a node-only DAG from a data frame whose `to` column is logical, as in `data.frame(name = c("a", "b"), to = NA)`.
-* `as_tidy_dagitty()` now errors informatively when a list of time points contains a time point with no nodes.
-* `dag()` now accepts a character vector of `dagitty` statements, as its documentation says it does, instead of failing on anything longer than one element.
-* A `dagify()` formula that mixes arrow types now keeps each term's arrow. `y ~ x + ~z` gives `x -> y` and `y <-> z`; previously every term on such a formula became bidirected, which silently changed d-separation and adjustment sets. R's parser lets a unary `~` take in the rest of the right-hand side, so every term after the tilde is bidirected.
-* `dagify()` now accepts node names that `dagitty` cannot parse unquoted, such as names with accents or spaces, quoting them for `dagitty` rather than failing with a parser error.
-* `dagify()` now errors informatively when given anything other than a two-sided formula, such as `~x` or `"y ~ x"`.
-* `dagify()` now recognizes `ggdag::curved()` as `curved()`, and a namespace-qualified call anywhere in a formula no longer errors.
-* `curve_edge()` and `set_curve_edges()` now error when asked to curve an edge the DAG does not have, rather than silently doing nothing. Either orientation names the same bidirected edge.
-* `coords2df()` now reads the names of the coordinate list instead of assuming `x` comes before `y`, and errors when the list is not named `x` and `y`.
-* The `"dendrogram"` layout is now rejected alongside the `"dendogram"` misspelling. It positions a node once per branch, which duplicated every node reachable by more than one path.
-* Errors from `curved()` and from a non-numeric `edge_curvature` column now carry the `ggdag_error` classes, like the rest of the package's errors.
-* dplyr (>= 1.1.1) is now required.
-* Added quick plot functions for the causal quartet: `quartet_collider()`, `quartet_confounder()`, `quartet_mediator()`, `quartet_m_bias()`, and `quartet_time_collider()`, along with their `ggdag_*` counterparts. These functions create DAGs representing the causal quartet from D'Agostino McGowan, Gerke, and Barrett (2023), demonstrating that statistical properties alone cannot determine causal relationships (#171)
-
-* `geom_dag_edges_fan()` now fans only the edges that join the same pair of nodes. The two node columns it hands to ggraph were numbered separately, so the same node carried a different number in each, and two edges with no node in common could be given the same pair identifier and drawn curved apart. Whether a DAG came out straight depended on the alphabetical spelling of its node names. Genuine parallel edges, such as the repeated path edges of `ggdag_paths_fan()`, now also fan symmetrically instead of being spread as though they belonged to a larger group.
-
-* `geom_dag_edges_link()`, `geom_dag_edges_arc()`, `geom_dag_edges_diagonal()`, and `geom_dag_edges_fan()` now draw an empty layer for a DAG with no edges, such as a single-node DAG or one filtered down to isolated nodes. Each returned `NULL` once the edge filter left no rows, which surfaced either as a report that every required aesthetic was missing or as a replacement-length error from the helper that fills in the `circular` column.
-
-* `geom_dag_text_repel()` and `geom_dag_label_repel()` now honor `segment.colour`, the British spelling ggrepel itself accepts. Because `segment.color` carries a default in these wrappers, the value passed under the other spelling could never be reached, and the segment kept its default color with nothing said. Passing `segment.color` still wins when both are given.
-
-* `geom_dag_text()` and `geom_dag_label()` now use a `stat` supplied by the caller, as their documented `stat` argument has always implied. The layer was fixed to `StatNodes` and any supplied value was discarded. The default still resolves to `StatNodes`. `geom_dag_label()` no longer takes `check_overlap`, which `ggplot2::geom_label()` does not support and which was accepted and then dropped; supplying it now produces ggplot2's unknown-parameter warning.
-
-* `geom_dag_text()` and `geom_dag_label()` now honor a `label` mapping made at the plot level, for example `ggplot(dag, aes_dag(label = label)) + geom_dag_text()`. They injected `label = name` as a layer mapping whenever their own mapping had none, and a layer mapping overrides the plot mapping, so node names were drawn over the labels the user asked for. Node names remain the default when nothing maps `label`, and a mapping given in the layer still wins. `aes(label = NULL)` in the layer now clears an inherited plot-level `label`, which is standard ggplot2 behavior and leaves the geom reporting `label` as a missing aesthetic; it previously fell back to node names. With nothing mapping `label` at the plot level, `aes(label = NULL)` still gives node names.
-
-* `theme_dag()`, `theme_dag_blank()`, `theme_dag_grid()`, `theme_dag_grey()`, `theme_dag_grey_grid()`, and their `gray` aliases now let `...` override an element the theme itself sets, as their documentation promises. Passing one, such as `theme_dag(axis.text = element_text(size = 5))`, previously failed with R's duplicate-argument error because the theme named those elements alongside `...` in one call.
-
-* `geom_dag(data = )` now reaches the edge layers for every `edge_type` and both edge engines. With the default `"link_arc"`, and with `edge_engine = "ggarrow"`, the edge layers ignored it and drew the whole DAG while the node and text layers used the supplied data, so filtered-out edges reappeared.
-
-* Repelled labels are now pushed away from the whole of a node rather than from a circle much smaller than the one drawn. The `point.size` handed to ggrepel is now the size that its own conversion turns into the radius of the drawn node, so labels are no longer buried under large nodes. Labels sit slightly further from their nodes at every node size.
-
-* Repelled labels now avoid nodes whose label is missing, the shape `dagify(labels = )` produces whenever only some variables are labeled. The repulsion geometry was built from the rows that survive label filtering, so an unlabeled node contributed neither a point size nor a skeleton disc and a label box could come to rest on top of it. With only one node labeled, the skeleton disappeared for that node as well.
-
-* Repelled labels now avoid the curve a bidirected edge is drawn along, and the curve of `geom_dag_edges_arc()`, rather than the straight line between the two nodes. The invisible points that push labels off edges were interpolated along the chord, which left the drawn arc unprotected while pushing labels off empty space. Edges drawn by the ggarrow engine are still traced along the chord.
-
-* The new `stat` argument of `geom_dag_text_repel()` and `geom_dag_label_repel()` accepts a `Stat` ggproto object as well as a string, as ggplot2's convention allows, so `stat = ggplot2::StatIdentity` gives plain identity behavior.
-
-* `StatNodesRepel` now declares `xend` and `yend` as optional aesthetics. Mapping them in the layer, which is what `aes_dag()` does, warned that they were unknown and being ignored even though the stat uses both for edge-aware repulsion.
-
-* `ggdag.debug_repel_points` is now part of the options API: `ggdag_options_set(debug_repel_points = TRUE)` sets it, `ggdag_options_reset()` clears it, and it is documented. The repel geoms read it to add a layer showing the invisible geometry that labels are repelled from, but the option was absent from `ggdag_defaults`, so the documented interface rejected it and only the raw `options()` name worked.
-
-* Corrected documentation: the aesthetics section for `geom_dag_node()` and `geom_dag_point()` listed `filter`, which neither the geoms nor `StatNodes` support; the `n_node_points` argument of the repelling label geoms and of `geom_dag()` is a target count for a filled disc of a center point and four rings rather than a count of points around each node's perimeter, and every value from 1 to 16 produces the same 25 points; and the repel help page now records that the skeleton disc is measured in data units, so it matches the drawn node only on a panel about 180 mm wide.
+# ggdag 0.3.0
+
+ggdag 0.3.0 is a large release. DAGs are now laid out in time order by
+default, labels are placed deterministically, the plotting functions are
+rebuilt on the new `geom_dag()` and `aes_dag()`, defaults can be set once for
+a session with `ggdag_options_set()`, edges can be drawn with ggarrow and
+routed around nodes, and there are new families of `is_*()` and `query_*()`
+functions. Several defaults have changed, so plots made with ggdag 0.2.13 can
+look different. Each change below says how to get the 0.2.13 behavior back.
+
+## Breaking changes
+
+### Layout
+
+* DAGs without coordinates of their own are now laid out in time order. The
+  default `layout` of `tidy_dagitty()` and `as_tidy_dagitty()` is now the
+  `layout` option, which defaults to `"time_ordered"` rather than `"nicely"`,
+  so `ggdag(dag)` and every quick plotting function draw causes before their
+  effects and draw the same picture every time without a seed.
+  `node_equivalent_dags()` and `node_equivalent_class()` follow the same
+  option rather than defaulting to `"auto"`. Coordinates are now on the scale
+  of the time points (1, 2, 3, ...), so code that nudges labels or annotations
+  by a fixed amount in data units may need new values. To get the 0.2.13
+  layout back, pass `layout = "nicely"` or set it once with
+  `ggdag_options_set(layout = "nicely")`; with a `seed` this reproduces the
+  coordinates ggdag 0.2.13 gave.
+
+* The automatic time-ordered layout, `time_ordered_coords()` with no `.vars`
+  (also reached through `layout = "time_ordered"`), is a new layout engine.
+  In ggdag 0.2.13 it assigned each node a time point and spaced the nodes of
+  each time point evenly in name order. It now orders the nodes within each
+  time point to reduce edge crossings, moves nodes off the edges that would
+  pass through them (`force_y = TRUE`), shifts an outcome that shares a time
+  point with the exposure one time point later
+  (`adjust_exposure_outcome = TRUE`), keeps nodes joined by a bidirected edge
+  on one time point rather than treating the edge as directed, and places
+  every node one time point before its earliest child under the default
+  `auto_sort_direction = "right"`, as documented (0.2.13 could leave a node
+  several time points before its only child). Use
+  `time_ordered_coords(force_y = FALSE, adjust_exposure_outcome = FALSE)` for
+  evenly spaced time points closest to the 0.2.13 picture.
+
+* `time_ordered_coords(.vars)`, with the time periods given, still returns
+  the evenly spread tibble of coordinates ggdag 0.2.13 returned. It now
+  checks its input: a data frame whose time column is not numeric (or a
+  `Date` or `difftime`), or that holds a missing or infinite time, is an
+  error naming the affected variables; `time_points` given alongside a data
+  frame is an error rather than being ignored; and a `time_points` of the
+  wrong length is an error rather than a recycling failure or a silent
+  misplacement.
+
+* `tidy_dagitty()` no longer writes the layout it computes into the
+  `dagitty` object of a DAG that came without coordinates. ggdag 0.2.13 did
+  when `layout = "time_ordered"` was named, so `pull_dag()` on such a tidy
+  DAG returned a DAG with positions; it now returns the DAG as it was given,
+  and the tidy data holds the layout. To keep coordinates in the `dagitty`
+  object, give them when the DAG is built, as in
+  `dagify(..., coords = time_ordered_coords())`, which `tidy_dagitty()` then
+  keeps; rebuild the object from the tidy data with `update_dag()`; or read
+  them from the `x` and `y` columns of `pull_dag_data()`, which
+  `coords2list()` turns into the list `dagitty::coordinates<-` takes.
+  Coordinates a DAG came with, from `dagify(coords = )` or the DAG text, are
+  still kept in step with the tidy data.
+
+* The `"dendrogram"` layout is now rejected, as the `"dendogram"`
+  misspelling already was. It places a node once per branch, which
+  duplicated every node reachable by more than one path.
+
+### Labels and text
+
+* `use_labels` is now a logical, and the column to draw is given with the new
+  `label` argument. `ggdag(dag, use_labels = "label")` still works with a
+  deprecation warning; write `ggdag(dag, use_labels = TRUE)` for the DAG's
+  labels, or `use_labels = TRUE, label = my_column` for another column.
+  `use_labels` still defaults to `FALSE`.
+
+* Labels are drawn by the new `geom_dag_label_auto()` rather than by
+  `geom_dag_label_repel()`. The new geom places labels deterministically,
+  clear of nodes, edges, and one another. Labels in `ggdag()` and the quick
+  plotting functions are now drawn in black text in a white box with a thin
+  border (`label_col` now defaults to `"black"` everywhere; most quick
+  plotting functions used `text_col`, white), and their boxes are no longer
+  filled with the color of each node's status, adjustment, or path. To
+  return to repelled labels, pass `label_geom = geom_dag_label_repel` or set
+  `ggdag_options_set(label_geom = geom_dag_label_repel)`.
+
+* `text` now names the column or expression to draw as node text. A logical
+  `text = FALSE` still works with a deprecation warning; use
+  `use_text = FALSE` instead.
+
+* `geom_dag_text_repel()` and `geom_dag_label_repel()` have new defaults:
+  `box.padding = 0.5` (was 0.35), `point.padding = 0.5` (was 1.5),
+  `max.iter = 3000` (was 2000), `min.segment.length = 1`, `force_pull = 2`,
+  `max.time = 30`, `max.overlaps = Inf`, and `seed = 1234` (these four were
+  left to ggrepel's defaults of 0.5, 1, 0.5, 10 and `NA`). Labels now settle
+  next to their nodes, every label is drawn, and a plot drawn at the same size
+  places its labels the same way every time. Labels are also pushed away from
+  the whole drawn node and from invisible points along each drawn edge; set
+  `n_edge_points = 0` and `n_node_points = 0` to turn the edge and node
+  points off. The 0.2.13 behavior is
+  `geom_dag_text_repel(box.padding = 0.35, point.padding = 1.5,
+  min.segment.length = 0.5, force_pull = 1, max.time = 0.5, max.iter = 2000,
+  max.overlaps = 10, seed = NA)`, and the same for `geom_dag_label_repel()`.
+
+* `geom_dag_label()` no longer takes `check_overlap`, which
+  `ggplot2::geom_label()` does not support and which had no effect; passing
+  it now gives ggplot2's unknown-parameter warning.
+
+### Edges
+
+* Edges stop 2 mm outside the outline of the node at each end, following the
+  node's size and shape, rather than a fixed 8 mm from its center (10 mm in
+  the plots that draw adjusted nodes as squares). At the default node size
+  `ggdag()` draws as before; larger or smaller nodes no longer have arrowheads
+  running into them or floating far from them. A number restores a fixed cap,
+  for example `edge_cap = 8` or `ggdag_options_set(edge_cap = 8)`.
+
+* `edge_type = "arc"` in `ggdag()` and the quick plotting functions now bends
+  edges by the `curvature` option, 0.3, rather than 0.5, so arcs are
+  shallower. `geom_dag_edges_arc()` called directly keeps its default of 0.5.
+  Use `ggdag_options_set(curvature = 0.5)` for the 0.2.13 bow.
+
+* Bidirected edges now get an arrowhead at both ends under the `"link"`,
+  `"arc"`, and `"diagonal"` edge types, as they already did under the default
+  `"link_arc"`. These types drew every edge with one layer and a single head,
+  so a bidirected edge looked like a directed one. Such plots now have one
+  more layer. Under the ggarrow engine with `edge_route`, the `"link"` type
+  routes only its directed edges and draws the bidirected ones as arcs
+  beside them, as `"link_arc"` does.
+
+* `geom_dag()`, and so `ggdag()` and the quick plotting functions, now adds
+  the node layer before the edge layers. Code that picks layers out of
+  `p$layers` by position needs updating.
+
+### Plotting functions
+
+* `ggdag_adjustment_set()`, `ggdag_paths()`, and `ggdag_paths_fan()` now
+  default to `shadow = TRUE`, drawing the edges that are blocked or not on an
+  open path in light grey rather than leaving them out. Pass `shadow = FALSE`
+  for the 0.2.13 picture.
+
+* `ggdag_paths()` colors paths by their new `path_type` (`"direct"`,
+  `"backdoor"`, or `"other"`) rather than marking every open path the same
+  way, and `ggdag_adjustment_set()` and `ggdag_paths()` list only the levels
+  the plot has rows for in their legends.
+
+* `ggdag_equivalent_class()` no longer takes `expand_x`, `expand_y`, or
+  `breaks`.
+
+* `scale_adjusted()` now also adds a color scale for the adjustment status,
+  as well as the linetype, shape, alpha, and edge alpha scales it added in
+  ggdag 0.2.13, and sets an explicit legend `order` on each scale so the
+  legends appear in the same order in every session. A plot that maps color
+  to something other than the adjustment status alongside `scale_adjusted()`
+  should use `scale_adjusted(include_color = FALSE)`. Overriding the shape or
+  color scale now needs `guide = guide_legend(order = 1)` as well to keep
+  the two in one legend.
+
+### Data returned
+
+* The tidy DAG data no longer has a `circular` column unless a circular
+  layout is used (#119).
+
+* `node_dseparated()` and `node_drelationship()` add the `collider_line` and
+  `adjusted` columns only when `controlling_for` is set, as
+  `node_dconnected()` and `control_for()` do. Code that maps
+  `shape = adjusted` on unadjusted output needs to set `controlling_for` or
+  drop the mapping. `node_instrumental()` likewise no longer adds an
+  `adjusted` column to a DAG that has no instrument.
+
+* `dag_paths()` and `ggdag_paths()` add a `path_type` column (#137).
+
+* `node_equivalent_dags()` now identifies each equivalent DAG with an
+  integer rather than a string, so `ggdag_equivalent_dags()` orders its
+  panels 1, 2, ..., 10 rather than 1, 10, 2, ....
+
+* `node_dconnected()`, `node_dseparated()`, and `node_drelationship()` label
+  each node of `from` and `to` with its own d-relationship to the other set,
+  rather than writing the set-level answer onto every endpoint.
+
+### Analysis results
+
+* `is_confounder()` now requires `z` to be a common cause of `x` and `y`,
+  reaching each by a directed path that does not run through the other. It
+  previously tested only whether `x` and `y` descended from `z`, so every
+  upstream cause of the exposure was reported as a confounder.
+
+* `is_collider()`, `is_downstream_collider()`, `node_collider()`, and
+  `ggdag_collider()` count the arrowheads that bidirected edges contribute,
+  so a variable with a directed parent and a bidirected partner, or two
+  bidirected partners, is now a collider. `control_for()`, `ggdag_adjust()`,
+  and `activate_collider_paths()` draw the pathway conditioning on such a
+  collider opens.
+
+* A `dagify()` formula that mixes arrow types now keeps each term's arrow:
+  `y ~ x + ~z` gives `x -> y` and `y <-> z`. Previously every term of such a
+  formula became bidirected, which changed d-separation and adjustment sets.
+  R's parser lets a unary `~` take in the rest of the right-hand side, so
+  every term after the tilde is bidirected.
+
+* `activate_collider_paths()`, and with it `control_for()` and
+  `ggdag_adjust()`, connects a pair of variables only when adjusting for the
+  collider opens a path between them that is closed without the adjustment,
+  judges that under the whole of `adjust_for`, and adds one row per
+  activated pair. It previously connected every pair of the collider's
+  ancestors, including a cause and its own descendant, and duplicated rows.
+
+### Inputs and errors
+
+* A label naming a variable the DAG does not hold is now an error from
+  `dagify()`, `dag_label()`, and `label<-`, rather than being dropped. Labels
+  must be a named character vector naming each node at most once.
+
+* `as_tidy_dagitty()` on a data frame gains `exposure`, `outcome`, `latent`,
+  `labels`, `coords`, and `saturate` before `seed`, so a `seed` passed by
+  position must now be named. Its `direction` column must hold `"->"`,
+  `"<->"`, or `"--"`.
+
+* `update_dag()` now errors when given arguments other than the DAG, which
+  it ignored. Use `update_dag(x) <- value` to install a different `dagitty`
+  object.
+
+* `dagify()` errors informatively for anything other than a two-sided
+  formula, such as `~x` or `"y ~ x"`, and rejects a node name ending in a
+  backslash, which dagitty cannot read.
+
+* Errors, warnings, and messages now use cli and carry ggdag condition
+  classes (`ggdag_error`, `ggdag_warning`, and more specific classes such as
+  `ggdag_missing_error`) that `tryCatch()` can catch (#191). Their wording
+  has changed, so code that matches on message text may need updating.
+
+* The misspelled export `tbl_df.tidy_daggity()` is now
+  `tbl_df.tidy_dagitty()`, and the `as.tbl()` and `as_tibble()` methods are
+  registered for the `tidy_dagitty` class rather than the misspelled one.
+
+* ggdag now requires R 4.1.0 or later.
+
+## Deprecations
+
+* `dag()` is deprecated in favor of `dagitty::dagitty()` or `dagify()`. It
+  still works and returns the same `dagitty` object, and it will be removed
+  in ggdag 0.4.0.
+
+* The `node` and `stylized` arguments of `ggdag()`, `geom_dag()`, and the
+  quick plotting functions are deprecated in favor of `use_nodes` and
+  `use_stylized`.
+
+* A logical `text` argument is deprecated in favor of `use_text`, and a
+  character `use_labels` is deprecated in favor of `use_labels = TRUE` with
+  `label` naming the column (see Breaking changes).
+
+## New features
+
+### Building plots
+
+* New `aes_dag()` and `geom_dag()` assemble the edge, node, text, and label
+  layers of a DAG plot in one call, and `ggdag()` and the quick plotting
+  functions are now built on them (#121). They take `size`, which scales
+  nodes, text, labels, and edges together, plus `edge_width`, `edge_cap`,
+  `arrow_length`, `use_edges`, `use_nodes`, `use_stylized`, `use_text`,
+  `use_labels`, `label_geom` (#133), `label_wrap`, `unified_legend`, and
+  `key_glyph`. `geom_dag()` names any DAG aesthetic a plot fails to map.
+  `ggdag_classic()` gains `use_edges`.
+
+* New options API: `ggdag_options_set()`, `ggdag_options_get()`,
+  `ggdag_options_reset()`, and `ggdag_option()` set the defaults of every
+  plotting function for a session, including `layout`, `node_size`,
+  `text_size`, `label_size`, `text_col`, `label_col`, `edge_width`,
+  `edge_cap`, `arrow_length`, `use_*`, `label_geom`, `label_wrap`,
+  `edge_type`, `edge_engine`, `edge_route`, `edge_route_options`,
+  `curvature`, and the ggarrow ornaments `arrow_head`, `arrow_fins`, and
+  `arrow_mid`. `ggdag_defaults` lists them and their built-in values.
+
+* New legend key functions `draw_key_dag_point()`, `draw_key_dag_edge()`,
+  `draw_key_dag_collider()`, and `draw_key_dag_combined()` draw compact
+  legend keys, including one key showing two nodes joined by an edge. The
+  plotting functions use them by default, and `unified_legend = TRUE` (the
+  default) merges the node and edge keys into one legend, so legends are
+  smaller than in ggdag 0.2.13.
+
+### Layout
+
+* `time_ordered_coords()` gains `fixed_time`, to pin nodes to time points,
+  `adjust_exposure_outcome`, `force_y`, and `optimize`. With `.vars` and
+  `optimize = TRUE` it returns a layout function that keeps the time periods
+  you gave and orders and spaces the nodes within them with the automatic
+  layout's engine. A DAG so large that refining the layout would take more
+  than a few seconds is spaced evenly with a message.
+
+* `tidy_dagitty()` accepts the result of `time_ordered_coords()` as its
+  `layout`, either the coordinates or the layout function, and passes
+  arguments named after `time_ordered_coords()` arguments on to it, so
+  `ggdag(dag, adjust_exposure_outcome = FALSE)` works. It gains
+  `use_existing_coords`.
+
+* The time-ordered layout lays out graphs with a feedback loop across time
+  points, still warning that a cyclic graph is not a valid DAG, and reads the
+  `node_size`, `curvature`, `edge_type`, and `edge_engine` options so that
+  nodes clear the edges as they will be drawn.
+
+* `as_tidy_dagitty()` gains a method for a list of character vectors, one
+  per time point, which builds a time-ordered DAG, optionally saturated.
+
+* DAGs given coordinates for only some of their nodes get positions for the
+  rest, with a message naming them, rather than missing coordinates.
+
+### Labels
+
+* New `geom_dag_label_auto()`, `geom_dag_label_auto2()` (without a border),
+  and `geom_dag_text_auto()` place node labels deterministically, measured on
+  the device when the plot is drawn, clear of node discs and squares, drawn
+  edges, arrowheads, other labels, and the panel edge, with a leader line
+  when a label has to move away from its node. They take `wrap`,
+  `max.overlaps`, `min.segment.length`, `gap`, and `parse`, warn when a label
+  could not be placed clear, and fall back to the node names when nothing
+  maps `label`. Their innermost geometry is compiled C++.
+
+* New `geom_dag_label_repel2()` and `geom_dag_text_repel2()` give more
+  spaced repelled labels that often look better on DAGs (#132).
+
+* `geom_dag_text_repel()` and `geom_dag_label_repel()` support all current
+  ggrepel parameters (#172): `stat`, `position`, `min.segment.length`,
+  `force_pull`, `max.time`, `max.overlaps`, `xlim`, `ylim`, `direction`,
+  `seed`, and `verbose`, `segment.*` and `point.*` parameters through `...`,
+  and `ggrepel::position_nudge_repel()` as well as `nudge_x` and `nudge_y`.
+  They also take `node_size`, `n_edge_points`, and `n_node_points`.
+
+* A plot with labels reserves room in the panel for them, so a label next to
+  a node at the edge of the panel is not pushed far out or onto the drawing.
+
+### Edges
+
+* `edge_engine = "ggarrow"` (on `ggdag()`, `geom_dag()`, the quick plotting
+  functions, or as an option) draws edges with ggarrow through the new
+  `geom_dag_arrow()`, `geom_dag_arrow_arc()`, and `geom_dag_arrows()`. The
+  default engine is still ggraph.
+
+* New edge routing under the ggarrow engine: `geom_dag_routed_arrows()`,
+  the `edge_route` argument and option (`"straight"`, the default,
+  `"spline"`, or `"orthogonal"`), and `edge_route_options()` for the
+  router's settings. Routed edges detour around nodes on their paths,
+  computed when the plot is drawn, and the automatic label geoms keep clear
+  of the routes.
+
+* Per-edge curvature under the ggarrow engine: `curved()` in a `dagify()`
+  formula, `curve_edge()`, and `set_curve_edges()`.
+
+* `geom_dag_edges()` gains `edge_engine`, `edge_route`, and
+  `edge_route_options`, and its bidirected arc follows the `curvature`
+  option.
+
+* Edge geoms accept `color` and `colour` as aliases for `edge_colour`
+  (#166).
+
+* `ggdag_adjustment_set()` gains `collider_lines`, which draws the paths that
+  adjusting for a collider activates. By default they are drawn only when no
+  adjustment set closes the backdoor paths, where they explain why.
+  `ggdag_adjust()` and `ggdag_equivalent_dags()` gain `edge_engine`.
+
+### DAG tools and analysis
+
+* New `dag_saturate()` adds every edge consistent with a DAG's time order,
+  and `dag_prune()` removes edges, given as a named character vector or a
+  data frame of `name`, `to`, and optionally `direction`.
+
+* New `is_*()` functions test DAG properties: `is_acyclic()`,
+  `is_adjustment_set()`, `is_d_separated()`, `is_d_connected()`,
+  `is_exogenous()`, `is_instrumental()`, `is_exposure()`, `is_outcome()`,
+  `is_latent()`, `is_parent()`, `is_child()`, `is_ancestor()`,
+  `is_descendant()`, and `is_adjacent()`.
+
+* New `query_*()` functions return analysis results as tibbles rather than
+  tidy DAGs (#185): `query_adjustment_sets()`, `query_paths()`,
+  `query_instrumental()`, `query_dseparated()`, `query_dconnected()`,
+  `query_colliders()`, `query_exogenous()`, `query_parents()`,
+  `query_children()`, `query_ancestors()`, `query_descendants()`,
+  `query_markov_blanket()`, and `query_status()`.
+
+* New `edge_backdoor()` classifies each edge by the paths it lies on:
+  direct causal paths, backdoor paths, other paths, or `"both"` for an edge
+  shared by paths of more than one kind (#137).
+
+* New `query_conditional_independence()`, `test_conditional_independence()`,
+  and `ggdag_conditional_independence()` find, test against data, and plot
+  the conditional independencies a DAG implies (#139, #170).
+
+* New causal quartet DAGs `quartet_collider()`, `quartet_confounder()`,
+  `quartet_mediator()`, `quartet_m_bias()`, and `quartet_time_collider()`,
+  with their `ggdag_quartet_*()` plots, from D'Agostino McGowan, Gerke, and
+  Barrett (2023) (#171).
+
+* `scale_adjusted()` gains `include_linetype`, `include_shape`,
+  `include_color`, and `include_alpha`, each `TRUE` by default, to leave out
+  the scale it names, and `breaks`.
+
+* `tidy_dagitty` objects gain a `rename()` method, print through pillar, and
+  keep grouping added with `group_by()` when their data is rebuilt.
+
+## Minor improvements and bug fixes
+
+* Nodes with no edges are kept by `tidy_dagitty()`, `as_tidy_dagitty()`, the
+  layouts, and `as_tbl_graph()`. `tidy_dagitty()` no longer fails on a DAG
+  with no edges (#159), and `dag_paths()` no longer fails when no open path
+  exists (#180). The `geom_dag_edges_*()` layers draw an empty layer for a
+  DAG with no edges.
+
+* `tidy_dagitty()` warns, naming the cycle, when a graph has one.
+
+* The `seed` argument of `tidy_dagitty()` and `as_tidy_dagitty()` no longer
+  changes the session's random numbers: the generator is restored when the
+  call returns.
+
+* `dagify()` and the tidying functions quote node names that dagitty cannot
+  read unquoted, such as names with spaces or accents, so they round-trip.
+
+* `dag()` accepts a character vector of statements, as documented.
+
+* `coords2df()` reads the names of the coordinate list rather than assuming
+  `x` comes first.
+
+* Building a node-only DAG from a data frame whose `to` column is logical, as
+  in `data.frame(name = c("a", "b"), to = NA)`, no longer fails.
+
+* `update_dag()`, and every function that rebuilds a DAG from its data, such
+  as a dplyr verb on a tidy DAG, keeps the DAG's labels.
+
+* Node layers draw each variable once per panel. A node with several edges
+  has a row per edge, and where an edge-level column such as `path` was
+  mapped to a color, an unmarked copy could hide the marked one, so a node
+  on an open path in `ggdag_paths()` could be drawn in the shadow color.
+
+* `ggdag_adjustment_set()` keeps the adjustment the DAG carries when no
+  adjustment set closes the backdoor paths, rather than drawing every node
+  as unadjusted. `geom_dag_collider_edges()` no longer takes its color from
+  the plot's color mapping.
+
+* `geom_dag_node()` draws a shape given by name, such as
+  `shape = "circle filled"`, as the shape it names. It handed the name to
+  grid, which drew its first letter.
+
+* `ggdag_markov_blanket()` draws node text once, so `use_text = FALSE` hides
+  it.
+
+* `ggdag_status()`, `ggdag_instrumental()`, `ggdag_equivalent_dags()`,
+  `ggdag_equivalent_class()`, `ggdag_canonical()`, `ggdag_drelationship()`,
+  `ggdag_dseparated()`, and `ggdag_dconnected()` pass `...` on to
+  `tidy_dagitty()` as documented. `node_dseparated()`,
+  `node_drelationship()`, and `node_equivalent_class()` gain `...`.
+
+* `node_canonical()` and `ggdag_canonical()` lay out only the canonical DAG
+  and keep the input's labels, and `ggdag_canonical()` draws labels in black
+  like the other plotting functions.
+
+* `node_parents()`, `node_children()`, `node_ancestors()`,
+  `node_descendants()`, `node_markov_blanket()`, and `node_adjacent()` handle
+  a `.var` with more than one variable, as documented.
+
+* `is_collider()` and `is_downstream_collider()` no longer recurse, which
+  made `node_collider()`, `ggdag_collider()`, and `control_for()` hang on
+  chain-like DAGs, and the collider functions read the DAG's edges once
+  rather than querying dagitty per variable.
+
+* `node_collider()`, `node_equivalent_dags()`, `node_equivalent_class()`,
+  and `dag_paths()` return the same result when applied to their own
+  output.
+
+* `node_equivalent_dags()` no longer duplicates rows when its input carries
+  extra columns such as `label`, and `node_equivalent_class()` works on DAGs
+  with no edges, no longer marks a bidirected edge reversible, and matches
+  edges on their endpoints rather than on pasted names.
+
+* `node_instrumental()` marks the variables of an unconditional instrument
+  as unadjusted, so `ggdag_instrumental()` draws their nodes.
+
+* `activate_collider_paths()` warns when `dagitty::paths()` reaches its
+  enumeration limit, no longer fails when the two variables are in
+  disconnected parts of the DAG, and rejects `...` when its input is already
+  tidy, where it was silently ignored.
+
+* `ggdag_adjust()` errors when no adjusting variable is set, as it intended.
+  `dag_adjustment_sets()` and `ggdag_adjustment_set()` raise
+  `ggdag_missing_error` when the exposure or outcome is not set.
+
+* `dag_paths()` no longer adds a duplicate row for the exposure or outcome,
+  which drew nodes and labels twice in `ggdag_paths()`; matches path edges by
+  edge type as well as by node pair, so a directed and a bidirected edge
+  between the same nodes are kept apart; and errors when the exposure or
+  outcome has more than one element.
+
+* `geom_dag_edges_fan()` fans only edges that join the same pair of nodes.
+  Edges with no node in common could be curved apart, depending on the
+  spelling of the node names.
+
+* `geom_dag_text()` and `geom_dag_label()` use a `stat` supplied by the
+  caller and honor a `label` mapping made at the plot level.
+
+* `geom_dag_text_repel()` and `geom_dag_label_repel()` honor
+  `segment.colour`, avoid nodes whose label is missing, and accept `xend`
+  and `yend` without an unknown-aesthetic warning.
+
+* `theme_dag()`, `theme_dag_blank()`, `theme_dag_grid()`, `theme_dag_grey()`,
+  `theme_dag_grey_grid()`, and their `gray` aliases let `...` override an
+  element the theme sets, which failed with a duplicate-argument error, and
+  facet labels are no longer clipped (#173).
+
+* A pair of nodes level to within floating-point noise, such as two nodes of
+  a circle layout, is drawn level rather than at opposite ends of the
+  panel.
+
+* Corrected documentation: the `time_points` default of
+  `time_ordered_coords()`, the Colliders, Variable Status, and Equivalent
+  DAGs and Classes help pages, and the `pull_dag()` example.
+
+## Dependencies
+
+* ggdag now contains compiled code: the label placement engine of the
+  automatic label geoms is C++ compiled through cpp11, so installing ggdag
+  from source needs a C++ compiler.
+
+* ggdag now requires R >= 4.1.0 (was 3.4.0) and imports cli (>= 3.0.0),
+  lifecycle (>= 0.2.0), and ggarrow (>= 0.2.1). It requires
+  ggplot2 >= 3.5.0 (was 3.0.0), dplyr >= 1.1.1, and ggrepel >= 0.9.7. bench
+  and ragg are new suggested packages, and testthat >= 3.2.0 is suggested.
 
 # ggdag 0.2.13
 
