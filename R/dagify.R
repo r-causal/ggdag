@@ -444,6 +444,13 @@ curve_edge <- function(.dag, from, to, curvature = 0.3) {
   UseMethod("curve_edge")
 }
 
+# A string of dagitty syntax is parsed, and anything else that is not a DAG
+# gets the package's type error from `pull_dag()`
+#' @export
+curve_edge.default <- function(.dag, from, to, curvature = 0.3) {
+  curve_edge(pull_dag(.dag), from = from, to = to, curvature = curvature)
+}
+
 #' @export
 curve_edge.dagitty <- function(.dag, from, to, curvature = 0.3) {
   node_names <- names(.dag)
@@ -545,6 +552,12 @@ curve_edge.tidy_dagitty <- function(.dag, from, to, curvature = 0.3) {
 #' @export
 set_curve_edges <- function(.dag, edges) {
   UseMethod("set_curve_edges")
+}
+
+# see `curve_edge.default()`
+#' @export
+set_curve_edges.default <- function(.dag, edges) {
+  set_curve_edges(pull_dag(.dag), edges = edges)
 }
 
 #' @export

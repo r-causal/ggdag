@@ -425,9 +425,7 @@ warn_truncated <- function(from, to, call = rlang::caller_env()) {
 #' @rdname is_collider
 #' @name Test if Variable Is Collider
 is_collider <- function(.dag, .var, downstream = TRUE) {
-  if (is.tidy_dagitty(.dag)) {
-    .dag <- pull_dag(.dag)
-  }
+  .dag <- pull_dag(.dag)
   validate_nodes_exist(.dag, .var, arg = ".var")
   counts <- arrowhead_counts(.dag)
   collider <- has_multiple_arrowheads(counts, .var)
@@ -441,9 +439,7 @@ is_collider <- function(.dag, .var, downstream = TRUE) {
 #' @rdname is_collider
 #' @export
 is_downstream_collider <- function(.dag, .var) {
-  if (is.tidy_dagitty(.dag)) {
-    .dag <- pull_dag(.dag)
-  }
+  .dag <- pull_dag(.dag)
   validate_nodes_exist(.dag, .var, arg = ".var")
 
   any_ancestor_is_collider(.dag, .var)
