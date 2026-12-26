@@ -6,6 +6,27 @@ utils::globalVariables(
   )
 )
 
+# A single string of dagitty syntax stands for the DAG it describes, as it did
+# in ggdag 0.2.13, where every function handed its input on to dagitty. A
+# `dagitty` object is itself a string, so it is excluded here: parsing it again
+# would drop the labels and other attributes it carries.
+is_dagitty_string <- function(x) {
+  is.character(x) &&
+    !dagitty::is.dagitty(x) &&
+    length(x) == 1 &&
+    !is.na(x)
+}
+
+# Parse a single string of dagitty syntax; anything else is returned as is,
+# for the caller's own type check. A malformed string raises dagitty's own
+# parse error.
+as_dagitty_input <- function(x) {
+  if (is_dagitty_string(x)) {
+    return(dagitty::dagitty(x))
+  }
+  x
+}
+
 if_not_tidy_daggity <- function(.dagitty, ...) {
   if (!is.tidy_dagitty(.dagitty)) {
     return(tidy_dagitty(.dagitty, ...))
@@ -420,10 +441,10 @@ assert_dag_type <- function(
   arg = rlang::caller_arg(x),
   call = rlang::caller_env()
 ) {
-  if (!is.tidy_dagitty(x) && !dagitty::is.dagitty(x)) {
+  if (!is.tidy_dagitty(x) && !dagitty::is.dagitty(x) && !is_dagitty_string(x)) {
     abort(
       c(
-        "{.arg {arg}} must be a {.cls tidy_dagitty} or {.cls dagitty} object.",
+        "{.arg {arg}} must be a {.cls tidy_dagitty} or {.cls dagitty} object or a single string of dagitty syntax.",
         "i" = "You provided a {.cls {class(x)}} object."
       ),
       error_class = "ggdag_type_error",
@@ -484,8 +505,8 @@ validate_nodes_exist <- function(
   # Get all nodes in the DAG
   if (is.tidy_dagitty(.tdy_dag)) {
     all_nodes <- unique(pull_dag_data(.tdy_dag)$name)
-  } else if (dagitty::is.dagitty(.tdy_dag)) {
-    all_nodes <- names(.tdy_dag)
+  } else if (dagitty::is.dagitty(.tdy_dag) || is_dagitty_string(.tdy_dag)) {
+    all_nodes <- names(pull_dag(.tdy_dag))
   } else {
     assert_dag_type(.tdy_dag, call = call)
   }

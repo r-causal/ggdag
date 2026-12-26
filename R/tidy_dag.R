@@ -79,10 +79,12 @@ tidy_dagitty <- function(
     local_rng_seed(seed)
   }
 
+  .dagitty <- as_dagitty_input(.dagitty)
+
   if (!dagitty::is.dagitty(.dagitty)) {
     abort(
       c(
-        "Input must be a {.cls dagitty} object.",
+        "Input must be a {.cls dagitty} object or a single string of dagitty syntax.",
         "x" = "You provided a {.cls {class(.dagitty)}} object."
       ),
       error_class = "ggdag_type_error"

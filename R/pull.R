@@ -45,7 +45,7 @@ pull_dag <- function(x, ...) {
 pull_dag.default <- function(x, ...) {
   abort(
     c(
-      "{.fun pull_dag} requires a {.cls tidy_dagitty} or {.cls dagitty} object.",
+      "{.fun pull_dag} requires a {.cls tidy_dagitty} or {.cls dagitty} object or a single string of dagitty syntax.",
       "x" = "You provided a {.cls {class(x)}} object."
     ),
     error_class = "ggdag_type_error"
@@ -65,6 +65,14 @@ pull_dag.dagitty <- function(x, ...) {
 }
 
 #' @export
+pull_dag.character <- function(x, ...) {
+  if (!is_dagitty_string(x)) {
+    return(NextMethod())
+  }
+  dagitty::dagitty(x)
+}
+
+#' @export
 #' @rdname pull_dag
 pull_dag_data <- function(x, ...) {
   UseMethod("pull_dag_data")
@@ -74,7 +82,7 @@ pull_dag_data <- function(x, ...) {
 pull_dag_data.default <- function(x, ...) {
   abort(
     c(
-      "{.fun pull_dag_data} requires a {.cls tidy_dagitty} or {.cls dagitty} object.",
+      "{.fun pull_dag_data} requires a {.cls tidy_dagitty} or {.cls dagitty} object or a single string of dagitty syntax.",
       "x" = "You provided a {.cls {class(x)}} object."
     ),
     error_class = "ggdag_type_error"
@@ -90,6 +98,14 @@ pull_dag_data.tidy_dagitty <- function(x, ...) {
 #' @export
 #' @rdname pull_dag
 pull_dag_data.dagitty <- function(x, ...) {
+  tidy_dagitty(x, ...)$data
+}
+
+#' @export
+pull_dag_data.character <- function(x, ...) {
+  if (!is_dagitty_string(x)) {
+    return(NextMethod())
+  }
   tidy_dagitty(x, ...)$data
 }
 
