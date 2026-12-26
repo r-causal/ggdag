@@ -23,6 +23,7 @@ showing two nodes connected by an arrow. This provides a unified legend
 entry for plots that show both nodes and edges.
 }
 \examples{
+library(ggplot2)
 dag <- dagify(y ~ x + z, x ~ z)
 
 ggplot(node_status(dag), aes_dag(color = status)) +

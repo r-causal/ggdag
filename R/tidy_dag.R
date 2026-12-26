@@ -304,7 +304,7 @@ tidy_dagitty <- function(
 #' @param saturate Logical. For a data frame, add an edge from each node to
 #'   every node later in the time order? Setting this to `TRUE` can add edges
 #'   that are not present in `x`. A list of time points always produces a
-#'   saturated DAG.
+#'   saturated DAG, and warns that `saturate = FALSE` is ignored.
 #'
 #' @return a `tidy_dagitty` object
 #' @export
@@ -453,10 +453,22 @@ as_tidy_dagitty.list <- function(
   coords = NULL,
   seed = NULL,
   layout = "time_ordered",
+  saturate = TRUE,
   ...
 ) {
   if (!is.null(seed)) {
     local_rng_seed(seed)
+  }
+
+  if (isFALSE(saturate)) {
+    warn(
+      c(
+        "{.arg saturate} is ignored for a list of time points.",
+        "i" = "A list of time points always builds a saturated DAG. Use
+               {.fn dag_prune} to remove edges from it."
+      ),
+      warning_class = "ggdag_saturate_ignored_warning"
+    )
   }
 
   if (length(x) == 0) {
@@ -464,8 +476,9 @@ as_tidy_dagitty.list <- function(
       c(
         "{.arg x} must contain at least one time point.",
         "x" = "You supplied an empty list.",
-        "i" = "Each element of {.arg x} is a time point, and edges connect
-               consecutive time points."
+        "i" = "Each element of {.arg x} is a time point, and the DAG is
+               saturated: each node points at every node of every later time
+               point."
       ),
       error_class = "ggdag_type_error"
     )
@@ -479,8 +492,9 @@ as_tidy_dagitty.list <- function(
       c(
         "Every time point in {.arg x} must name at least one node.",
         "x" = "Time point{?s} {empty_time_points} {?is/are} empty.",
-        "i" = "Each element of {.arg x} is a time point, and edges connect
-               consecutive time points."
+        "i" = "Each element of {.arg x} is a time point, and the DAG is
+               saturated: each node points at every node of every later time
+               point."
       ),
       error_class = "ggdag_type_error"
     )
@@ -737,6 +751,7 @@ is.tidy_dagitty <- function(x) {
 #'
 #' @return A tibble of the DAG's nodes, edges, and coordinates for plotting.
 #' @examples
+#' library(ggplot2)
 #' dag <- dagify(y ~ x + z, x ~ z)
 #' fortify(dag)
 #' @export

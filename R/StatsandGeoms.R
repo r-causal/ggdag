@@ -119,6 +119,7 @@ key_point_shape <- function(shape) {
 #'
 #' @return A grob object for the legend key
 #' @examples
+#' library(ggplot2)
 #' dag <- dagify(y ~ x + z, x ~ z)
 #'
 #' ggplot(node_status(dag), aes_dag(color = status)) +
@@ -166,6 +167,7 @@ draw_key_dag_point <- function(data, params, size) {
 #'
 #' @return A grob object for the legend key
 #' @examples
+#' library(ggplot2)
 #' dag <- dagify(y ~ x + z, x ~ z)
 #'
 #' ggplot(node_status(dag), aes_dag(color = status)) +
@@ -377,6 +379,8 @@ draw_key_dag_collider <- function(data, params, size) {
 #'
 #' @return A grob object for the legend key
 #' @examples
+#' library(ggplot2)
+#' library(ggraph)
 #' dag <- dagify(y ~ x + z, x ~ z)
 #'
 #' ggplot(tidy_dagitty(dag), aes_dag()) +

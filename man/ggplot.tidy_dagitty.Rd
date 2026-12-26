@@ -27,6 +27,7 @@ scales expanded to fit the nodes.
 Create a new ggplot
 }
 \examples{
+library(ggplot2)
 dag <- dagify(y ~ x + z, x ~ z)
 
 ggplot(tidy_dagitty(dag), aes_dag()) +

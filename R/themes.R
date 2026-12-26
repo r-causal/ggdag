@@ -15,6 +15,7 @@
 #'
 #' @return A list of continuous x and y scales with expanded ranges.
 #' @examples
+#' library(ggplot2)
 #' dag <- dagify(y ~ x + z, x ~ z)
 #'
 #' ggplot(tidy_dagitty(dag), aes_dag()) +
@@ -272,6 +273,7 @@ dag_theme <- function(presets, ...) {
 #' @return A list of ggplot2 scales for displaying adjustment status and the
 #'   paths that adjustment activates.
 #' @examples
+#' library(ggplot2)
 #' dag <- dagify(y ~ x + z, x ~ z)
 #'
 #' ggplot(control_for(dag, "z"), aes_dag(shape = adjusted, color = adjusted)) +

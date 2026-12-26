@@ -52,6 +52,7 @@ whenever \code{\link[=geom_dag_collider_edges]{geom_dag_collider_edges()}} is us
 favor of \code{scale_adjusted()}.
 }
 \examples{
+library(ggplot2)
 dag <- dagify(y ~ x + z, x ~ z)
 
 ggplot(control_for(dag, "z"), aes_dag(shape = adjusted, color = adjusted)) +

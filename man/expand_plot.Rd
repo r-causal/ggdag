@@ -28,6 +28,7 @@ ggplot, as the large node sizes in a DAG will often get clipped in themes
 that don't have DAGs in mind.
 }
 \examples{
+library(ggplot2)
 dag <- dagify(y ~ x + z, x ~ z)
 
 ggplot(tidy_dagitty(dag), aes_dag()) +

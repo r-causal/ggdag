@@ -22,6 +22,7 @@ with proportionally sized legend boxes. This creates much more compact
 legends while maintaining visual clarity.
 }
 \examples{
+library(ggplot2)
 dag <- dagify(y ~ x + z, x ~ z)
 
 ggplot(node_status(dag), aes_dag(color = status)) +

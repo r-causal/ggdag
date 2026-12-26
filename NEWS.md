@@ -323,7 +323,7 @@ behavior back.
   nodes clear the edges as they will be drawn.
 
 * `as_tidy_dagitty()` gains a method for a list of character vectors, one
-  per time point, which builds a time-ordered DAG, optionally saturated.
+  per time point, which builds a saturated, time-ordered DAG.
 
 * DAGs given coordinates for only some of their nodes get positions for the
   rest, with a message naming them, rather than missing coordinates.

@@ -24,6 +24,7 @@ A tibble of the DAG's nodes, edges, and coordinates for plotting.
 Fortify a \code{tidy_dagitty} object for \code{ggplot2}
 }
 \examples{
+library(ggplot2)
 dag <- dagify(y ~ x + z, x ~ z)
 fortify(dag)
 }

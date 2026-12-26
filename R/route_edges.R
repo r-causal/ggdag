@@ -1794,7 +1794,7 @@ nearest_on_segment <- function(p, a, b) {
 #' original bearing is drawn as it was sampled, so a curve whose tangent is
 #' already clear of the other arrivals but whose sampled bearing is not is
 #' left alone. Separating an arrival is not a
-#' licence to draw the curve through a neighbor's arrowhead, so a bearing
+#' license to draw the curve through a neighbor's arrowhead, so a bearing
 #' from the wider window stands only while it reaches no further into the
 #' head zones than the narrow window's bearing does, and no pass may reach
 #' further into them than the bearing it started from. A separated arrival
@@ -2065,7 +2065,7 @@ route_spline_curve <- function(
         length(pts$x) - n_before + n_old
       }
 
-      # The wider window is a window on the bearing, not a licence to draw
+      # The wider window is a window on the bearing, not a license to draw
       # the curve through a neighbour's arrowhead: a squeeze deep enough to
       # open it keeps the bearing the narrow window gave whenever the wider
       # one reaches further into the head zones.
@@ -2130,7 +2130,7 @@ route_spline_curve <- function(
         }
       }
       # A pass that turns the arrival tangent past the ordinary clamp draws
-      # a hook, and separating an arrival is no licence to draw one across
+      # a hook, and separating an arrival is no license to draw one across
       # a neighbour's arrowhead: the loop's result stands only while it
       # reaches no further into the head zones than the bearing it was
       # given does. A result inside the clamp is no more hooked than an

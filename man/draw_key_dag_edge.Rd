@@ -22,6 +22,8 @@ A custom legend key function that displays only an arrow (edge) without nodes.
 This is appropriate for edge-specific legends where nodes are not relevant.
 }
 \examples{
+library(ggplot2)
+library(ggraph)
 dag <- dagify(y ~ x + z, x ~ z)
 
 ggplot(tidy_dagitty(dag), aes_dag()) +

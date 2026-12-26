@@ -38,6 +38,7 @@ as_tidy_dagitty(x, ...)
   coords = NULL,
   seed = NULL,
   layout = "time_ordered",
+  saturate = TRUE,
   ...
 )
 }
@@ -80,7 +81,7 @@ function such as the one \code{\link[=time_ordered_coords]{time_ordered_coords()
 \item{saturate}{Logical. For a data frame, add an edge from each node to
 every node later in the time order? Setting this to \code{TRUE} can add edges
 that are not present in \code{x}. A list of time points always produces a
-saturated DAG.}
+saturated DAG, and warns that \code{saturate = FALSE} is ignored.}
 }
 \value{
 a \code{tidy_dagitty} object

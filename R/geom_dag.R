@@ -2936,6 +2936,7 @@ is_quo_logical <- function(x) {
 #' @return A ggplot initialized with the DAG's tidy data and with its position
 #'   scales expanded to fit the nodes.
 #' @examples
+#' library(ggplot2)
 #' dag <- dagify(y ~ x + z, x ~ z)
 #'
 #' ggplot(tidy_dagitty(dag), aes_dag()) +
