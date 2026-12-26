@@ -1,4 +1,7 @@
 expect_doppelganger <- function(title, fig, ...) {
+  # vdiffr renders the figure before it skips the comparison on CRAN, so skip
+  # here and spare the render
+  testthat::skip_on_cran()
   testthat::skip_if_not_installed("vdiffr")
 
   # The baselines are generated on macOS and only reproduce there: platform
