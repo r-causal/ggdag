@@ -52,7 +52,7 @@ test_that("the as.tbl() method is registered for tidy_dagitty", {
   )
   expect_false("as.tbl.tidy_dagitty" %in% getNamespaceExports("ggdag"))
 
-  # dplyr 1.0 made `as.tbl()` defunct, so it no longer dispatches; with a
+  # dplyr 1.2.0 made `as.tbl()` defunct, so it no longer dispatches; with a
   # dplyr whose `as.tbl()` still does, it reaches the method
   if (utils::isS3stdGeneric(dplyr::as.tbl)) {
     withr::local_options(lifecycle_verbosity = "quiet")

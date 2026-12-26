@@ -234,8 +234,8 @@ behavior back.
 
 * `as_tidy_dagitty()` on a data frame gains `exposure`, `outcome`, `latent`,
   `labels`, and `coords` before `seed`, and `saturate` after `layout`, so a
-  `seed` or `layout` passed by position must now be named. Its `direction` column must hold `"->"`,
-  `"<->"`, or `"--"`.
+  `seed` or `layout` passed by position must now be named. Its `direction`
+  column must hold `"->"`, `"<->"`, or `"--"`.
 
 * `update_dag()` now errors when given arguments other than the DAG, which
   it ignored. Use `update_dag(x) <- value` to install a different `dagitty`
