@@ -929,6 +929,24 @@ test_that("a string of dagitty syntax works wherever a DAG does", {
   expect_equal(node_parents(dag_string, "y"), node_parents(dag, "y"))
   expect_equal(dag_adjustment_sets(dag_string), dag_adjustment_sets(dag))
   expect_equal(query_parents(dag_string), query_parents(dag))
+  expect_equal(is_collider(dag_string, "y"), is_collider(dag, "y"))
+  expect_equal(
+    is_collider(dag_string, "y", downstream = FALSE),
+    is_collider(dag, "y", downstream = FALSE)
+  )
+  expect_equal(
+    is_downstream_collider(dag_string, "y"),
+    is_downstream_collider(dag, "y")
+  )
+  expect_equal(
+    curve_edge(dag_string, "x", "y", 0.3),
+    curve_edge(dag, "x", "y", 0.3)
+  )
+  curved <- data.frame(from = "x", to = "y", curvature = 0.3)
+  expect_equal(
+    set_curve_edges(dag_string, curved),
+    set_curve_edges(dag, curved)
+  )
 })
 
 test_that("a DAG string taken from a character vector plots", {
@@ -967,6 +985,16 @@ test_that("character input that is not one string is still rejected", {
     )
     expect_error(
       query_parents(x),
+      "string of dagitty syntax",
+      class = "ggdag_type_error"
+    )
+    expect_error(
+      is_collider(x, "y"),
+      "string of dagitty syntax",
+      class = "ggdag_type_error"
+    )
+    expect_error(
+      curve_edge(x, "x", "y"),
       "string of dagitty syntax",
       class = "ggdag_type_error"
     )
