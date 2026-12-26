@@ -93,8 +93,8 @@ tidy_dagitty <- function(
   # The DAG as given, which is what the tidy object keeps unless it came with
   # coordinates of its own; see the end of this function
   input_dagitty <- .dagitty
-  keep_coords <- !is.null(stored_coordinates(.dagitty, TRUE)) ||
-    is.data.frame(layout)
+  input_coords <- stored_coordinates(.dagitty, TRUE)
+  keep_coords <- !is.null(input_coords) || is.data.frame(layout)
 
   dag_edges <- get_dagitty_edges(.dagitty)
   .labels <- label(.dagitty)
@@ -104,8 +104,12 @@ tidy_dagitty <- function(
   curved_edges <- attr(.dagitty, "curved_edges")
 
   # The axis the layers run along belongs to the coordinates: it is kept while
-  # they are and replaced whenever a layout computes new ones.
-  recorded_direction <- layout_direction(.dagitty)
+  # they are and replaced whenever a layout computes new ones. A DAG without
+  # coordinates has none for it to describe, even one pulled from a tidy DAG,
+  # which carries the axis of the layout kept in the tidy data.
+  recorded_direction <- if (!is.null(input_coords)) {
+    layout_direction(.dagitty)
+  }
 
   # A layout ggdag resolves itself takes its own arguments, so those are split
   # out of `...` here; the rest go on to `ggraph::create_layout()`.

@@ -95,10 +95,10 @@ build_key_arrow_grob <- function(
   }
 }
 
-# The plotting symbol a legend key draws for `shape`. ggplot2 takes a shape by
-# name, such as "circle filled", and translates it to its number when it draws
-# a layer, so the keys translate it too: grid draws a character `pch` as its
-# first letter.
+# The plotting symbol a legend key, or a layer that hands `shape` to grid
+# itself, draws for `shape`. ggplot2 takes a shape by name, such as "circle
+# filled", and translates it to its number when it draws a layer, so these
+# translate it too: grid draws a character `pch` as its first letter.
 key_point_shape <- function(shape) {
   shape <- shape %||% 19
   if (is.character(shape)) {
@@ -2521,6 +2521,8 @@ GeomDagNode <- ggplot2::ggproto(
   ),
   draw_panel = function(data, panel_params, coord, na.rm = FALSE) {
     coords <- coord$transform(data, panel_params)
+    # a shape given by name, as ggplot2's point geom takes it
+    coords$shape <- key_point_shape(coords$shape)
     grid::gList(
       ggname(
         "geom_dag_node",

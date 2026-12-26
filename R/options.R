@@ -43,8 +43,10 @@
 #' Routing happens when the plot is drawn, in the units of the device, so the
 #' same DAG re-routes when the plot is resized. Curvature you set yourself,
 #' through [curved()], [curve_edge()], or DAGitty control points, is never
-#' rerouted, and bidirected edges keep the arc their edge layer draws them
-#' with. The option applies to the ggarrow engine with
+#' rerouted, and bidirected edges are never routed: under a routing mode they
+#' are drawn as arcs beside the routed layer, under `edge_type = "link"` as
+#' well as `"link_arc"`, although `"link"` draws them straight when
+#' `edge_route = "straight"`. The option applies to the ggarrow engine with
 #' `edge_type = "link_arc"` or `"link"`; it is a no-op for `"arc"` and
 #' `"diagonal"`, which already bend every edge.
 #'

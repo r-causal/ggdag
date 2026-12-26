@@ -165,8 +165,17 @@ tidy_coordinates <- function(.tdy_dag, use_existing_coords) {
     return(NULL)
   }
 
-  coords <- pull_dag_data(.tdy_dag) |>
-    dplyr::distinct(.data$name, .data$x, .data$y) |>
+  # a node a filter has left only as the end of an edge has its position in
+  # the edge's end columns, and grouping would carry its columns into both
+  # selections
+  tidy_dag <- dplyr::ungroup(pull_dag_data(.tdy_dag))
+  coords <- dplyr::bind_rows(
+    dplyr::select(tidy_dag, "name", "x", "y"),
+    tidy_dag |>
+      dplyr::filter(!is.na(.data$to)) |>
+      dplyr::transmute(name = .data$to, x = .data$xend, y = .data$yend)
+  ) |>
+    dplyr::distinct(.data$name, .keep_all = TRUE) |>
     coords2list()
 
   keep_layout_direction(coords, pull_dag(.tdy_dag))

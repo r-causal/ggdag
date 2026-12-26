@@ -102,8 +102,10 @@ layers in the gaps between them or along a channel beyond them.
 Routing happens when the plot is drawn, in the units of the device, so the
 same DAG re-routes when the plot is resized. Curvature you set yourself,
 through \code{\link[=curved]{curved()}}, \code{\link[=curve_edge]{curve_edge()}}, or DAGitty control points, is never
-rerouted, and bidirected edges keep the arc their edge layer draws them
-with. The option applies to the ggarrow engine with
+rerouted, and bidirected edges are never routed: under a routing mode they
+are drawn as arcs beside the routed layer, under \code{edge_type = "link"} as
+well as \code{"link_arc"}, although \code{"link"} draws them straight when
+\code{edge_route = "straight"}. The option applies to the ggarrow engine with
 \code{edge_type = "link_arc"} or \code{"link"}; it is a no-op for \code{"arc"} and
 \code{"diagonal"}, which already bend every edge.
 
