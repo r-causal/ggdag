@@ -1108,3 +1108,13 @@ test_that("the DAG legend keys draw a shape given by name", {
   expect_gt(length(points), 0)
   expect_true(all(vapply(points, \(pt) all(pt$pch == 21), logical(1))))
 })
+
+test_that("geom_dag_node() draws a shape given by name in the panel", {
+  dag <- dagify(y ~ x)
+  p <- ggplot(dag, aes(x = .data$x, y = .data$y)) +
+    geom_dag_node(shape = "circle filled")
+  grobs <- ggplot2::layer_grob(p, 1)[[1]]
+  pch <- unlist(lapply(grobs, \(grob) grob$pch))
+  expect_gt(length(pch), 0)
+  expect_true(all(pch == 21))
+})

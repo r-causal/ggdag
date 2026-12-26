@@ -871,6 +871,13 @@ test_that("tidy_dagitty() leaves a computed layout out of a DAG without coordina
   circle <- tidy_dagitty(pull_dag(tidy), layout = "circle")
   nodes <- unique(pull_dag_data(circle)[, c("name", "x", "y")])
   expect_equal(sqrt(nodes$x^2 + nodes$y^2), rep(1, nrow(nodes)))
+
+  # and the pulled DAG takes no axis from a layout whose coordinates it does
+  # not carry, so the routed edges of the new layout are laid out afresh
+  dag <- dagify(y ~ x + z + m, x ~ z, m ~ x, w ~ z, y ~ w, q ~ x, y ~ q)
+  down <- tidy_dagitty(dag, layout = "time_ordered", direction = "y")
+  expect_identical(layout_direction(down), "y")
+  expect_null(layout_direction(tidy_dagitty(pull_dag(down), layout = "grid")))
 })
 
 test_that("tidy_dagitty() keeps the coordinates a DAG came with in step with its data", {

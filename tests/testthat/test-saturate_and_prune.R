@@ -59,6 +59,35 @@ test_that("use_existing_coords works as expected", {
   expect_equal(saturated$y[names(existing$y)], existing$y)
 })
 
+test_that("dag_saturate() reads the layout of a grouped or filtered tidy DAG", {
+  td <- tidy_dagitty(dagify(y ~ x + z, x ~ z, w ~ y))
+  existing <- unique(as.data.frame(pull_dag_data(td))[, c("name", "x", "y")])
+  expected_x <- stats::setNames(existing$x, existing$name)
+  expected_y <- stats::setNames(existing$y, existing$name)
+
+  # a grouped DAG, and a filtered one where `w` is only the end of an edge
+  variants <- list(
+    grouped = dplyr::group_by(td, .data$direction),
+    filtered = dplyr::filter(td, !is.na(.data$to))
+  )
+  for (variant in names(variants)) {
+    result <- expect_no_message(expect_no_error(
+      dag_saturate(variants[[variant]], use_existing_coords = TRUE)
+    ))
+    saturated <- dagitty::coordinates(pull_dag(result))
+    expect_equal(
+      saturated$x[names(expected_x)],
+      expected_x,
+      label = paste(variant, "x")
+    )
+    expect_equal(
+      saturated$y[names(expected_y)],
+      expected_y,
+      label = paste(variant, "y")
+    )
+  }
+})
+
 test_that("dag_saturate() carries the DAG's labels through", {
   withr::local_seed(1234)
   labels <- c("x" = "Exposure", "y" = "Outcome", "z" = "Confounder")
