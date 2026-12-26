@@ -13,8 +13,8 @@
       expr
     Condition <lifecycle_warning_deprecated>
       Warning:
-      The `node` argument of `geom_dag()` is deprecated as of ggdag 0.3.0.
-      i Please use the `use_nodes` argument instead.
+      The `node` argument was deprecated in ggdag 0.3.0.
+      i Please use `use_nodes` instead.
     Output
       [[1]]
       NULL
@@ -71,8 +71,8 @@
       expr
     Condition <lifecycle_warning_deprecated>
       Warning:
-      The `stylized` argument of `geom_dag()` is deprecated as of ggdag 0.3.0.
-      i Please use the `use_stylized` argument instead.
+      The `stylized` argument was deprecated in ggdag 0.3.0.
+      i Please use `use_stylized` instead.
     Output
       [[1]]
       geom_dag_point: na.rm = FALSE

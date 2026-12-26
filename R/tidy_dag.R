@@ -791,6 +791,7 @@ tbl_df.tidy_dagitty <- function(.tdy_dag) {
 #' @param ... optional arguments passed to [`dplyr::as_tibble()`]
 #'
 #' @export
+#' @method as.tbl tidy_dagitty
 #' @importFrom dplyr as.tbl as_tibble
 as.tbl.tidy_dagitty <- function(x, row.names = NULL, optional = FALSE, ...) {
   dplyr::as.tbl(

@@ -329,21 +329,30 @@ check_representable_names <- function(x, call = rlang::caller_env()) {
   )
 }
 
-check_arg_node <- function(node, use_nodes, what = "geom_dag") {
+# `ggdag()` and the quick plotters pass these arguments on to `geom_dag()`, so
+# the warnings name the argument rather than a function, and are reported
+# against the user's own call
+check_arg_node <- function(node, use_nodes) {
   if (is_present(node)) {
-    deprecate_soft("0.3.0", paste0(what, "(node)"), paste0(what, "(use_nodes)"))
+    deprecate_soft(
+      "0.3.0",
+      I("The `node` argument"),
+      I("`use_nodes`"),
+      user_env = user_call_env()
+    )
     use_nodes <- node
   }
 
   use_nodes
 }
 
-check_arg_stylized <- function(stylized, use_stylized, what = "geom_dag") {
+check_arg_stylized <- function(stylized, use_stylized) {
   if (is_present(stylized)) {
     deprecate_soft(
       "0.3.0",
-      paste0(what, "(stylized)"),
-      paste0(what, "(use_stylized)")
+      I("The `stylized` argument"),
+      I("`use_stylized`"),
+      user_env = user_call_env()
     )
     use_stylized <- stylized
   }

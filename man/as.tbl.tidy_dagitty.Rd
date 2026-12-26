@@ -5,7 +5,7 @@
 \alias{as_tibble.tidy_dagitty}
 \title{Convert a \code{tidy_dagitty} object to tbl}
 \usage{
-as.tbl.tidy_dagitty(x, row.names = NULL, optional = FALSE, ...)
+\method{as.tbl}{tidy_dagitty}(x, row.names = NULL, optional = FALSE, ...)
 
 \method{as_tibble}{tidy_dagitty}(x, row.names = NULL, optional = FALSE, ...)
 }

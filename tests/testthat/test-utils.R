@@ -267,8 +267,7 @@ test_that("check_arg_node handles deprecated node argument", {
   expect_warning(
     result <- check_arg_node(
       node = "x",
-      use_nodes = "y",
-      what = "test_function"
+      use_nodes = "y"
     ),
     "deprecated"
   )
@@ -282,8 +281,7 @@ test_that("check_arg_stylized handles deprecated stylized argument", {
   expect_warning(
     result <- check_arg_stylized(
       stylized = TRUE,
-      use_stylized = FALSE,
-      what = "test_function"
+      use_stylized = FALSE
     ),
     "deprecated"
   )
@@ -297,16 +295,14 @@ test_that("the deprecation warnings name the argument that replaces the old one"
   expect_warning(
     check_arg_stylized(
       stylized = TRUE,
-      use_stylized = FALSE,
-      what = "geom_dag"
+      use_stylized = FALSE
     ),
     "use_stylized"
   )
   expect_warning(
     check_arg_node(
       node = "x",
-      use_nodes = "y",
-      what = "geom_dag"
+      use_nodes = "y"
     ),
     "use_nodes"
   )
