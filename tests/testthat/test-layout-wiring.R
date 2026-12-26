@@ -885,7 +885,10 @@ test_that("manual tiers keep the user's grid when optimizing gains nothing", {
 
   # the user-facing layout closure hands back the same grid; the layout
   # attributes the tidy data carries are not part of the contract
-  td <- tidy_dagitty(dag, layout = time_ordered_coords(time_df))
+  td <- tidy_dagitty(
+    dag,
+    layout = time_ordered_coords(time_df, optimize = TRUE)
+  )
   expect_equal(
     layout_node_coords(td),
     dplyr::mutate(
