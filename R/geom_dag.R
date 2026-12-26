@@ -2484,15 +2484,18 @@ geom_dag <- function(
   text <- rlang::enquo(text)
 
   if (is_quo_logical(text)) {
+    # `ggdag()` and the quick plotters pass `text` on to here, so the warning
+    # names the argument rather than this function
     deprecate_warn(
       "0.3.0",
-      "geom_dag(text = 'no longer accepts logicals')",
+      I("Passing a logical to `text`"),
       details = paste0(
         "Set `use_text = ",
         rlang::quo_text(text),
         "`. ",
         "To use a variable other than node names, set `text = variable_name`"
-      )
+      ),
+      user_env = user_call_env()
     )
 
     use_text <- as.logical(rlang::quo_text(text))
@@ -2520,13 +2523,14 @@ geom_dag <- function(
   if (is.character(use_labels)) {
     deprecate_warn(
       "0.3.0",
-      "geom_dag(use_labels = 'must be a logical')",
+      I("Passing a column name to `use_labels`"),
       details = paste0(
         "Set `use_labels = TRUE` ",
         "and `label = ",
         use_labels,
         "`"
-      )
+      ),
+      user_env = user_call_env()
     )
 
     label <- rlang::sym(use_labels)

@@ -64,7 +64,7 @@
       expr
     Condition <lifecycle_warning_deprecated>
       Warning:
-      The `use_labels` argument of `geom_dag()` must be a logical as of ggdag 0.3.0.
+      Passing a column name to `use_labels` was deprecated in ggdag 0.3.0.
       i Set `use_labels = TRUE` and `label = label`
 
 ---
@@ -73,6 +73,6 @@
       expr
     Condition <lifecycle_warning_deprecated>
       Warning:
-      The `text` argument of `geom_dag()` no longer accepts logicals as of ggdag 0.3.0.
+      Passing a logical to `text` was deprecated in ggdag 0.3.0.
       i Set `use_text = FALSE`. To use a variable other than node names, set `text = variable_name`
 

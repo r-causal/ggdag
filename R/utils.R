@@ -736,3 +736,19 @@ local_rng_seed <- function(seed, envir = parent.frame()) {
   set.seed(seed)
   invisible(NULL)
 }
+
+# The environment the user called ggdag from: the caller of the outermost
+# ggdag function on the stack. `ggdag()` and the quick plotters hand their
+# arguments to `geom_dag()`, so a deprecation raised there is the user's, and
+# naming this environment keeps lifecycle from blaming ggdag for it.
+user_call_env <- function() {
+  ns <- topenv(environment(user_call_env))
+  parents <- sys.parents()
+  for (i in seq_along(parents)) {
+    fn_env <- environment(sys.function(i))
+    if (!is.null(fn_env) && identical(topenv(fn_env), ns)) {
+      return(if (parents[[i]] == 0) globalenv() else sys.frame(parents[[i]]))
+    }
+  }
+  globalenv()
+}
