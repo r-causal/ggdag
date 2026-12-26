@@ -4,7 +4,7 @@
       expr
     Condition <ggdag_type_error>
       Error in `tidy_dagitty()`:
-      ! Input must be a <dagitty> object.
+      ! Input must be a <dagitty> object or a single string of dagitty syntax.
       x You provided a <NULL> object.
 
 ---
@@ -13,7 +13,7 @@
       expr
     Condition <ggdag_type_error>
       Error in `tidy_dagitty()`:
-      ! Input must be a <dagitty> object.
+      ! Input must be a <dagitty> object or a single string of dagitty syntax.
       x You provided a <list> object.
 
 ---
@@ -22,7 +22,7 @@
       expr
     Condition <ggdag_type_error>
       Error in `tidy_dagitty()`:
-      ! Input must be a <dagitty> object.
+      ! Input must be a <dagitty> object or a single string of dagitty syntax.
       x You provided a <character> object.
 
 ---
@@ -31,7 +31,7 @@
       expr
     Condition <ggdag_type_error>
       Error in `tidy_dagitty()`:
-      ! Input must be a <dagitty> object.
+      ! Input must be a <dagitty> object or a single string of dagitty syntax.
       x You provided a <numeric> object.
 
 # update_dag() positional argument message

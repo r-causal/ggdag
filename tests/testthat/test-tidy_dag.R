@@ -916,3 +916,59 @@ test_that("tidy_dagitty() keeps the coordinates a DAG came with in step with its
     list(x = c(x = 0, y = 1), y = c(x = 0, y = 0))
   )
 })
+
+test_that("a string of dagitty syntax works wherever a DAG does", {
+  dag_string <- "dag { x [exposure]; y [outcome]; x -> y; z -> x; z -> y }"
+  dag <- dagitty::dagitty(dag_string)
+
+  expect_equal(pull_dag(dag_string), dag)
+  expect_equal(pull_dag_data(dag_string), pull_dag_data(dag))
+  expect_equal(tidy_dagitty(dag_string), tidy_dagitty(dag))
+  expect_equal(ggdag(dag_string)$data, ggdag(dag)$data)
+  expect_equal(ggdag_paths(dag_string)$data, ggdag_paths(dag)$data)
+  expect_equal(node_parents(dag_string, "y"), node_parents(dag, "y"))
+  expect_equal(dag_adjustment_sets(dag_string), dag_adjustment_sets(dag))
+  expect_equal(query_parents(dag_string), query_parents(dag))
+})
+
+test_that("a DAG string taken from a character vector plots", {
+  # one element of a vector of candidate DAGs, as a package might store them
+  candidates <- c("dag { a -> b; b -> c }", "dag { c -> b; b -> a }")
+  p <- ggdag(candidates[1]) + theme_dag()
+
+  expect_s3_class(p, "ggplot")
+  expect_no_error(ggplot2::ggplot_build(p))
+  expect_setequal(p$data$name, c("a", "b", "c"))
+})
+
+test_that("a malformed DAG string raises dagitty's parse error", {
+  err <- tryCatch(tidy_dagitty("dag { x -> y"), error = identity)
+
+  expect_s3_class(err, "error")
+  expect_false(inherits(err, "ggdag_type_error"))
+  expect_match(conditionMessage(err), "SyntaxError")
+})
+
+test_that("character input that is not one string is still rejected", {
+  for (x in list(
+    c("dag { x -> y }", "dag { y -> x }"),
+    character(),
+    NA_character_
+  )) {
+    expect_error(
+      tidy_dagitty(x),
+      "string of dagitty syntax",
+      class = "ggdag_type_error"
+    )
+    expect_error(
+      ggdag(x),
+      "string of dagitty syntax",
+      class = "ggdag_type_error"
+    )
+    expect_error(
+      query_parents(x),
+      "string of dagitty syntax",
+      class = "ggdag_type_error"
+    )
+  }
+})

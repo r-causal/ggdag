@@ -24,7 +24,7 @@
       expr
     Condition <ggdag_type_error>
       Error in `pull_dag()`:
-      ! `pull_dag()` requires a <tidy_dagitty> or <dagitty> object.
+      ! `pull_dag()` requires a <tidy_dagitty> or <dagitty> object or a single string of dagitty syntax.
       x You provided a <data.frame> object.
 
 # tidy_dag additional edge cases
@@ -33,7 +33,7 @@
       expr
     Condition <ggdag_type_error>
       Error in `tidy_dagitty()`:
-      ! Input must be a <dagitty> object.
+      ! Input must be a <dagitty> object or a single string of dagitty syntax.
       x You provided a <data.frame> object.
 
 ---
@@ -42,7 +42,7 @@
       expr
     Condition <ggdag_type_error>
       Error in `pull_dag()`:
-      ! `pull_dag()` requires a <tidy_dagitty> or <dagitty> object.
+      ! `pull_dag()` requires a <tidy_dagitty> or <dagitty> object or a single string of dagitty syntax.
       x You provided a <list> object.
 
 ---
@@ -51,6 +51,6 @@
       expr
     Condition <ggdag_type_error>
       Error in `pull_dag_data()`:
-      ! `pull_dag_data()` requires a <tidy_dagitty> or <dagitty> object.
+      ! `pull_dag_data()` requires a <tidy_dagitty> or <dagitty> object or a single string of dagitty syntax.
       x You provided a <list> object.
 

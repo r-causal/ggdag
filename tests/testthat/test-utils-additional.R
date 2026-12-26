@@ -52,10 +52,12 @@ test_that("deprecated argument handlers work when argument is not present", {
 })
 
 test_that("if_not_tidy_daggity with pathological inputs", {
-  # Test with various non-dagitty objects - should all give "Input must be a dagitty object"
+  # Test with various non-dagitty objects - should all give "Input must be a
+  # dagitty object". A single string is parsed as dagitty syntax, so the
+  # character case is a vector of more than one string.
   expect_ggdag_error(if_not_tidy_daggity(NULL))
   expect_ggdag_error(if_not_tidy_daggity(list()))
-  expect_ggdag_error(if_not_tidy_daggity("not a dag"))
+  expect_ggdag_error(if_not_tidy_daggity(c("not", "a dag")))
   expect_ggdag_error(if_not_tidy_daggity(42))
 
   # Test with actual tidy_dagitty (should return the object)

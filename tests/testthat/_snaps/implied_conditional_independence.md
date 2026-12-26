@@ -4,7 +4,7 @@
       expr
     Condition <ggdag_type_error>
       Error in `query_conditional_independence()`:
-      ! `.tdy_dag` must be a <tidy_dagitty> or <dagitty> object.
+      ! `.tdy_dag` must be a <tidy_dagitty> or <dagitty> object or a single string of dagitty syntax.
       i You provided a <character> object.
 
 # the missing independence column is reported clearly
@@ -33,7 +33,7 @@
       expr
     Condition <ggdag_type_error>
       Error in `test_conditional_independence()`:
-      ! `.tdy_dag` must be a <tidy_dagitty> or <dagitty> object.
+      ! `.tdy_dag` must be a <tidy_dagitty> or <dagitty> object or a single string of dagitty syntax.
       i You provided a <character> object.
 
 ---
