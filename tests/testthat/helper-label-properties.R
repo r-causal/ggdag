@@ -154,6 +154,12 @@ open_label_property_device <- function(
   res = 150,
   env = parent.frame()
 ) {
+  if (identical(device, "ragg")) {
+    testthat::skip_if_not_installed("ragg")
+  }
+  if (identical(device, "svglite")) {
+    testthat::skip_if_not_installed("vdiffr")
+  }
   ext <- switch(device, ragg = , png = ".png", svglite = ".svg", pdf = ".pdf")
   file <- tempfile(fileext = ext)
   switch(

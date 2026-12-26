@@ -181,6 +181,7 @@ reset_engine_metric_cache <- function() {
 # than read from a device the process closed before (see
 # `reset_engine_metric_cache()`). The caller closes the device.
 open_test_ragg <- function(file, width, height, res = 96) {
+  testthat::skip_if_not_installed("ragg")
   ragg::agg_png(file, width = width, height = height, units = "in", res = res)
   reset_engine_metric_cache()
   invisible(file)

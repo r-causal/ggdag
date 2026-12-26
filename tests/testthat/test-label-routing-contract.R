@@ -106,6 +106,7 @@ arrow_grob_paths <- function(grob) {
 # rather than a second rendering of the same plot somewhere else.
 open_panel_device <- function(device, width, height) {
   if (identical(device, "svglite")) {
+    testthat::skip_if_not_installed("vdiffr")
     file <- tempfile(fileext = ".svg")
     svg_device <- utils::getFromNamespace("svglite", "vdiffr")
     svg_device(file, width = width, height = height)

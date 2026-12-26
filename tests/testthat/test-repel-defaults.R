@@ -59,6 +59,7 @@ open_repel_device <- function(device) {
     open_test_ragg(file, 10, 8)
     return(file)
   }
+  testthat::skip_if_not_installed("vdiffr")
   file <- tempfile(fileext = ".svg")
   svg_device <- utils::getFromNamespace("svglite", "vdiffr")
   svg_device(file, width = 10, height = 8)

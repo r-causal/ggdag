@@ -365,6 +365,7 @@ perf_engine_bench <- function(inputs, iterations = 5) {
   # The inputs come from a render, and a promise forced inside the benchmarked
   # expression would put that render under `Rprofmem()`.
   force(inputs)
+  testthat::skip_if_not_installed("bench")
   timing <- bench::mark(
     place_dag_labels(
       inputs$labels,
