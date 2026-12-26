@@ -1,14 +1,12 @@
 expect_doppelganger <- function(title, fig, ...) {
-  # Announce the baseline before any skip below: testthat deletes a baseline
-  # that no test announces, so a run that skips the comparison would otherwise
-  # remove it. The file name is the one vdiffr derives from the title.
+  # Announce the baseline before anything below can end the comparison early:
+  # testthat deletes a baseline that no test announces, so a run that skips or
+  # returns here would otherwise remove it. The file name mirrors
+  # `vdiffr:::str_standardise()`, which is unchanged from vdiffr 1.0.2 to 1.0.9.
   name <- gsub("[^a-z0-9]", "-", tolower(title))
   name <- gsub("^-|-$", "", gsub("--+", "-", name))
   testthat::announce_snapshot_file(name = paste0(name, ".svg"))
 
-  # vdiffr renders the figure before it skips the comparison on CRAN, so skip
-  # here and spare the render
-  testthat::skip_on_cran()
   testthat::skip_if_not_installed("vdiffr")
 
   # The baselines are generated on macOS and only reproduce there: platform
@@ -19,6 +17,21 @@ expect_doppelganger <- function(title, fig, ...) {
   # The macOS CI runner reproduces the baselines exactly, so visual
   # regressions are still caught there.
   testthat::skip_on_os(c("windows", "linux", "solaris"))
+
+  # vdiffr renders the figure before it skips the comparison on CRAN. Return
+  # here instead, as testthat::skip_on_cran() decides it, which spares the
+  # render and, unlike a skip, lets the rest of the test run, as
+  # expect_snapshot_file(cran = FALSE) does. The test below mirrors
+  # `testthat:::on_cran()` as of testthat 3.3.2.
+  not_cran <- Sys.getenv("NOT_CRAN")
+  on_cran <- if (identical(not_cran, "")) {
+    !interactive()
+  } else {
+    !isTRUE(as.logical(not_cran))
+  }
+  if (on_cran) {
+    return(invisible())
+  }
 
   # Repel-based layers consume the RNG stream while the figure is drawn, so the
   # SVG depends on the RNG state at write time. Tests run in parallel and each
