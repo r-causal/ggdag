@@ -2,7 +2,7 @@ Package: ggdag
 Title: Analyze and Create Elegant Directed Acyclic Graphs
 Version: 0.3.0
 Authors@R:
-    person("Malcolm", "Barrett", , "malcolmbarrett@gmail.com", role = c("aut", "cre"),
+    person("Malcolm", "Barrett", , "malcolmbarrett@gmail.com", role = c("aut", "cre", "cph"),
            comment = c(ORCID = "0000-0003-0299-5825"))
 Description: Tidy, analyze, and plot directed acyclic graphs (DAGs).
     'ggdag' is built on top of 'dagitty', an R package that uses the
