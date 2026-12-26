@@ -286,6 +286,7 @@ add_adjusted_nodes <- function(.tdy_dag, .adjusted) {
 #' @export
 #' @rdname dag_saturate
 dag_prune <- function(.tdy_dag, edges) {
+  .tdy_dag <- if_not_tidy_daggity(.tdy_dag)
   edges <- as_edge_specs(edges)
 
   dag_data <- pull_dag_data(.tdy_dag)
