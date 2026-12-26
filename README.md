@@ -20,8 +20,8 @@ version](https://r-causal.r-universe.dev/ggdag/badges/version)](https://r-causal
 
 Tidy, analyze, and plot causal directed acyclic graphs (DAGs). `ggdag`
 uses the powerful `dagitty` package to create and analyze structural
-causal models and plot them using `ggplot2` and `ggraph` in a consistent
-and easy manner.
+causal models and plot them with `ggplot2`, using `ggraph` or `ggarrow`
+to draw the edges, in a consistent and easy manner.
 
 ## Installation
 
@@ -104,7 +104,7 @@ tidy_ggdag <- dagify(
   x ~ z1 + w1 + w2,
   z1 ~ w1 + v,
   z2 ~ w2 + v,
-  w1 ~ ~w2, # bidirected path
+  w1 ~ ~w2, # bidirected edge
   exposure = "x",
   outcome = "y",
   coords = time_ordered_coords()
