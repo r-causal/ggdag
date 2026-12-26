@@ -6,7 +6,8 @@ rebuilt on the new `geom_dag()` and `aes_dag()`, defaults can be set once for
 a session with `ggdag_options_set()`, edges can be drawn with ggarrow and
 routed around nodes, and there are new families of `is_*()` and `query_*()`
 functions. Several defaults have changed, so plots made with ggdag 0.2.13 can
-look different. Each change below says how to get the 0.2.13 behavior back.
+look different. Where a default changed, the entry says how to get the 0.2.13
+behavior back.
 
 ## Breaking changes
 
@@ -23,7 +24,9 @@ look different. Each change below says how to get the 0.2.13 behavior back.
   by a fixed amount in data units may need new values. To get the 0.2.13
   layout back, pass `layout = "nicely"` or set it once with
   `ggdag_options_set(layout = "nicely")`; with a `seed` this reproduces the
-  coordinates ggdag 0.2.13 gave.
+  coordinates ggdag 0.2.13 gave. `node_equivalent_dags()` and
+  `node_equivalent_class()` defaulted to `layout = "auto"` in ggdag 0.2.13,
+  so pass `layout = "auto"` to them for their 0.2.13 layout.
 
 * The automatic time-ordered layout, `time_ordered_coords()` with no `.vars`
   (also reached through `layout = "time_ordered"`), is a new layout engine.
@@ -62,6 +65,10 @@ look different. Each change below says how to get the 0.2.13 behavior back.
   Coordinates a DAG came with, from `dagify(coords = )` or the DAG text, are
   still kept in step with the tidy data.
 
+* `node_canonical()` and `ggdag_canonical()` lay out the canonical DAG
+  afresh, so that the latent variables it adds get positions; coordinates
+  the input DAG carried are not kept.
+
 * The `"dendrogram"` layout is now rejected, as the `"dendogram"`
   misspelling already was. It places a node once per branch, which
   duplicated every node reachable by more than one path.
@@ -91,8 +98,8 @@ look different. Each change below says how to get the 0.2.13 behavior back.
 * `geom_dag_text_repel()` and `geom_dag_label_repel()` have new defaults:
   `box.padding = 0.5` (was 0.35), `point.padding = 0.5` (was 1.5),
   `max.iter = 3000` (was 2000), `min.segment.length = 1`, `force_pull = 2`,
-  `max.time = 30`, `max.overlaps = Inf`, and `seed = 1234` (these four were
-  left to ggrepel's defaults of 0.5, 1, 0.5, 10 and `NA`). Labels now settle
+  `max.time = 30`, `max.overlaps = Inf`, and `seed = 1234` (these five were
+  left to ggrepel's defaults of 0.5, 1, 0.5, 10, and `NA`). Labels now settle
   next to their nodes, every label is drawn, and a plot drawn at the same size
   places its labels the same way every time. Labels are also pushed away from
   the whole drawn node and from invisible points along each drawn edge; set
@@ -100,7 +107,12 @@ look different. Each change below says how to get the 0.2.13 behavior back.
   points off. The 0.2.13 behavior is
   `geom_dag_text_repel(box.padding = 0.35, point.padding = 1.5,
   min.segment.length = 0.5, force_pull = 1, max.time = 0.5, max.iter = 2000,
-  max.overlaps = 10, seed = NA)`, and the same for `geom_dag_label_repel()`.
+  max.overlaps = 10, seed = NA, n_edge_points = 0, n_node_points = 0,
+  point.size = 1)`, and the same for `geom_dag_label_repel()`.
+
+* `geom_dag_text_repel()` and `geom_dag_label_repel()` gain `stat` and
+  `position` arguments before `parse`, so a `parse` passed by position must
+  now be named.
 
 * `geom_dag_label()` no longer takes `check_overlap`, which
   `ggplot2::geom_label()` does not support and which had no effect; passing
@@ -110,7 +122,8 @@ look different. Each change below says how to get the 0.2.13 behavior back.
 
 * Edges stop 2 mm outside the outline of the node at each end, following the
   node's size and shape, rather than a fixed 8 mm from its center (10 mm in
-  the plots that draw adjusted nodes as squares). At the default node size
+  `ggdag_adjust()`, the d-relationship plots, and
+  `ggdag_adjustment_set(shadow = TRUE)`). At the default node size
   `ggdag()` draws as before; larger or smaller nodes no longer have arrowheads
   running into them or floating far from them. A number restores a fixed cap,
   for example `edge_cap = 8` or `ggdag_options_set(edge_cap = 8)`.
@@ -136,7 +149,7 @@ look different. Each change below says how to get the 0.2.13 behavior back.
 
 * `ggdag_adjustment_set()`, `ggdag_paths()`, and `ggdag_paths_fan()` now
   default to `shadow = TRUE`, drawing the edges that are blocked or not on an
-  open path in light grey rather than leaving them out. Pass `shadow = FALSE`
+  open path in light gray rather than leaving them out. Pass `shadow = FALSE`
   for the 0.2.13 picture.
 
 * `ggdag_paths()` colors paths by their new `path_type` (`"direct"`,
@@ -161,12 +174,14 @@ look different. Each change below says how to get the 0.2.13 behavior back.
 * The tidy DAG data no longer has a `circular` column unless a circular
   layout is used (#119).
 
-* `node_dseparated()` and `node_drelationship()` add the `collider_line` and
-  `adjusted` columns only when `controlling_for` is set, as
-  `node_dconnected()` and `control_for()` do. Code that maps
-  `shape = adjusted` on unadjusted output needs to set `controlling_for` or
-  drop the mapping. `node_instrumental()` likewise no longer adds an
-  `adjusted` column to a DAG that has no instrument.
+* `node_dconnected()`, `node_dseparated()`, and `node_drelationship()` add
+  the `collider_line` and `adjusted` columns only when `controlling_for` is
+  set, as `control_for()` does; ggdag 0.2.13 added them to every result.
+  Code that maps `shape = adjusted` on unadjusted output needs to set
+  `controlling_for` or drop the mapping. `node_instrumental()` likewise adds
+  `adjusted` only when an instrument is conditional on other variables, so
+  a DAG with no instrument, or with only unconditional instruments, no
+  longer has the column.
 
 * `dag_paths()` and `ggdag_paths()` add a `path_type` column (#137).
 
@@ -205,6 +220,12 @@ look different. Each change below says how to get the 0.2.13 behavior back.
   activated pair. It previously connected every pair of the collider's
   ancestors, including a cause and its own descendant, and duplicated rows.
 
+* `as_tidy_dagitty()` on a data frame and `update_dag()` now build the
+  `dagitty` object with each edge running from `name` to `to`, as the tidy
+  data shows it. ggdag 0.2.13 reversed every directed edge in the rebuilt
+  DAG, so adjustment sets, paths, and the other analyses run on it answered
+  for the reversed DAG.
+
 ### Inputs and errors
 
 * A label naming a variable the DAG does not hold is now an error from
@@ -212,8 +233,8 @@ look different. Each change below says how to get the 0.2.13 behavior back.
   must be a named character vector naming each node at most once.
 
 * `as_tidy_dagitty()` on a data frame gains `exposure`, `outcome`, `latent`,
-  `labels`, `coords`, and `saturate` before `seed`, so a `seed` passed by
-  position must now be named. Its `direction` column must hold `"->"`,
+  `labels`, and `coords` before `seed`, and `saturate` after `layout`, so a
+  `seed` or `layout` passed by position must now be named. Its `direction` column must hold `"->"`,
   `"<->"`, or `"--"`.
 
 * `update_dag()` now errors when given arguments other than the DAG, which
@@ -270,6 +291,9 @@ look different. Each change below says how to get the 0.2.13 behavior back.
   `edge_type`, `edge_engine`, `edge_route`, `edge_route_options`,
   `curvature`, and the ggarrow ornaments `arrow_head`, `arrow_fins`, and
   `arrow_mid`. `ggdag_defaults` lists them and their built-in values.
+  `ggdag_option_proportional()` reads a numeric option scaled for a function
+  whose own default differs from the built-in one, as the plots that draw
+  adjusted nodes as squares do for `edge_cap`.
 
 * New legend key functions `draw_key_dag_point()`, `draw_key_dag_edge()`,
   `draw_key_dag_collider()`, and `draw_key_dag_combined()` draw compact
@@ -468,9 +492,6 @@ look different. Each change below says how to get the 0.2.13 behavior back.
   extra columns such as `label`, and `node_equivalent_class()` works on DAGs
   with no edges, no longer marks a bidirected edge reversible, and matches
   edges on their endpoints rather than on pasted names.
-
-* `node_instrumental()` marks the variables of an unconditional instrument
-  as unadjusted, so `ggdag_instrumental()` draws their nodes.
 
 * `activate_collider_paths()` warns when `dagitty::paths()` reaches its
   enumeration limit, no longer fails when the two variables are in
