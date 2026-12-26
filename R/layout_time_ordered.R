@@ -864,7 +864,7 @@ median_y_init <- function(augmented, node_gap = 85, sweeps = 4L) {
 #' Close the empty bands that separate the components of a layout
 #'
 #' Every stage that places nodes along the within-layer axis answers to the
-#' edges alone: the median sweeps align a node with its neighbours, the force
+#' edges alone: the median sweeps align a node with its neighbors, the force
 #' simulation pulls it toward them, and the crossing, overlap, and stress
 #' scores that choose between candidates are blind to the distance between
 #' two parts of a DAG that no edge joins. Each such part is free to settle

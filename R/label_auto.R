@@ -4254,9 +4254,9 @@ warn_label_parse_several <- function(label) {
 
 #' Check a leader threshold
 #'
-#' `min.segment.length` is a distance in the millimetres the placement works
+#' `min.segment.length` is a distance in the millimeters the placement works
 #' in, and a `grid::unit()` is accepted because that is how a distance is
-#' written everywhere else in a ggplot2 layer; it is resolved to millimetres
+#' written everywhere else in a ggplot2 layer; it is resolved to millimeters
 #' at draw time, where a device is open. A unit built by arithmetic has no
 #' amount to read until then, so only its length is checked here.
 #'
@@ -4324,7 +4324,7 @@ check_max_overlaps <- function(value, call = rlang::caller_env()) {
 
 #' Check a label clearance
 #'
-#' `gap` is a distance in the millimetres the placement works in, checked
+#' `gap` is a distance in the millimeters the placement works in, checked
 #' here so that a bad value fails when the layer is built rather than when
 #' the plot is drawn.
 #'
@@ -4543,7 +4543,7 @@ warn_unresolved_labels <- function(
 #' Compute and draw automatically placed labels
 #'
 #' Runs at draw time, inside the panel viewport, where positions in native
-#' units convert to true millimetres: it measures every label's text, models
+#' units convert to true millimeters: it measures every label's text, models
 #' the drawn edges as the ink the reader sees, calls `place_dag_labels()`,
 #' and emits the leader lines, boxes, and text of the final placement.
 #'
@@ -4831,19 +4831,19 @@ makeContent.dag_labels_auto <- function(x) {
   grid::setChildren(x, do.call(grid::gList, c(leader_grobs, boxes, texts)))
 }
 
-#' Trace every edge drawn as an arc along that arc, in millimetres
+#' Trace every edge drawn as an arc along that arc, in millimeters
 #'
 #' A ggarrow curve layer bends its edges with `grid::curveGrob()`, which works
 #' in device units, so how far one bows away from its chord is a property of
 #' the drawn page rather than of the data. Such an edge reaches the label grob
 #' as the two ends of its chord and the curvature it is drawn at, and this
-#' traces it here, where the panel's millimetres are known. That holds however
+#' traces it here, where the panel's millimeters are known. That holds however
 #' the layer came by the curvature, one it carries for the whole of itself or
 #' the `edge_curvature` aesthetic read edge by edge, because the same grob
 #' draws both. Edges that carry no curvature, including the routed ones whose
 #' whole path the router decides, are returned untouched.
 #'
-#' @param edges Traced obstacle points in millimetres: `edge_id`, `x`, `y`,
+#' @param edges Traced obstacle points in millimeters: `edge_id`, `x`, `y`,
 #'   and optionally the caps `cap_fins` and `cap_head` and the square flags
 #'   `square_fins` and `square_head`, which an arc keeps.
 #' @param spec The routing columns of the same rows, as the stat carried them,
@@ -4899,11 +4899,11 @@ trace_curved_obstacles <- function(edges, spec, n = routed_fixed_path_n) {
   )
 }
 
-#' Rebuild the drawn path of every routed edge, in millimetres
+#' Rebuild the drawn path of every routed edge, in millimeters
 #'
 #' A routed edge reaches the label grob as the two endpoints of its chord and
 #' the spec the layer routes it with, because where it goes is decided in
-#' millimetres at draw time. This calls the same pure router the arrows are
+#' millimeters at draw time. This calls the same pure router the arrows are
 #' drawn with, on the same node discs, panel bounds, cap, and options, and
 #' keeps each path at the router's own sampling, so a long axis-aligned run
 #' stays an obstacle along its whole length. Edges no routed layer draws are
@@ -4915,18 +4915,18 @@ trace_curved_obstacles <- function(edges, spec, n = routed_fixed_path_n) {
 #' draws. A cap at a square node stays the half side of the square, flagged
 #' in `square_fins` and `square_head`, for `label_square_caps()` to cut.
 #'
-#' @param edges Traced obstacle points in millimetres: `edge_id`, `x`, `y`,
+#' @param edges Traced obstacle points in millimeters: `edge_id`, `x`, `y`,
 #'   and optionally the caps `cap_fins` and `cap_head` and the flags
 #'   `square_fins` and `square_head`.
 #' @param spec The routing columns of the same rows, as the stat carried them,
 #'   including `route_follow_head` and `route_follow_fins`, whether the heads
 #'   and the fins of the routed layer that draws the edge follow the nodes.
-#' @param nodes Node centers in millimetres with their `radius`, the `name`
+#' @param nodes Node centers in millimeters with their `radius`, the `name`
 #'   each node is routed under by the routed layer (the position key of its
 #'   npc coordinates), and the `outline`, `square`, and `gap` the routed layer
 #'   knows each drawn node by, `NA` where it knows none.
 #' @param par The gTree parameters, carrying `node_size` and `edge_cap`.
-#' @param bounds The panel in millimetres, `c(xmin, ymin, xmax, ymax)`.
+#' @param bounds The panel in millimeters, `c(xmin, ymin, xmax, ymax)`.
 #' @return `edges`, with each routed edge's two rows replaced by its path and
 #'   the columns `cap_head`, `cap_fins`, `square_head`, and `square_fins`
 #'   added.
@@ -5281,15 +5281,15 @@ label_cap_columns <- c("cap_fins", "cap_head", "square_fins", "square_head")
 #'
 #' A cap at a square node reaches the grob as the half side of the square the
 #' drawn tip lies on, because where the path crosses that square depends on
-#' the angle it arrives at, which is known only here, in millimetres. Each
+#' the angle it arrives at, which is known only here, in millimeters. Each
 #' flagged end is turned into the straight-line cut `label_ink()` makes,
 #' measured from the end of the traced path, about the center of the node at
 #' that end: the node nearest the path's end among `nodes`, which is the end
 #' itself for a path drawn to the center.
 #'
-#' @param edges Traced obstacle points in millimetres with the columns of
+#' @param edges Traced obstacle points in millimeters with the columns of
 #'   `label_cap_columns`.
-#' @param nodes Node centers in millimetres.
+#' @param nodes Node centers in millimeters.
 #' @return `edges`, with every flagged cap cut and its flag cleared.
 #' @noRd
 label_square_caps <- function(edges, nodes) {
@@ -5339,7 +5339,7 @@ label_square_caps <- function(edges, nodes) {
 
 #' Leader line from a node disc to its label box
 #'
-#' A label pushed past `min_segment_length` millimetres from its node's disc
+#' A label pushed past `min_segment_length` millimeters from its node's disc
 #' gets a line from the disc edge to the nearest point of the box, so the
 #' reader can tell whose label it is. A closer label, or one overlapping its
 #' node, gets none.
@@ -5349,7 +5349,7 @@ label_square_caps <- function(edges, nodes) {
 #' @param radius Node disc radius in mm.
 #' @param min_segment_length Distance from the disc past which a leader is
 #'   drawn, in mm.
-#' @param colour,size Leader line colour and linewidth.
+#' @param colour,size Leader line color and linewidth.
 #' @return A segments grob, or `NULL` when no leader is needed.
 #' @noRd
 label_leader_grob <- function(
@@ -5584,7 +5584,7 @@ densify_polyline <- function(px, py, spacing) {
 #' device's font metrics, so a device whose fonts measure differently can
 #' place them differently.
 #' `geom_dag_label_auto()` draws each label in a white rounded box with a
-#' thin border in the text colour, as [geom_dag_label_repel()] does.
+#' thin border in the text color, as [geom_dag_label_repel()] does.
 #' `geom_dag_label_auto2()` draws the same box without a border, as
 #' [geom_dag_label_repel2()] does, and places its labels exactly where
 #' `geom_dag_label_auto()` places them. `geom_dag_text_auto()` draws the text
@@ -5602,7 +5602,7 @@ densify_polyline <- function(px, py, spacing) {
 #' layer or on the plot, overrides both.
 #'
 #' @section Placement rules:
-#' The placement works in the millimetres of the device, so the same plot
+#' The placement works in the millimeters of the device, so the same plot
 #' places its labels the same way at every size that has the same room. A
 #' label box is admissible when it clears every node disc, comes no closer
 #' than 1 mm to a drawn edge and 2 mm to the last 5 mm of one (where the
@@ -5681,7 +5681,7 @@ densify_polyline <- function(px, py, spacing) {
 #' @param n_node_points Accepted for compatibility with the repel label
 #'   geoms; the automatic placement describes each node by its drawn disc, so
 #'   this is ignored.
-#' @param edge_cap The distance in millimetres that drawn edges stop short of
+#' @param edge_cap The distance in millimeters that drawn edges stop short of
 #'   the center of the node, as in [geom_dag()]; the traced edges are cut
 #'   back by it so the ink each label avoids is the ink on the page and its
 #'   arrowhead zone ends where the drawn arrowhead does. A number cuts both
@@ -5690,7 +5690,7 @@ densify_polyline <- function(px, py, spacing) {
 #'   shape of the node at each end, 2 mm beyond it, and otherwise uses the
 #'   `ggdag.edge_cap` option or, when that is unset, the cap of a circle node
 #'   of the node size the labels are placed around, 8 mm at the default size.
-#' @param gap Clearance in millimetres between a node and its label box that
+#' @param gap Clearance in millimeters between a node and its label box that
 #'   placement prefers, as a single number of at least 0. A box can sit
 #'   nearer its node when it has to, for instance when it is slid back inside
 #'   the panel, but every position placement admits keeps at least 0.5 mm
@@ -5701,15 +5701,15 @@ densify_polyline <- function(px, py, spacing) {
 #'   before such a spot was looked for.
 #' @param label.padding Padding around the label text, as a [grid::unit()].
 #' @param label.r Radius of the label box corners, as a [grid::unit()].
-#' @param label.size Width of the label box border in millimetres. The border
-#'   is drawn in the text colour. Defaults to 0.25, and to `NA`, which draws no
+#' @param label.size Width of the label box border in millimeters. The border
+#'   is drawn in the text color. Defaults to 0.25, and to `NA`, which draws no
 #'   border, in `geom_dag_label_auto2()`.
 #' @param min.segment.length Distance from the node disc past which a label
 #'   gets a leader line back to its node, as a single positive number of
-#'   millimetres or a [grid::unit()], which is resolved to millimetres on the
+#'   millimeters or a [grid::unit()], which is resolved to millimeters on the
 #'   device the plot is drawn on. A label is placed past it only when no
 #'   admissible spot within it exists.
-#' @param segment.colour,segment.size Colour and linewidth of the leader
+#' @param segment.colour,segment.size Color and linewidth of the leader
 #'   lines.
 #' @param max.overlaps Maximum number of things a label's final box may still
 #'   hit and be drawn anyway: the nodes it penetrates, the drawn edges within

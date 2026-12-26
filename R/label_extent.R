@@ -73,9 +73,9 @@ crowded_node_coverage <- 0.1
 #'
 #' The strip is the width that leaves `label_room_mm` clear beyond the node on
 #' the assumed panel, and reserving it widens the panel, which in turn moves
-#' what a millimetre is worth in data units. Writing `u` for the strip as a
+#' what a millimeter is worth in data units. Writing `u` for the strip as a
 #' share of the trained span, the drawn span is the node span plus two strips
-#' and the millimetres beyond the outermost node are
+#' and the millimeters beyond the outermost node are
 #' `(u + expansion) / (1 + 2 * expansion)` of the panel, so the share that
 #' meets the demand is read off directly rather than iterated to.
 #'
@@ -113,7 +113,7 @@ reserve_label_room <- function(data, node_size, n_nodes) {
 
 #' How much of the room a label asks for the drawing can afford to give
 #'
-#' @param radius The drawn radius of one node disc, in millimetres.
+#' @param radius The drawn radius of one node disc, in millimeters.
 #' @param n_nodes The number of nodes the panel draws.
 #' @return A multiplier between 0 and 1.
 #' @noRd
@@ -129,8 +129,8 @@ affordable_share <- function(radius, n_nodes) {
 #' The strip of one axis a label needs, in data units
 #'
 #' @param values The coordinates the layer holds on that axis.
-#' @param room The millimetres a label asks for beyond the outermost node.
-#' @param panel The assumed length of that axis of the panel, in millimetres.
+#' @param room The millimeters a label asks for beyond the outermost node.
+#' @param panel The assumed length of that axis of the panel, in millimeters.
 #' @return The strip to reserve at each end, in data units, or `0` where the
 #'   axis has no span to measure against or the expansion already covers the
 #'   room asked for.

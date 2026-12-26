@@ -110,22 +110,22 @@ edge_route_rc_min <- 0.8
 #' `edge_route` names a routing mode, `"spline"` or `"orthogonal"`.
 #'
 #' Every field defaults to `NULL`, meaning the router's own value. The five
-#' millimetre fields and `tight_penalty` are derived from the median drawn
+#' millimeter fields and `tight_penalty` are derived from the median drawn
 #' node radius, which is not known until the panel is measured, so an object
 #' that leaves them unset holds at every plot size. The automatic label geoms,
 #' [geom_dag_label_auto()] and [geom_dag_text_auto()], route with the same
 #' object the edges are drawn with, so labels keep clear of the paths the
 #' options produce.
 #'
-#' @param clearance The daylight in millimetres a routed path keeps beyond a
+#' @param clearance The daylight in millimeters a routed path keeps beyond a
 #'   node disc it is not an endpoint of. `NULL`, the router's own
 #'   `max(0.5 r, 1.2)`, where `r` is the drawn node radius: 3 mm at the
 #'   default `node_size` of 16. Both modes read it.
-#' @param edge_sep The gap in millimetres between two routed paths that share
+#' @param edge_sep The gap in millimeters between two routed paths that share
 #'   a slot. `NULL`, the router's own `max(0.6 r, 1.5)`: 3.6 mm at the default
 #'   node size. Both modes read it. In spline mode half of it is also the
 #'   margin a straight edge keeps from another edge's drawn arrowhead.
-#' @param edge_sep_min The floor in millimetres the orthogonal ladder may
+#' @param edge_sep_min The floor in millimeters the orthogonal ladder may
 #'   tighten `edge_sep` to in a gap too narrow for the full spacing. `NULL`,
 #'   the router's own `max(0.25 r, 1.5)` clamped to `edge_sep`: 1.5 mm at the
 #'   default node size. A value above a separation the router derives for
@@ -134,12 +134,12 @@ edge_route_rc_min <- 0.8
 #'   `edge_sep` when you set both; setting the two equal fixes the orthogonal
 #'   spacing, since there is then nothing left to tighten. Raising it also
 #'   raises the spread the widest rung of the ladder reaches, which pushes the
-#'   outermost slots further into the neighbouring layers. Orthogonal mode
+#'   outermost slots further into the neighboring layers. Orthogonal mode
 #'   only.
 #' @param corners Whether orthogonal bends are `"rounded"`, the router's own
 #'   value, or kept `"sharp"`. `NULL` leaves it to the router. Orthogonal mode
 #'   only.
-#' @param corner_radius The nominal radius in millimetres of the quadratic
+#' @param corner_radius The nominal radius in millimeters of the quadratic
 #'   Bezier drawn at an orthogonal bend. `NULL`, the router's own
 #'   `min(max(0.35 r, 0.8), 2.5)`: 2.1 mm at the default node size. It must be
 #'   at least 0.8 mm, the floor the ladder can shrink it to. A wider radius
@@ -165,7 +165,7 @@ edge_route_rc_min <- 0.8
 #'   tightened cap can replace a route through the slots, drawn at the full
 #'   `clearance`, with a shallower bow drawn at the soft margin, so the
 #'   replacement passes a node with only the soft margin's daylight, which
-#'   is `min(1.2, clearance)` millimetres (see `tight_penalty`), where the
+#'   is `min(1.2, clearance)` millimeters (see `tight_penalty`), where the
 #'   deeper route kept the whole `clearance`. Spline mode only.
 #' @param bend_penalty The price of one orthogonal bend, in reference radii of
 #'   displacement. `NULL`, the router's own `2`, at which two bends cost one
@@ -192,7 +192,7 @@ edge_route_rc_min <- 0.8
 #'   `min(1.2, clearance)`: 0.6 at the default node size, and `0` under a
 #'   `clearance` of 1.2 mm or less, where the soft margin is the clearance
 #'   itself and there is nothing to price. Spline mode only.
-#' @param parallel_sep The translation in millimetres between the parallel
+#' @param parallel_sep The translation in millimeters between the parallel
 #'   edges of one node pair. `NULL`, the router's own `max(r, 2.5)`: 6 mm at
 #'   the default node size. Both modes read it.
 #' @param steep_angle The angle in degrees between a chord and the layer axis

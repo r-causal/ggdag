@@ -85,7 +85,7 @@ default, uses 20.}
 geoms; the automatic placement describes each node by its drawn disc, so
 this is ignored.}
 
-\item{edge_cap}{The distance in millimetres that drawn edges stop short of
+\item{edge_cap}{The distance in millimeters that drawn edges stop short of
 the center of the node, as in \code{\link[=geom_dag]{geom_dag()}}; the traced edges are cut
 back by it so the ink each label avoids is the ink on the page and its
 arrowhead zone ends where the drawn arrowhead does. A number cuts both
@@ -95,7 +95,7 @@ shape of the node at each end, 2 mm beyond it, and otherwise uses the
 \code{ggdag.edge_cap} option or, when that is unset, the cap of a circle node
 of the node size the labels are placed around, 8 mm at the default size.}
 
-\item{gap}{Clearance in millimetres between a node and its label box that
+\item{gap}{Clearance in millimeters between a node and its label box that
 placement prefers, as a single number of at least 0. A box can sit
 nearer its node when it has to, for instance when it is slid back inside
 the panel, but every position placement admits keeps at least 0.5 mm
@@ -109,17 +109,17 @@ before such a spot was looked for.}
 
 \item{label.r}{Radius of the label box corners, as a \code{\link[grid:unit]{grid::unit()}}.}
 
-\item{label.size}{Width of the label box border in millimetres. The border
-is drawn in the text colour. Defaults to 0.25, and to \code{NA}, which draws no
+\item{label.size}{Width of the label box border in millimeters. The border
+is drawn in the text color. Defaults to 0.25, and to \code{NA}, which draws no
 border, in \code{geom_dag_label_auto2()}.}
 
 \item{min.segment.length}{Distance from the node disc past which a label
 gets a leader line back to its node, as a single positive number of
-millimetres or a \code{\link[grid:unit]{grid::unit()}}, which is resolved to millimetres on the
+millimeters or a \code{\link[grid:unit]{grid::unit()}}, which is resolved to millimeters on the
 device the plot is drawn on. A label is placed past it only when no
 admissible spot within it exists.}
 
-\item{segment.colour, segment.size}{Colour and linewidth of the leader
+\item{segment.colour, segment.size}{Color and linewidth of the leader
 lines.}
 
 \item{max.overlaps}{Maximum number of things a label's final box may still
@@ -176,7 +176,7 @@ always places its labels the same way. The boxes are measured with the
 device's font metrics, so a device whose fonts measure differently can
 place them differently.
 \code{geom_dag_label_auto()} draws each label in a white rounded box with a
-thin border in the text colour, as \code{\link[=geom_dag_label_repel]{geom_dag_label_repel()}} does.
+thin border in the text color, as \code{\link[=geom_dag_label_repel]{geom_dag_label_repel()}} does.
 \code{geom_dag_label_auto2()} draws the same box without a border, as
 \code{\link[=geom_dag_label_repel2]{geom_dag_label_repel2()}} does, and places its labels exactly where
 \code{geom_dag_label_auto()} places them. \code{geom_dag_text_auto()} draws the text
@@ -196,7 +196,7 @@ layer or on the plot, overrides both.
 }
 \section{Placement rules}{
 
-The placement works in the millimetres of the device, so the same plot
+The placement works in the millimeters of the device, so the same plot
 places its labels the same way at every size that has the same room. A
 label box is admissible when it clears every node disc, comes no closer
 than 1 mm to a drawn edge and 2 mm to the last 5 mm of one (where the

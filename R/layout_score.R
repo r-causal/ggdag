@@ -56,7 +56,7 @@ curve_spline_depth_ratio <- 0.487
 #'
 #' The drawn curve is bent on the page, so this traces the arc in whatever
 #' units its endpoints are given in: a caller that needs the arc as it is
-#' drawn passes millimetres measured at draw time, and a caller working in
+#' drawn passes millimeters measured at draw time, and a caller working in
 #' data units gets the arc the panel would draw if a data unit were as wide
 #' as it is tall.
 #'

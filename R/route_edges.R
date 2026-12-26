@@ -105,11 +105,11 @@
 # quadratic Bezier, the runs are sampled, and the result is verified
 # against the node discs like a spline.
 
-#' Constants of the millimetre router
+#' Constants of the millimeter router
 #'
 #' Derives every constant the router uses from a reference node radius. The
 #' clearance margin, the edge separations, and the layer tolerance scale with
-#' the radius above millimetre floors; the remaining values are dimensionless
+#' the radius above millimeter floors; the remaining values are dimensionless
 #' or fixed lengths. `m` and `sep_e` override the two the caller is allowed to
 #' set; `layer_axis` overrides the axis the layers are inferred from;
 #' `corners` chooses how orthogonal mode draws its bends and `bend_penalty`
@@ -266,7 +266,7 @@ route_constants <- function(
   )
 }
 
-#' Route the edges of a DAG in millimetres
+#' Route the edges of a DAG in millimeters
 #'
 #' The entry point of the router. Nodes are discs of radius `r`; edges are
 #' chords between node centers. Edges with a non-missing `curvature` are
@@ -278,11 +278,11 @@ route_constants <- function(
 #' stay straight.
 #'
 #' @param nodes Data frame with columns `name`, `x`, `y`, and `r` (mm), and
-#'   optionally `cap`, the millimetres from each node's center the arrow
+#'   optionally `cap`, the millimeters from each node's center the arrow
 #'   layer stops an edge at that node (`cap` for every node without one),
 #'   `square`, whether the node is drawn as a square, whose face is flat
 #'   so an offset port meets it at the same `cap` as a center port, and
-#'   `face`, the millimetres from the center to the outline a port's run
+#'   `face`, the millimeters from the center to the outline a port's run
 #'   meets, within which the orthogonal ports on a node's sides are placed:
 #'   the half side of a square, whose `r` is its half diagonal, and `r`
 #'   otherwise.
@@ -915,7 +915,7 @@ slot_position <- function(y, iv, s, side) {
 #' in, the y of the chord there, and the innermost y the edge could have
 #' taken in that slot on its side. A path that passes a layer just outside
 #' a slot, within `sep_e` of it (a repaired curve may sit a fraction of a
-#' millimetre inside the clearance), is registered with that slot; layers
+#' millimeter inside the clearance), is registered with that slot; layers
 #' crossed further from every free interval are not registered.
 #'
 #' @param path The final sampled path, source to target.
@@ -1261,7 +1261,7 @@ clamp_direction <- function(v, ref, max_deg = 40) {
 #' Knots advance by `|P[i + 1] - P[i]|^alpha`; the tangent at an interior
 #' point follows Yuksel, Schaefer and Keyser (2011), and each segment scales
 #' the tangents at its ends by its own knot spacing. The end points are
-#' duplicated as their own neighbours, which makes the natural end tangents
+#' duplicated as their own neighbors, which makes the natural end tangents
 #' vanish, so the first and last control arms are set explicitly: they run
 #' along `d_start` and `d_end` for `min(arm_min, 0.45 * segment length)`.
 #'
@@ -1548,7 +1548,7 @@ verify_clearance <- function(
 #' clearance less the tolerance. The depth is summed over the zones the arm
 #' is inside of, as it is there. The arrival separation moves only the end
 #' arm, so reading the depth over that arm alone is what tells a hooked
-#' arrival from one drawn across a neighbour's head.
+#' arrival from one drawn across a neighbor's head.
 #'
 #' @param px,py The samples of the arm, already trimmed to what is drawn.
 #' @noRd
@@ -1794,7 +1794,7 @@ nearest_on_segment <- function(p, a, b) {
 #' original bearing is drawn as it was sampled, so a curve whose tangent is
 #' already clear of the other arrivals but whose sampled bearing is not is
 #' left alone. Separating an arrival is not a
-#' licence to draw the curve through a neighbour's arrowhead, so a bearing
+#' licence to draw the curve through a neighbor's arrowhead, so a bearing
 #' from the wider window stands only while it reaches no further into the
 #' head zones than the narrow window's bearing does, and no pass may reach
 #' further into them than the bearing it started from. A separated arrival
@@ -3686,7 +3686,7 @@ parallel_groups <- function(from, to, nodes, routable, sep_m) {
 #' at both discs and across the middle and still reads as two slack lines,
 #' because what the reader sees as a pair of arcs is curvature and not
 #' separation. The depth that reads as a bow is a fraction of the chord,
-#' since a fixed number of millimetres reads as an arc on a short chord
+#' since a fixed number of millimeters reads as an arc on a short chord
 #' and as a straight line on a long one, and a plain fraction balloons on
 #' a very long one. So the fraction is floored and capped.
 #'
@@ -5488,7 +5488,7 @@ ortho_gap_segments <- function(
 #'
 #' * Rung 0: the nominal stub at each end; the ranks are spread evenly over
 #'   the band between the stubs, `x = lo + rank * (hi - lo) / (K + 1)`,
-#'   when that keeps neighbouring ranks `sep_e` apart, and otherwise centered
+#'   when that keeps neighboring ranks `sep_e` apart, and otherwise centered
 #'   on the band midpoint `sep_e` apart when the band holds them all.
 #' * Rung 1: the stubs shrink toward their floors, each giving up the same
 #'   share of what it holds above its floor, until the two stubs and the
@@ -6057,7 +6057,7 @@ dedupe_points <- function(P, tol = 1e-9) {
 #' Drop interior vertices a polyline passes straight through
 #'
 #' A vertex is kept when the path turns at it or reverses on it; only
-#' vertices collinear with their neighbours in the same direction go.
+#' vertices collinear with their neighbors in the same direction go.
 #'
 #' @noRd
 drop_collinear <- function(P) {
@@ -6082,10 +6082,10 @@ drop_collinear <- function(P) {
 
 #' Round the corners of a polyline with quadratic Beziers
 #'
-#' Each interior vertex `B` with neighbours `A` and `C` is replaced by `n`
+#' Each interior vertex `B` with neighbors `A` and `C` is replaced by `n`
 #' uniformly spaced samples of the quadratic Bezier from `P` through `B` to
 #' `Q`, where `P` and `Q` lie `rr = min(rc, |AB| / 2, |BC| / 2)` along the
-#' two runs, so neighbouring corners never overlap. Twelve samples keep the
+#' two runs, so neighboring corners never overlap. Twelve samples keep the
 #' turning angle of a right angle under 12 degrees per step. Vertices the
 #' path runs straight through or reverses on are kept as they are.
 #'

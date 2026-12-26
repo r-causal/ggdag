@@ -23,17 +23,17 @@ edge_route_options(
 )
 }
 \arguments{
-\item{clearance}{The daylight in millimetres a routed path keeps beyond a
+\item{clearance}{The daylight in millimeters a routed path keeps beyond a
 node disc it is not an endpoint of. \code{NULL}, the router's own
 \verb{max(0.5 r, 1.2)}, where \code{r} is the drawn node radius: 3 mm at the
 default \code{node_size} of 16. Both modes read it.}
 
-\item{edge_sep}{The gap in millimetres between two routed paths that share
+\item{edge_sep}{The gap in millimeters between two routed paths that share
 a slot. \code{NULL}, the router's own \verb{max(0.6 r, 1.5)}: 3.6 mm at the default
 node size. Both modes read it. In spline mode half of it is also the
 margin a straight edge keeps from another edge's drawn arrowhead.}
 
-\item{edge_sep_min}{The floor in millimetres the orthogonal ladder may
+\item{edge_sep_min}{The floor in millimeters the orthogonal ladder may
 tighten \code{edge_sep} to in a gap too narrow for the full spacing. \code{NULL},
 the router's own \verb{max(0.25 r, 1.5)} clamped to \code{edge_sep}: 1.5 mm at the
 default node size. A value above a separation the router derives for
@@ -42,14 +42,14 @@ router derives as 3.6 mm is drawn as 3.6. It must not be greater than
 \code{edge_sep} when you set both; setting the two equal fixes the orthogonal
 spacing, since there is then nothing left to tighten. Raising it also
 raises the spread the widest rung of the ladder reaches, which pushes the
-outermost slots further into the neighbouring layers. Orthogonal mode
+outermost slots further into the neighboring layers. Orthogonal mode
 only.}
 
 \item{corners}{Whether orthogonal bends are \code{"rounded"}, the router's own
 value, or kept \code{"sharp"}. \code{NULL} leaves it to the router. Orthogonal mode
 only.}
 
-\item{corner_radius}{The nominal radius in millimetres of the quadratic
+\item{corner_radius}{The nominal radius in millimeters of the quadratic
 Bezier drawn at an orthogonal bend. \code{NULL}, the router's own
 \verb{min(max(0.35 r, 0.8), 2.5)}: 2.1 mm at the default node size. It must be
 at least 0.8 mm, the floor the ladder can shrink it to. A wider radius
@@ -76,7 +76,7 @@ cap is a preference and not a bound. One trade is worth knowing: a
 tightened cap can replace a route through the slots, drawn at the full
 \code{clearance}, with a shallower bow drawn at the soft margin, so the
 replacement passes a node with only the soft margin's daylight, which
-is \code{min(1.2, clearance)} millimetres (see \code{tight_penalty}), where the
+is \code{min(1.2, clearance)} millimeters (see \code{tight_penalty}), where the
 deeper route kept the whole \code{clearance}. Spline mode only.}
 
 \item{bend_penalty}{The price of one orthogonal bend, in reference radii of
@@ -110,7 +110,7 @@ than at the full clearance. \code{NULL}, the router's own
 \code{clearance} of 1.2 mm or less, where the soft margin is the clearance
 itself and there is nothing to price. Spline mode only.}
 
-\item{parallel_sep}{The translation in millimetres between the parallel
+\item{parallel_sep}{The translation in millimeters between the parallel
 edges of one node pair. \code{NULL}, the router's own \code{max(r, 2.5)}: 6 mm at
 the default node size. Both modes read it.}
 
@@ -139,7 +139,7 @@ and carries them to a plot: pass it to \code{\link[=geom_dag]{geom_dag()}}, \cod
 }
 \details{
 Every field defaults to \code{NULL}, meaning the router's own value. The five
-millimetre fields and \code{tight_penalty} are derived from the median drawn
+millimeter fields and \code{tight_penalty} are derived from the median drawn
 node radius, which is not known until the panel is measured, so an object
 that leaves them unset holds at every plot size. The automatic label geoms,
 \code{\link[=geom_dag_label_auto]{geom_dag_label_auto()}} and \code{\link[=geom_dag_text_auto]{geom_dag_text_auto()}}, route with the same
