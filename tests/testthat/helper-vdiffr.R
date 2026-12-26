@@ -1,4 +1,11 @@
 expect_doppelganger <- function(title, fig, ...) {
+  # Announce the baseline before any skip below: testthat deletes a baseline
+  # that no test announces, so a run that skips the comparison would otherwise
+  # remove it. The file name is the one vdiffr derives from the title.
+  name <- gsub("[^a-z0-9]", "-", tolower(title))
+  name <- gsub("^-|-$", "", gsub("--+", "-", name))
+  testthat::announce_snapshot_file(name = paste0(name, ".svg"))
+
   # vdiffr renders the figure before it skips the comparison on CRAN, so skip
   # here and spare the render
   testthat::skip_on_cran()
