@@ -1169,3 +1169,16 @@ test_that("ggdag_paths() keeps the path colours when a path type is absent", {
     c("direct" = "#F8766D", "backdoor" = "#00BA38", "other" = "#619CFF")
   )
 })
+
+test_that("edge_backdoor() marks an edge on paths of different kinds as both", {
+  # m -> y lies on the direct path x -> m -> y and on the backdoor path
+  # x <- z -> m -> y
+  dag <- dagify(y ~ m, m ~ x + z, x ~ z, exposure = "x", outcome = "y")
+  edges <- pull_dag_data(edge_backdoor(dag))
+  edges <- edges[!is.na(edges$to), ]
+  path_type <- stats::setNames(edges$path_type, paste(edges$name, edges$to))
+
+  expect_identical(path_type[["m y"]], "both")
+  expect_identical(path_type[["x m"]], "direct")
+  expect_identical(path_type[["z x"]], "backdoor")
+})
