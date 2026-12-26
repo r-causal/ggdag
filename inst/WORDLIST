@@ -10,8 +10,10 @@ Collapsibility
 Colour
 Confounder
 D'Agostino
+DAG's
 DAGitty
 DAGs
+Deprecations
 Dplyr
 Epidemiologic
 Gerke
@@ -35,6 +37,7 @@ collider's
 colour
 colours
 confounder
+cpp
 dagify
 dagitty
 de
@@ -62,6 +65,7 @@ grey
 halfcircle
 hjust
 independencies
+lifecycle
 lineheight
 linetype
 linewidth
@@ -77,11 +81,14 @@ parentless
 plotmath
 pos
 pts
+ragg
+recurse
 resected
 reversable
 roxygen
 tbl
 tdy
+testthat
 tetrads
 tibble
 tibbles
