@@ -22,7 +22,7 @@ classify_path_types <- function(paths, directed_paths) {
 #' Turn `dagitty::paths()` output into a tibble
 #'
 #' `dagitty` returns empty path descriptions when it cannot print a path, which
-#' would otherwise reach `dag2()` as an unparseable string, so drop them.
+#' would otherwise reach `dagitty_from_edges()` as an unparseable string, so drop them.
 #'
 #' @param paths_obj the list returned by `dagitty::paths()`.
 #' @return A tibble with `paths` and `open` columns.
@@ -221,7 +221,7 @@ dag_paths <- function(
       # a node pair can carry both a directed and a bidirected edge, and each
       # lies on a different path, so the edge symbol is part of the join key
       path_edges <- .x |>
-        dag2() |>
+        dagitty_from_edges() |>
         dagitty::edges() |>
         dplyr::transmute(
           .from = as.character(.data$v),
@@ -724,7 +724,7 @@ extract_edges_from_paths <- function(paths) {
   }
 
   edges_list <- purrr::map(paths, \(path) {
-    path_dag <- dag2(path)
+    path_dag <- dagitty_from_edges(path)
     edges <- dagitty::edges(path_dag)
     tibble::tibble(
       from = as.character(edges$v),

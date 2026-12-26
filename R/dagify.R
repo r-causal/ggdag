@@ -1,25 +1,50 @@
 #' Create a dagitty DAG
 #'
-#' A convenience wrapper for `dagitty::dagitty()`.
+#' @description
+#' `r lifecycle::badge("deprecated")`
+#'
+#' `dag()` is deprecated as of ggdag 0.3.0 and will be removed in ggdag 0.4.0.
+#' It was a thin wrapper for [dagitty::dagitty()]: `dag("{x m} -> y")` is
+#' `dagitty::dagitty("dag{ {x m} -> y }")`. Use [dagitty::dagitty()] directly,
+#' or [dagify()] to write the DAG with R formulas.
 #'
 #' @param ... a character vector in the style of dagitty. See
 #' \code{dagitty::\link[dagitty]{dagitty}} for details.
 #'
 #' @return a `dagitty`
 #' @export
+#' @keywords internal
 #'
 #' @examples
-#' dag("{x m} -> y")
+#' # instead of dag("{x m} -> y"), use
+#' dagitty::dagitty("dag{ {x m} -> y }")
+#'
+#' # or
+#' dagify(y ~ x + m)
 #'
 dag <- function(...) {
+  deprecate_warn(
+    "0.3.0",
+    "dag()",
+    details = c(
+      "Use `dagitty::dagitty()`, writing the statements inside `dag{ }`, or `dagify()`.",
+      "`dag()` will be removed in ggdag 0.4.0."
+    )
+  )
+  dagitty_from_edges(...)
+}
+
+#' Build a `dagitty` DAG from dagitty statements
+#'
+#' @param ... Character vectors of dagitty statements, such as `"x -> y"`.
+#' @return A `dagitty` object.
+#' @noRd
+dagitty_from_edges <- function(...) {
   #  `c()` flattens both call styles, so a single character vector collapses the
   #  same way several separate arguments do
   dag_string <- paste(c(...), collapse = "; ")
   dagitty::dagitty(paste0("dag{", dag_string, "}"))
 }
-
-# for internal use
-dag2 <- dag
 
 #' Create a dagitty DAG using R-like syntax
 #'
@@ -94,7 +119,7 @@ dag2 <- dag
 #'
 #' ggdag(dag2)
 #'
-#' @seealso [dag()], [coords2df()], [coords2list()]
+#' @seealso [dagitty::dagitty()], [coords2df()], [coords2list()]
 dagify <- function(
   ...,
   exposure = NULL,

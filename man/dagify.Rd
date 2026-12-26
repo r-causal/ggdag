@@ -93,5 +93,5 @@ ggdag(dag2)
 
 }
 \seealso{
-\code{\link[=dag]{dag()}}, \code{\link[=coords2df]{coords2df()}}, \code{\link[=coords2list]{coords2list()}}
+\code{\link[dagitty:dagitty]{dagitty::dagitty()}}, \code{\link[=coords2df]{coords2df()}}, \code{\link[=coords2list]{coords2list()}}
 }

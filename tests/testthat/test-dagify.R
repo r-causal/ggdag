@@ -683,7 +683,7 @@ test_that("curve_edge() accepts either orientation of a bidirected edge", {
 })
 
 test_that("curve_edge() accepts either orientation of an undirected edge", {
-  dag <- dag("x -- y")
+  dag <- dagitty_from_edges("x -- y")
 
   forward <- attr(
     curve_edge(dag, from = "x", to = "y", curvature = 0.5),

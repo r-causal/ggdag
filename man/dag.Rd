@@ -14,9 +14,19 @@ dag(...)
 a \code{dagitty}
 }
 \description{
-A convenience wrapper for \code{dagitty::dagitty()}.
+\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}}
+
+\code{dag()} is deprecated as of ggdag 0.3.0 and will be removed in ggdag 0.4.0.
+It was a thin wrapper for \code{\link[dagitty:dagitty]{dagitty::dagitty()}}: \code{dag("{x m} -> y")} is
+\code{dagitty::dagitty("dag{ {x m} -> y }")}. Use \code{\link[dagitty:dagitty]{dagitty::dagitty()}} directly,
+or \code{\link[=dagify]{dagify()}} to write the DAG with R formulas.
 }
 \examples{
-dag("{x m} -> y")
+# instead of dag("{x m} -> y"), use
+dagitty::dagitty("dag{ {x m} -> y }")
+
+# or
+dagify(y ~ x + m)
 
 }
+\keyword{internal}
