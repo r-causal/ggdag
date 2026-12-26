@@ -4,17 +4,25 @@ test_that("dagify creates correct dagitty", {
   expect_s3_class(test_dag, "dagitty")
 })
 
-test_that("dag() accepts a character vector of dagitty statements", {
-  from_vector <- dag(c("x -> y", "y -> z"))
-  from_args <- dag("x -> y", "y -> z")
+test_that("dagitty_from_edges() accepts a character vector of dagitty statements", {
+  from_vector <- dagitty_from_edges(c("x -> y", "y -> z"))
+  from_args <- dagitty_from_edges("x -> y", "y -> z")
 
   expect_s3_class(from_vector, "dagitty")
   expect_equal(dagitty::edges(from_vector), dagitty::edges(from_args))
   expect_equal(from_vector[[1]], from_args[[1]])
 })
 
-test_that("dag() still handles a single statement containing several nodes", {
-  expect_setequal(names(dag("{x m} -> y")), c("x", "m", "y"))
+test_that("dag() is deprecated and still returns the same DAG", {
+  lifecycle::expect_deprecated(nodes <- names(dag("{x m} -> y")))
+  expect_setequal(nodes, c("x", "m", "y"))
+
+  lifecycle::expect_deprecated(from_dag <- dag(c("x -> y", "y -> z")))
+  expect_identical(from_dag, dagitty_from_edges(c("x -> y", "y -> z")))
+  expect_identical(
+    from_dag,
+    dagitty::dagitty("dag{x -> y; y -> z}")
+  )
 })
 
 test_that("dagify rejects self-loops with helpful error", {
