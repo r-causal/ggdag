@@ -509,3 +509,37 @@ test_that("select.tidy_dagitty regenerates coords when xend and yend are dropped
   expect_true(all(c("x", "y", "xend", "yend") %in% names(dag_data)))
   expect_false(any(c("xendend", "yendend") %in% names(dag_data)))
 })
+
+test_that("the dplyr underscore verbs are registered as tidy_dagitty methods", {
+  # ggdag 0.2.13 registered these as S3 methods, as code written for the
+  # underscore verbs expects, rather than exporting them as plain functions
+  methods_table <- get(".__S3MethodsTable__.", envir = asNamespace("dplyr"))
+  verbs <- c(
+    "select_",
+    "filter_",
+    "mutate_",
+    "summarise_",
+    "arrange_",
+    "slice_"
+  )
+  for (verb in verbs) {
+    expect_true(
+      exists(
+        paste0(verb, ".tidy_dagitty"),
+        envir = methods_table,
+        inherits = FALSE
+      ),
+      label = verb
+    )
+  }
+
+  # dplyr 1.2 made the underscore verbs defunct, so they no longer dispatch;
+  # with a dplyr whose `filter_()` still does, it reaches the method
+  if (utils::isS3stdGeneric(dplyr::filter_)) {
+    withr::local_options(lifecycle_verbosity = "quiet")
+    tidy_dag <- tidy_dagitty(dagify(y ~ x))
+    filtered <- dplyr::filter_(tidy_dag, ~ name == "x")
+    expect_s3_class(filtered, "tidy_dagitty")
+    expect_setequal(pull_dag_data(filtered)$name, "x")
+  }
+})
