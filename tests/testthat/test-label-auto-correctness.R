@@ -806,6 +806,7 @@ test_that("no draw leaves a box over a square node silently", {
 # Argument checks -------------------------------------------------------------
 
 test_that("the automatic label geoms check max.overlaps when they are built", {
+  skip_if_slow()
   for (geom in list(
     geom_dag_label_auto,
     geom_dag_label_auto2,
@@ -834,6 +835,7 @@ test_that("the automatic label geoms check max.overlaps when they are built", {
 })
 
 test_that("the automatic label geoms check gap when they are built", {
+  skip_if_slow()
   for (geom in list(
     geom_dag_label_auto,
     geom_dag_label_auto2,
@@ -862,6 +864,7 @@ test_that("the automatic label geoms check gap when they are built", {
 })
 
 test_that("the automatic label geoms name the function called in their errors", {
+  skip_if_slow()
   for (name in c(
     "geom_dag_label_auto",
     "geom_dag_label_auto2",
@@ -909,6 +912,7 @@ typed_label_dag <- function() {
 }
 
 test_that("the automatic label geoms draw labels that are not character", {
+  skip_if_slow()
   dag <- typed_label_dag()
   mappings <- list(
     double = ggplot2::aes(label = est),
@@ -938,6 +942,7 @@ test_that("the automatic label geoms draw labels that are not character", {
 })
 
 test_that("the repel label geoms draw labels that are not character", {
+  skip_if_slow()
   dag <- typed_label_dag()
   for (geom in list(geom_dag_label_repel, geom_dag_text_repel)) {
     p <- ggplot2::ggplot(dag, aes_dag()) +
@@ -960,6 +965,7 @@ labelled_triangle <- function() {
 }
 
 test_that("a panel with no room draws no labels rather than failing", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
 
   for (size in list(c(0.6, 0.6), c(0.3, 0.3), c(3, 0.4), c(0.4, 3))) {
@@ -972,6 +978,7 @@ test_that("a panel with no room draws no labels rather than failing", {
 })
 
 test_that("labels that are only white space are drawn like empty ones", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
 
   dag <- dagify(

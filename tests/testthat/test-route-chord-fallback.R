@@ -348,6 +348,7 @@ test_that("no routed edge is drawn deeper into a node than its chord", {
 })
 
 test_that("the chord replaces only the routes that went deeper into a node", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
   withr::local_options(
     ggdag.edge_cap = NULL,
@@ -505,6 +506,7 @@ test_that("every chord drawn at a square node keeps its shaft once cut back", {
 })
 
 test_that("the README's adjustment sets draw w1 -> z1 and z2 -> y as their chords", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
   withr::local_options(
     ggdag.edge_cap = NULL,

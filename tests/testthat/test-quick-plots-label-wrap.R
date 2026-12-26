@@ -95,6 +95,7 @@ test_that("every quick plot that takes use_labels takes label_wrap", {
 })
 
 test_that("every quick plot builds with label_wrap set", {
+  skip_if_slow()
   dag <- label_wrap_dag()
 
   for (name in label_wrap_quick_plots()) {

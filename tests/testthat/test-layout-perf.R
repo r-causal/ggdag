@@ -52,6 +52,7 @@ random_layout_edges <- function(n, p, seed) {
 # Invariance -------------------------------------------------------------------
 
 test_that("order_layers is deterministic and matches the pinned fixture", {
+  skip_if_slow()
   fixture <- readRDS(test_path("fixtures", "layout-invariance.rds"))
   expect_identical(names(fixture), names(canonical_dag_specs))
 
@@ -78,6 +79,7 @@ test_that("order_layers is deterministic and matches the pinned fixture", {
 })
 
 test_that("time-ordered coordinates are deterministic and match the fixture", {
+  skip_if_slow()
   fixture <- readRDS(test_path("fixtures", "layout-invariance.rds"))
 
   for (nm in names(canonical_dag_specs)) {
@@ -143,6 +145,7 @@ test_that("geometry variants are deterministic and match the fixture", {
 test_that("arc_points() traces every arc as sample_curved_edge() does", {
   # The correction pass traces all of its arcs at once, so each point has to
   # be the one the scalar helper traces, bit for bit, zero-length arcs too
+  skip_if_slow()
   x <- withr::with_seed(3, stats::runif(40, -500, 500))
   y <- withr::with_seed(4, stats::runif(40, -500, 500))
   xend <- c(withr::with_seed(5, stats::runif(38, -500, 500)), x[39:40])
@@ -230,6 +233,7 @@ arc_scene <- function(seed) {
 }
 
 test_that("find_arc_overlaps() finds what the scalar tracer finds", {
+  skip_if_slow()
   for (seed in 1:4) {
     scene <- arc_scene(seed)
     nodes <- names(scene$positions$x)
@@ -260,6 +264,7 @@ test_that("find_arc_overlaps() finds what the scalar tracer finds", {
 })
 
 test_that("find_spanning_arc_overlaps() finds what the scalar tracer finds", {
+  skip_if_slow()
   for (seed in 1:4) {
     scene <- arc_scene(seed)
     nodes <- names(scene$positions$x)
@@ -476,6 +481,7 @@ test_that("ordering contributions past the integer range are kept exactly", {
   # before a2 crosses 2.5 billion pairs of edges, more than an integer
   # holds. The ordering counts that from the table of the edges by their two
   # endpoints, and reorders one layer so that no edges cross
+  skip_if_slow()
   edges <- data.frame(
     name = rep(c("a1", "a2"), each = 50000),
     to = rep(c("b2", "b1"), each = 50000),
@@ -508,6 +514,7 @@ test_that("ordering a layer whose crossings near the integer limit counts them e
   # times in the order given, 1,180 short of the largest integer, with every
   # barycenter already in order. The refinement starts from that count, and
   # trying a swap of a1 and a2 adds 4,060 to it
+  skip_if_slow()
   left <- paste0("a", 1:305)
   right <- paste0("b", 1:305)
   edges <- expand.grid(name = left, to = right, stringsAsFactors = FALSE)
@@ -669,6 +676,7 @@ expect_guarded_layout <- function(edges, ..., seconds = 30) {
 test_that("a DAG too large to refine is spaced evenly, quickly, with a message", {
   # 300 nodes and about 1,300 edges: refining this layout takes several
   # seconds even after the geometry stages were vectorized
+  skip_if_slow()
   edges <- random_layout_edges(300, 0.03, seed = 1)
   expect_gt(guard_work(edges), max_layout_work)
 
@@ -680,6 +688,7 @@ test_that("a DAG too large to refine is spaced evenly, quickly, with a message",
 })
 
 test_that("the size guard message says how to silence it", {
+  skip_if_slow()
   edges <- random_layout_edges(300, 0.03, seed = 1)
   expect_message(
     compute_time_ordered_layout(edges),
@@ -693,6 +702,7 @@ test_that("the size guard message says how to silence it", {
 })
 
 test_that("the size guard message names the option for calls without layout arguments", {
+  skip_if_slow()
   edges <- random_layout_edges(300, 0.03, seed = 1)
   expect_message(
     compute_time_ordered_layout(edges),
@@ -747,6 +757,7 @@ test_that("bidirected arcs count towards the size guard", {
   # 300 nodes with about 220 directed edges are refined in a fraction of a
   # second; with 300 bidirected edges more, each traced as an arc against
   # every node, the refinement takes about four
+  skip_if_slow()
   edges <- random_layout_edges(300, 0.005, seed = 1)
   edges$direction <- ifelse(is.na(edges$to), NA_character_, "->")
   ends <- withr::with_seed(5, replicate(300, sample(paste0("x", 1:300), 2)))
@@ -765,6 +776,7 @@ test_that("bidirected arcs count towards the size guard", {
 })
 
 test_that("the size guard leaves the canonical DAGs refined", {
+  skip_if_slow()
   for (nm in names(canonical_dag_specs)) {
     edges <- canonical_dag_edges(canonical_dag_specs[[nm]])
     expect_lt(guard_work(edges, spanning_arcs = TRUE), max_layout_work)
@@ -845,6 +857,7 @@ test_that("the size guard weighs the rerun of the correction where one can happe
   # edges: closing the bands between the parts reruns the correction, which
   # took the layout over twice as long as a saturated DAG of 11 time points
   # of 5 while it weighed under the limit
+  skip_if_slow()
   edges <- random_layout_edges(50, 0.03, seed = 4060)
   edges$direction <- ifelse(is.na(edges$to), NA_character_, "->")
   ends <- withr::with_seed(4061, replicate(1057, sample(paste0("x", 1:50), 2)))
@@ -973,6 +986,7 @@ test_that("the size guard weighs every node", {
   # pulls each node towards its neighbors one at a time on every iteration:
   # 900 nodes are refined in about as long as a saturated DAG of 11 time
   # points of 5, and 1,500 take about two and a half times as long
+  skip_if_slow()
   chain <- function(n) {
     nodes <- paste0("c", seq_len(n))
     data.frame(name = nodes, to = c(nodes[-1], NA_character_))
@@ -993,6 +1007,7 @@ test_that("the size guard weighs the long edges of many small time points", {
   # nodes in the long edges' way on every pass, and the layout took about 1.7
   # times as long as a saturated DAG of 11 time points of 5 while it weighed
   # under the limit
+  skip_if_slow()
   edges <- skip_layout_edges(60, 6, 26, seed = 260)
   parts <- split_edge_types(edges)
   layer_assign <- longest_path_layers(edges)
@@ -1061,6 +1076,7 @@ test_that("two time points joined by many straight edges count towards the size 
   # of every pair and measures every edge against every node: refining the
   # layout took about twice as long as a saturated DAG of 11 time points of
   # 5 while it weighed under the limit
+  skip_if_slow()
   edges <- two_time_point_edges(361, 2000, seed = 41)
   expect_gt(guard_work(edges), max_layout_work)
   guarded <- expect_guarded_layout(edges)

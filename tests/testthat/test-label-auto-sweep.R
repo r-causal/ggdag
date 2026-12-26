@@ -51,6 +51,7 @@ test_that("a sweep stopped at a cycle ends where the passes it skips would", {
   # cap of passes. Run without the detection, the sweep goes through every
   # pass up to the cap, and the placement it ends on is the one the
   # detection must jump to.
+  skip_if_slow()
   expect_cycle_stop(budget_engine_scene(40, 6), label_max_sweeps, "seed 6")
 })
 

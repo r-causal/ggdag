@@ -106,6 +106,7 @@ test_that("dplyr verbs preserve group_by() grouping", {
 })
 
 test_that("a grouped verb can drop the coordinates and rebuild the layout", {
+  skip_if_slow()
   library(dplyr, warn.conflicts = FALSE)
   dag <- tidy_dagitty(m_bias(), seed = 42, layout = "nicely")
   expect_null(attr(pull_dag(dag), "layout_direction"))

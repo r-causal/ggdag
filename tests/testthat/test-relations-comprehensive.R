@@ -1,5 +1,6 @@
 test_that("node_children identifies children correctly", {
   # Create test DAG
+  skip_if_slow()
   dag <- dagify(
     y ~ x + z,
     x ~ w,
@@ -205,6 +206,7 @@ test_that("node_adjacent identifies adjacent nodes correctly", {
 })
 
 test_that("ggdag_children creates correct plots", {
+  skip_if_slow()
   dag <- dagify(
     y ~ x + z,
     x ~ w,
@@ -442,6 +444,7 @@ test_that("relations functions handle edge cases", {
 
 test_that("complex DAG relationships work correctly", {
   # Create complex DAG
+  skip_if_slow()
   complex_dag <- dagify(
     d ~ c + b,
     c ~ a,

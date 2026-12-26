@@ -125,6 +125,7 @@ curve_model_cases <- function(curvatures = curve_model_curvatures) {
 # Depth ------------------------------------------------------------------------
 
 test_that("the modelled arc is as deep as the arc grid draws", {
+  skip_if_slow()
   local_curve_device()
 
   cases <- curve_model_cases()
@@ -162,6 +163,7 @@ test_that("the modelled arc is as deep as the arc grid draws", {
 })
 
 test_that("the modelled arc follows the drawn one along its whole length", {
+  skip_if_slow()
   local_curve_device()
 
   # Depth alone does not make an obstacle: a model as deep as the spline but

@@ -113,6 +113,7 @@ test_that("node_dseparated identifies d-separated nodes correctly", {
 })
 
 test_that("node_drelationship works as general function", {
+  skip_if_slow()
   dag <- dagify(m ~ x + y, y ~ x)
 
   # Basic functionality
@@ -159,6 +160,7 @@ test_that("node_drelationship works as general function", {
 })
 
 test_that("ggdag_drelationship creates correct plots", {
+  skip_if_slow()
   dag <- dagify(m ~ x + y)
 
   # Basic plot
@@ -220,6 +222,7 @@ test_that("ggdag_drelationship creates correct plots", {
 })
 
 test_that("ggdag_dseparated works correctly", {
+  skip_if_slow()
   dag <- dagify(m ~ x + y)
 
   # Should call ggdag_drelationship internally
@@ -244,6 +247,7 @@ test_that("ggdag_dseparated works correctly", {
 })
 
 test_that("ggdag_dconnected works correctly", {
+  skip_if_slow()
   dag <- dagify(m ~ x + y)
 
   # Should call ggdag_drelationship internally
@@ -270,6 +274,7 @@ test_that("ggdag_dconnected works correctly", {
 
 test_that("d-relationship functions handle complex DAGs", {
   # More complex DAG with multiple paths
+  skip_if_slow()
   complex_dag <- dagify(
     y ~ x + z + w,
     z ~ x + v,

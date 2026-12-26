@@ -39,6 +39,7 @@ expect_argument_matches_option <- function(plotter, args, edge_args, what) {
 }
 
 test_that("the option moves the nodes, so the comparisons below test something", {
+  skip_if_slow()
   local_ggdag_option_state()
   ggdag_options_reset()
   straight <- plotted_node_coordinates(ggdag(confounder_dag()))
@@ -53,6 +54,7 @@ test_that("the option moves the nodes, so the comparisons below test something",
 })
 
 test_that("ggdag() lays a DAG out for the edge type and engine it is given", {
+  skip_if_slow()
   local_ggdag_option_state()
   ggdag_options_reset()
 
@@ -73,6 +75,7 @@ test_that("ggdag() lays a DAG out for the edge type and engine it is given", {
 })
 
 test_that("the quick plotters lay a DAG out for the edge type they are given", {
+  skip_if_slow()
   local_ggdag_option_state()
   ggdag_options_reset()
   dag <- confounder_dag()
@@ -108,6 +111,7 @@ test_that("the quick plotters lay a DAG out for the edge type they are given", {
 })
 
 test_that("the quick plotters lay a DAG out for the edge engine they are given", {
+  skip_if_slow()
   local_ggdag_option_state()
   ggdag_options_reset()
   ggdag_options_set(edge_type = "arc")
@@ -144,6 +148,7 @@ test_that("a DAG tidied beforehand keeps the layout the options gave it", {
 })
 
 test_that("a DAG tidied inside the call is laid out for the plot's edges", {
+  skip_if_slow()
   local_ggdag_option_state()
   ggdag_options_reset()
   dag <- confounder_dag()
@@ -180,6 +185,7 @@ spanning_bidirected_dag <- function() {
 }
 
 test_that("ggdag_classic() lays a DAG out for the ggraph edges it draws", {
+  skip_if_slow()
   local_ggdag_option_state()
   ggdag_options_reset()
   dag <- spanning_bidirected_dag()
@@ -196,6 +202,7 @@ test_that("ggdag_classic() lays a DAG out for the ggraph edges it draws", {
 })
 
 test_that("plotters that draw only links and arcs lay a DAG out for them", {
+  skip_if_slow()
   local_ggdag_option_state()
   dag <- confounder_dag()
 

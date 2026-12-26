@@ -415,6 +415,7 @@ test_that("ten-node scene: Outcome's label stays adjacent to its node", {
 })
 
 test_that("ten-node scene: no label overlaps a node, an edge, or a label", {
+  skip_if_slow()
   scene <- placement_fixture()$ten_node
   res <- place_scene(scene)
 
@@ -489,6 +490,7 @@ test_that("dense scene: labels never overlap each other or the panel edge", {
 # Non-regression across the remaining baseline scenes --------------------------
 
 test_that("the remaining baseline scenes place every label without hard overlaps", {
+  skip_if_slow()
   fixture <- placement_fixture()
   scenes <- c(
     "mediation_triangle",

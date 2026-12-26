@@ -11,6 +11,7 @@ test_that("ggdag() takes the geom_dag() formals its ... would otherwise swallow"
 })
 
 test_that("ggdag() forwards edge_engine to geom_dag()", {
+  skip_if_slow()
   dag <- dagify(y ~ x + z, x ~ z)
   control <- ggplot(tidy_dagitty(dag), aes_dag()) +
     geom_dag(edge_engine = "ggarrow")

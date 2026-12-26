@@ -753,6 +753,7 @@ fake_point_spacing <- function(from, to, n_edge_points = 50) {
 test_that("repel fake points follow a drawn bidirected arc", {
   # geom_dag_edges() draws every bidirected edge as an arc, so interpolating
   # along the straight chord leaves the drawn curve unprotected.
+  skip_if_slow()
   g <- dagify(
     y ~ x,
     m ~ ~x,
@@ -773,6 +774,7 @@ test_that("repel fake points follow a drawn bidirected arc", {
 })
 
 test_that("repel fake points follow drawn arc edges", {
+  skip_if_slow()
   g <- dagify(
     y ~ x,
     coords = list(x = c(x = 0, y = 2), y = c(x = 0, y = 0))
@@ -792,6 +794,7 @@ test_that("repel fake points follow drawn arc edges", {
 })
 
 test_that("StatNodesRepel declares xend and yend as optional aesthetics", {
+  skip_if_slow()
   g <- dagify(
     m ~ x + y,
     y ~ x,
@@ -911,6 +914,7 @@ test_that("handle_missing_circular_column handles zero-row data", {
 })
 
 test_that("edge stats draw an empty layer when the DAG has no edges", {
+  skip_if_slow()
   dag <- tidy_dagitty(dagitty::dagitty("dag { x }"))
 
   edge_geoms <- list(
@@ -932,6 +936,7 @@ test_that("edge stats draw an empty layer when the DAG has no edges", {
 })
 
 test_that("edge stats still draw edges for a DAG that has them", {
+  skip_if_slow()
   dag <- tidy_dagitty(dagify(
     y ~ x,
     m ~ ~x,

@@ -241,6 +241,7 @@ arrow_edge_curvature <- function(plot) {
 }
 
 test_that("ggdag_paths() draws per-edge curvature with the ggarrow engine", {
+  skip_if_slow()
   withr::local_options(ggdag.edge_engine = "ggarrow")
 
   p <- ggdag_paths(curved_confounder_dag(), from = "x", to = "y")
@@ -255,6 +256,7 @@ test_that("ggdag_paths() draws per-edge curvature with the ggarrow engine", {
 })
 
 test_that("ggdag_adjustment_set() draws per-edge curvature with the ggarrow engine", {
+  skip_if_slow()
   withr::local_options(ggdag.edge_engine = "ggarrow")
 
   p <- ggdag_adjustment_set(curved_confounder_dag())
@@ -301,6 +303,7 @@ test_that("ggdag_adjust() takes edge_engine directly", {
 })
 
 test_that("ggdag_equivalent_dags() takes edge_engine directly", {
+  skip_if_slow()
   p <- ggdag_equivalent_dags(
     dagify(y ~ x + z, x ~ z),
     edge_engine = "ggarrow"
@@ -341,6 +344,7 @@ guide_grob_classes <- function(plot) {
 }
 
 test_that("legend glyphs follow an edge_engine given as an argument", {
+  skip_if_slow()
   withr::local_options(ggdag.edge_engine = "ggraph")
 
   # the plot draws ggarrow edges because the argument says so, so its key

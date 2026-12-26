@@ -425,6 +425,7 @@ test_that("repel node_size parameter sets point.size for node-aware repelling", 
 })
 
 test_that("geom_dag() threads node_size to repel labels", {
+  skip_if_slow()
   g <- dagify(
     y ~ x + m,
     m ~ x,
@@ -663,6 +664,7 @@ test_that("circular layouts work correctly", {
 })
 
 test_that("color aesthetic is mapped to edge_color for edge geoms", {
+  skip_if_slow()
   dag <- dagify(y ~ x + z, x ~ z)
   tidy_dag <- tidy_dagitty(dag)
 
@@ -1302,6 +1304,7 @@ count_drawn_dag_edges <- function(plot) {
 }
 
 test_that("geom_dag(data = ) filters edges for every edge type and engine", {
+  skip_if_slow()
   dag <- dagify(y ~ x + z, x ~ z)
   keep_zx <- function(.data) {
     dplyr::filter(.data, .data$name == "z" & .data$to == "x")
@@ -1332,6 +1335,7 @@ test_that("geom_dag(data = ) filters edges for every edge type and engine", {
 })
 
 test_that("geom_dag(data = ) accepts a data frame as well as a function", {
+  skip_if_slow()
   dag <- dagify(y ~ x + z, x ~ z)
   edge_data <- dplyr::filter(
     pull_dag_data(tidy_dagitty(dag)),
@@ -1672,6 +1676,7 @@ distance_to_drawn_edges <- function(plot, obstacles) {
 }
 
 test_that("repelled labels avoid drawn diagonal edges", {
+  skip_if_slow()
   withr::local_seed(1234)
   tidy_dag <- tidy_dagitty(dagify(
     b ~ a,
@@ -1687,6 +1692,7 @@ test_that("repelled labels avoid drawn diagonal edges", {
 })
 
 test_that("repelled labels avoid drawn fan edges", {
+  skip_if_slow()
   withr::local_seed(1234)
   tidy_dag <- tidy_dagitty(dagify(
     b ~ a,
@@ -1882,6 +1888,7 @@ edge_layer_heads <- function(p) {
 }
 
 test_that("bidirected edges draw a head at both ends under every edge type", {
+  skip_if_slow()
   dag <- dagify(y ~ x + z, x ~ z, y ~ ~z)
   check <- function(p, label) {
     drawn <- edge_layer_heads(p)

@@ -65,6 +65,7 @@ test_that("the as.tbl() method is registered for tidy_dagitty", {
 
 test_that("print method works correctly", {
   # Simple DAG
+  skip_if_slow()
   dag1 <- dagify(y ~ x)
   tidy_dag1 <- tidy_dagitty(dag1)
 

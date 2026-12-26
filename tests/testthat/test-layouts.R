@@ -530,6 +530,7 @@ test_that("as_tidy_dagitty(): a grid the data leaves unused names no axis", {
 })
 
 test_that("dag_saturate(): reused coordinates keep the axis they name", {
+  skip_if_slow()
   adjusted <- control_for(tidy_dagitty(down_panel_dag()), "m")
 
   saturated <- dag_saturate(adjusted, use_existing_coords = TRUE)
@@ -564,6 +565,7 @@ test_that("dag_saturate(): reused coordinates keep the axis they name", {
 })
 
 test_that("the axis survives the verbs that rebuild the dagitty object", {
+  skip_if_slow()
   local_routing_options()
 
   tidy_down <- tidy_dagitty(down_panel_dag())

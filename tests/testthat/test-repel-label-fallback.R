@@ -59,6 +59,7 @@ repel_label_geoms <- list(
 )
 
 test_that("the repel label geoms fall back to a labelled DAG's labels", {
+  skip_if_slow()
   labels <- c("Exposure", "Mediator", "Outcome")
 
   for (label_geom in repel_label_geoms) {
@@ -72,6 +73,7 @@ test_that("the repel label geoms fall back to a labelled DAG's labels", {
 })
 
 test_that("the repel label geoms fall back to names on an unlabelled DAG", {
+  skip_if_slow()
   for (label_geom in repel_label_geoms) {
     plot <- ggplot(repel_unlabelled_dag(), aes_dag()) +
       geom_dag_point() +
@@ -83,6 +85,7 @@ test_that("the repel label geoms fall back to names on an unlabelled DAG", {
 })
 
 test_that("a repel label column of blanks falls back to node names", {
+  skip_if_slow()
   for (blank in list(NA_character_, "", " ", "\n", "\u00a0")) {
     node_data <- pull_dag_data(tidy_dagitty(repel_labelled_dag()))
     node_data$label <- blank
@@ -99,6 +102,7 @@ test_that("a repel label column of blanks falls back to node names", {
 })
 
 test_that("a partly labelled DAG falls back to the labels it carries", {
+  skip_if_slow()
   partly_labelled <- dagify(
     y ~ m + x,
     m ~ x,
@@ -117,6 +121,7 @@ test_that("a partly labelled DAG falls back to the labels it carries", {
 })
 
 test_that("a layer-level label mapping wins over the repel default", {
+  skip_if_slow()
   for (label_geom in repel_label_geoms) {
     plot <- ggplot(repel_labelled_dag(), aes_dag()) +
       geom_dag_point() +
@@ -128,6 +133,7 @@ test_that("a layer-level label mapping wins over the repel default", {
 })
 
 test_that("a plot-level label mapping wins over the repel default", {
+  skip_if_slow()
   for (label_geom in repel_label_geoms) {
     plot <- ggplot(repel_labelled_dag(), aes_dag(label = name)) +
       geom_dag_point() +
@@ -140,6 +146,7 @@ test_that("a plot-level label mapping wins over the repel default", {
 })
 
 test_that("a layer-level label mapping beats a plot-level one", {
+  skip_if_slow()
   for (label_geom in repel_label_geoms) {
     plot <- ggplot(repel_labelled_dag(), aes_dag(label = name)) +
       geom_dag_point() +
@@ -169,6 +176,7 @@ test_that("the chain does not reach the geoms that name their nodes", {
 })
 
 test_that("a repel label layer with no mapping still reports a missing x", {
+  skip_if_slow()
   node_data <- pull_dag_data(tidy_dagitty(repel_labelled_dag()))
 
   for (label_geom in repel_label_geoms) {

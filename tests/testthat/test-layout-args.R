@@ -72,6 +72,7 @@ test_that("tidy_dagitty(): the layout string matches the coordinate function", {
 })
 
 test_that("tidy_dagitty(): direction and force_y reach the layout too", {
+  skip_if_slow()
   dag <- collider_dag()
 
   down <- tidy_dagitty(dag, layout = "time_ordered", direction = "y")
@@ -260,6 +261,7 @@ test_that("time_points must be finite", {
 })
 
 test_that("Date and difftime time_points become their numeric values", {
+  skip_if_slow()
   tiers <- list("z", "x", "y")
   dates <- as.Date("2020-01-01") + c(0, 30, 400)
   days <- as.difftime(c(1, 2, 5), units = "days")

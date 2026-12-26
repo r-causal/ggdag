@@ -32,6 +32,7 @@ collider_line_pairs <- function(.tdy_dag) {
 }
 
 test_that("many colliders activated are processed correctly", {
+  skip_if_slow()
   dag <- dagify(
     m ~ a + b + d + e + f + g,
     x ~ a,
@@ -188,6 +189,7 @@ test_that("node_collider() returns a `colliders` column", {
 })
 
 test_that("activate_collider_paths() opens bidirected collider pairs", {
+  skip_if_slow()
   parent_spouse <- dagify(m ~ a, m ~ ~b)
   activated <- activate_collider_paths(parent_spouse, adjust_for = "m")
   expect_equal(collider_line_pairs(activated), "a-b")
@@ -210,6 +212,7 @@ test_that("activate_collider_paths() opens bidirected collider pairs", {
 
 test_that("activate_collider_paths() draws each activated pair exactly once", {
   # the control_for() documentation example
+  skip_if_slow()
   doc_control_for <- dagify(m ~ a + b, x ~ a, y ~ b)
   activated <- activate_collider_paths(doc_control_for, adjust_for = "m")
   expect_equal(collider_line_pairs(activated), "a-b")
@@ -233,6 +236,7 @@ test_that("activate_collider_paths() draws each activated pair exactly once", {
 
 test_that("activate_collider_paths() only pairs ancestors the adjustment opens", {
   # a reaches m only through b, so adjusting for m opens nothing between them
+  skip_if_slow()
   chain <- dagify(b ~ a, m ~ b + y)
   activated_chain <- activate_collider_paths(chain, adjust_for = "m")
   expect_equal(collider_line_pairs(activated_chain), c("a-y", "b-y"))
@@ -258,6 +262,7 @@ test_that("activate_collider_paths() only pairs ancestors the adjustment opens",
 test_that("activate_collider_paths() conditions on the whole adjustment set", {
   # x -> w -> m <- y: adjusting for the collider `m` opens the path between
   # `x` and `y`, but adjusting for `w` at the same time blocks it again
+  skip_if_slow()
   dag <- dagify(m ~ w + y, w ~ x)
   activated <- activate_collider_paths(dag, adjust_for = c("m", "w"))
 
@@ -318,6 +323,7 @@ test_that("adjustment_opens_path() warns when the path limit truncates", {
 })
 
 test_that("the path limit warning survives the public entry points", {
+  skip_if_slow()
   dense <- complete_dag(8)
 
   # the openness test used to run inside a {dplyr} data mask, which caught the

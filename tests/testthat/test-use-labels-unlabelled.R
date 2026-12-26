@@ -80,6 +80,7 @@ auto_label_geoms <- function() {
 }
 
 test_that("ggdag(use_labels = TRUE) is a no-op on the default label geom", {
+  skip_if_slow()
   plot <- ggdag(unlabelled_dag(), use_labels = TRUE)
 
   expect_no_condition(ggplot2::ggplot_build(plot))
@@ -94,6 +95,7 @@ test_that("ggdag_status(use_labels = TRUE) is a no-op by default", {
 })
 
 test_that("use_labels on an unlabelled DAG is a no-op for every repel geom", {
+  skip_if_slow()
   for (label_geom in repel_label_geoms) {
     plot <- ggdag(unlabelled_dag(), use_labels = TRUE, label_geom = label_geom)
     expect_no_condition(ggplot2::ggplot_build(plot))
@@ -110,6 +112,7 @@ test_that("use_labels on an unlabelled DAG is a no-op for every repel geom", {
 })
 
 test_that("use_labels on an unlabelled DAG is a no-op for the auto geoms", {
+  skip_if_slow()
   for (label_geom in auto_label_geoms()) {
     plot <- ggdag(unlabelled_dag(), use_labels = TRUE, label_geom = label_geom)
     expect_no_condition(ggplot2::ggplot_build(plot))
@@ -126,6 +129,7 @@ test_that("use_labels on an unlabelled DAG is a no-op for the auto geoms", {
 })
 
 test_that("use_labels still draws a labelled DAG's labels", {
+  skip_if_slow()
   labels <- c("Exposure", "Outcome", "Confounder")
 
   for (label_geom in c(repel_label_geoms, auto_label_geoms())) {
@@ -145,6 +149,7 @@ test_that("use_labels still draws a labelled DAG's labels", {
 })
 
 test_that("use_labels draws the labels a partly labelled DAG carries", {
+  skip_if_slow()
   for (label_geom in c(repel_label_geoms, auto_label_geoms())) {
     plot <- ggdag(
       partly_labelled_dag(),
@@ -161,6 +166,7 @@ test_that("use_labels draws the labels a partly labelled DAG carries", {
 test_that("the label fallback chain is untouched by the no-op", {
   # nothing maps `label`, so the chain runs: the DAG's labels when it has
   # them, and the node names when it does not
+  skip_if_slow()
   for (label_geom in repel_label_geoms) {
     labelled <- ggplot(labelled_dag(), aes_dag()) +
       geom_dag_point() +
@@ -178,6 +184,7 @@ test_that("the label fallback chain is untouched by the no-op", {
 })
 
 test_that("use_labels with an explicit label column still draws it", {
+  skip_if_slow()
   named <- unlabelled_dag() |>
     tidy_dagitty() |>
     dplyr::mutate(note = paste0("node ", name))
@@ -216,6 +223,7 @@ all_drawn_text <- function(plot) {
 }
 
 test_that("use_labels on an unlabelled DAG is a no-op for a static geom", {
+  skip_if_slow()
   plain <- ggdag(unlabelled_dag())
   plain_status <- ggdag_status(unlabelled_dag())
 
@@ -237,6 +245,7 @@ test_that("use_labels on an unlabelled DAG is a no-op for a static geom", {
 })
 
 test_that("a static label geom still draws a labelled DAG's labels", {
+  skip_if_slow()
   labels <- c("Exposure", "Outcome", "Confounder")
 
   for (label_geom in static_label_geoms) {
@@ -246,6 +255,7 @@ test_that("a static label geom still draws a labelled DAG's labels", {
 })
 
 test_that("a static label geom still draws an explicit label column", {
+  skip_if_slow()
   named <- unlabelled_dag() |>
     tidy_dagitty() |>
     dplyr::mutate(note = paste0("node ", name))

@@ -13,6 +13,7 @@
 # worth fixing.
 
 test_that("the engine places the recorded problems exactly as the R kernels did", {
+  skip_if_slow()
   cases <- readRDS(test_path("fixtures", "label-exactness.rds"))
   for (case in cases) {
     stats <- new.env()

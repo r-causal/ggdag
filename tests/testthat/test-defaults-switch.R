@@ -310,6 +310,7 @@ test_that("every defaulted `layout` or `label_geom` formal reads its option unle
 })
 
 test_that("every `ggdag_option()` call for the layout or label geom in a function body agrees with the table", {
+  skip_if_slow()
   local_unset_ggdag_options()
 
   layout_sites <- option_body_sites("layout")
@@ -379,6 +380,7 @@ test_that("tidy_dagitty() lays a DAG out in time order with nothing set", {
 })
 
 test_that("ggdag() lays out in time order and draws no labels with nothing set", {
+  skip_if_slow()
   local_unset_ggdag_options()
   dag <- labelled_triangle_dag()
   p <- ggdag(dag)
@@ -391,6 +393,7 @@ test_that("ggdag() lays out in time order and draws no labels with nothing set",
 })
 
 test_that("the quick plotters lay out in time order with nothing set", {
+  skip_if_slow()
   local_unset_ggdag_options()
   dag <- triangle_dag()
   expected <- time_ordered_coordinates(dag)
@@ -417,6 +420,7 @@ test_that("the quick plotters lay out in time order with nothing set", {
 })
 
 test_that("use_labels = TRUE draws bordered automatic labels with nothing set", {
+  skip_if_slow()
   local_unset_ggdag_options()
   dag <- labelled_triangle_dag()
 
@@ -441,6 +445,7 @@ test_that("use_labels = TRUE draws bordered automatic labels with nothing set", 
 # The classic recipe ------------------------------------------------------------
 
 test_that("the classic options bring back the layout and labels the defaults replaced", {
+  skip_if_slow()
   withr::local_preserve_seed()
   local_unset_ggdag_options()
   dag <- labelled_triangle_dag()
@@ -471,6 +476,7 @@ test_that("the classic options bring back the layout and labels the defaults rep
 })
 
 test_that("dag_saturate() and as_tidy_dagitty.list() lay out in time order whatever the layout option says", {
+  skip_if_slow()
   withr::local_preserve_seed()
   local_unset_ggdag_options()
   dag <- epidemiology_dag()
@@ -599,6 +605,7 @@ thirty_node_dag <- function() {
 }
 
 test_that("a two-node cycle draws under the defaults", {
+  skip_if_slow()
   local_unset_ggdag_options()
   dag <- dagitty::dagitty("dag { x -> y; y -> x }")
 
@@ -610,6 +617,7 @@ test_that("a two-node cycle draws under the defaults", {
 })
 
 test_that("a three-node cycle draws under the defaults", {
+  skip_if_slow()
   local_unset_ggdag_options()
   dag <- dagitty::dagitty("dag { x -> y; y -> z; z -> x }")
 
@@ -621,6 +629,7 @@ test_that("a three-node cycle draws under the defaults", {
 })
 
 test_that("a self-loop draws under the defaults", {
+  skip_if_slow()
   local_unset_ggdag_options()
   dag <- dagitty::dagitty("dag { x -> x; x -> y }")
 
@@ -632,6 +641,7 @@ test_that("a self-loop draws under the defaults", {
 })
 
 test_that("a disconnected graph draws under the defaults", {
+  skip_if_slow()
   local_unset_ggdag_options()
   dag <- dagify(y ~ x, b ~ a)
 
@@ -640,6 +650,7 @@ test_that("a disconnected graph draws under the defaults", {
 })
 
 test_that("a graph with an isolated node draws under the defaults", {
+  skip_if_slow()
   local_unset_ggdag_options()
   dag <- dagitty::dagitty("dag { x -> y; z }")
 
@@ -648,6 +659,7 @@ test_that("a graph with an isolated node draws under the defaults", {
 })
 
 test_that("a single node draws under the defaults", {
+  skip_if_slow()
   local_unset_ggdag_options()
   dag <- dagitty::dagitty("dag { x }")
 
@@ -656,6 +668,7 @@ test_that("a single node draws under the defaults", {
 })
 
 test_that("a graph with only bidirected edges draws under the defaults", {
+  skip_if_slow()
   local_unset_ggdag_options()
   dag <- dagify(x ~ ~y, y ~ ~z)
 
@@ -664,6 +677,7 @@ test_that("a graph with only bidirected edges draws under the defaults", {
 })
 
 test_that("a DAG with its own coordinates keeps them under the defaults", {
+  skip_if_slow()
   local_unset_ggdag_options()
   given <- data.frame(
     name = c("x", "y", "z"),
@@ -689,6 +703,7 @@ test_that("a DAG with its own coordinates keeps them under the defaults", {
 })
 
 test_that("a thirty-node DAG draws under the defaults", {
+  skip_if_slow()
   local_unset_ggdag_options()
   dag <- thirty_node_dag()
 

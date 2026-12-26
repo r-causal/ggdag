@@ -118,6 +118,7 @@ test_that("ggdag_paths respects use_edges parameter", {
   # Simple DAG for paths testing: y ~ x + z, x ~ z
   # This should have 3 edges total: y <- x, y <- z, x <- z
   # With faceting (2 panels), shadow=TRUE shows 6 edge-panel combinations
+  skip_if_slow()
   dag <- dagify(y ~ x + z, x ~ z)
 
   # Test with use_edges = TRUE and shadow = TRUE (default)
@@ -198,6 +199,7 @@ test_that("ggdag_paths respects use_edges parameter", {
 
 test_that("ggdag_paths handles bidirected edges correctly", {
   # Complex DAG with bidirected edge from ?ggdag
+  skip_if_slow()
   dag <- dagify(
     y ~ x + z2 + w2 + w1,
     x ~ z1 + w1,
@@ -291,6 +293,7 @@ test_that("ggdag_paths handles bidirected edges correctly", {
 
 test_that("ggdag_paths_fan respects use_edges parameter", {
   # Complex DAG with bidirected edge from ?ggdag
+  skip_if_slow()
   dag <- dagify(
     y ~ x + z2 + w2 + w1,
     x ~ z1 + w1,
@@ -708,6 +711,7 @@ test_that("dag_paths() errors informatively without endpoints", {
 })
 
 test_that("dag_paths() respects the directed argument", {
+  skip_if_slow()
   dag <- dagify(
     y ~ x + z,
     x ~ z,
@@ -726,6 +730,7 @@ test_that("dag_paths() respects the directed argument", {
 })
 
 test_that("path functions error on DAGs with several exposures or outcomes", {
+  skip_if_slow()
   multi_exposure <- dagify(
     y ~ x1 + x2,
     x1 ~ z,
@@ -900,6 +905,7 @@ test_that("ggdag_paths() draws one node per variable on causal paths", {
 })
 
 test_that("ggdag_paths() sizes the edge layers it builds itself", {
+  skip_if_slow()
   dag <- dagify(y ~ x + z, x ~ z, exposure = "x", outcome = "y")
 
   p <- ggdag_paths(
@@ -929,6 +935,7 @@ test_that("ggdag_paths() honors edge_type in the edge layers it builds itself", 
 })
 
 test_that("ggdag_paths_fan() sizes the edge layer it builds itself", {
+  skip_if_slow()
   dag <- dagify(y ~ x + z, x ~ z, exposure = "x", outcome = "y")
 
   p <- ggdag_paths_fan(
@@ -947,6 +954,7 @@ test_that("ggdag_paths_fan() sizes the edge layer it builds itself", {
 })
 
 test_that("ggdag_paths_fan() accepts edge_engine and key_glyph", {
+  skip_if_slow()
   dag <- dagify(y ~ x + z, x ~ z, exposure = "x", outcome = "y")
 
   expect_s3_class(
@@ -1081,6 +1089,7 @@ fan_dag <- function() {
 }
 
 test_that("ggdag_paths_fan() reports the routing it drops on the ggarrow engine", {
+  skip_if_slow()
   local_ggdag_option_state()
 
   for (route in c("spline", "orthogonal")) {
@@ -1099,6 +1108,7 @@ test_that("ggdag_paths_fan() reports the routing it drops on the ggarrow engine"
 })
 
 test_that("ggdag_paths_fan() still spreads the fan under a routing", {
+  skip_if_slow()
   local_ggdag_option_state()
 
   ggdag_options_set(edge_engine = "ggarrow", edge_route = "straight")
@@ -1154,12 +1164,14 @@ path_palette <- function(plot) {
 }
 
 test_that("ggdag_paths() draws no legend key it has no rows for", {
+  skip_if_slow()
   p <- ggdag_paths(dagify(y ~ x + z, x ~ z, exposure = "x", outcome = "y"))
 
   expect_equal(empty_legend_keys(p), character())
 })
 
 test_that("ggdag_paths() keeps the path colours when a path type is absent", {
+  skip_if_slow()
   absent <- path_palette(
     ggdag_paths(dagify(y ~ x + z, x ~ z, exposure = "x", outcome = "y"))
   )

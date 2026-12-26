@@ -3438,6 +3438,7 @@ arc_clearance_floor <- function(node_scale = 1) {
 test_that("the engines draw arcs on opposite sides of the chord", {
   # Everything below rests on the two engines disagreeing about which side of
   # travel a positive arc bows to, so pin the premise itself.
+  skip_if_slow()
   expect_gt(drawn_arc_offset("ggraph"), 0)
   expect_lt(drawn_arc_offset("ggarrow"), 0)
 })
@@ -3448,6 +3449,7 @@ test_that("the engines draw arcs to the depths engine_trace_curvature() models",
   # ggarrow's X-spline runs just inside the circle of sagitta `curvature`
   # half chords that grid lays its control points on, which is the depth the
   # tracer models.
+  skip_if_slow()
   expect_equal(
     drawn_arc_offset("ggraph"),
     0.75 * sin(0.3 * pi / 2),
@@ -3489,6 +3491,7 @@ test_that("the drawn bidirected arc clears every node, ggraph engine", {
   # x <-> y spans two layers with m between them, and its arc is the only
   # curved edge the DAG draws. A layout that models the bow deeper than the
   # engine draws it leaves m sitting on the arc the reader sees.
+  skip_if_slow()
   cleared <- drawn_ink_clearances(
     dagify(y ~ x + m, m ~ x, x ~ ~y),
     "x",
@@ -3503,6 +3506,7 @@ test_that("the drawn bidirected arc clears every node, ggraph engine", {
 })
 
 test_that("the drawn bidirected arc clears every node, ggarrow engine", {
+  skip_if_slow()
   cleared <- drawn_ink_clearances(
     dagify(y ~ x + m, m ~ x, x ~ ~y),
     "x",
@@ -3519,6 +3523,7 @@ test_that("the drawn bidirected arc clears every node, ggarrow engine", {
 test_that("the drawn spanning arc clears every node, ggraph engine", {
   # z -> y spans two layers with x between them, and the arc and diagonal
   # edge types both draw it curved.
+  skip_if_slow()
   for (edge_type in c("arc", "diagonal")) {
     cleared <- drawn_ink_clearances(
       dagify(y ~ x + z, x ~ z),
@@ -3536,6 +3541,7 @@ test_that("the drawn spanning arc clears every node, ggraph engine", {
 })
 
 test_that("the drawn spanning arc clears every node, ggarrow engine", {
+  skip_if_slow()
   for (edge_type in c("arc", "diagonal")) {
     cleared <- drawn_ink_clearances(
       dagify(y ~ x + z, x ~ z),

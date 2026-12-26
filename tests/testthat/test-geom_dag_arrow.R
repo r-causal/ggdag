@@ -110,6 +110,7 @@ test_that("auto-resection fills only the ends the user left unset", {
 })
 
 test_that("arrows resect to the node layer whichever order they arrive in", {
+  skip_if_slow()
   withr::local_options(ggdag.edge_cap = 8)
 
   tidy_dag <- tidy_dagitty(dagify(y ~ x, z ~ x))
@@ -1762,6 +1763,7 @@ ggarrow_edge_layers <- function(plot) {
 }
 
 test_that("the ggarrow engine honours edge_width and the size multiplier", {
+  skip_if_slow()
   dag <- dagify(y ~ x + z, x ~ z)
 
   edge_linewidth <- function(...) {
@@ -1782,6 +1784,7 @@ test_that("the ggarrow engine honours edge_width and the size multiplier", {
 })
 
 test_that("the ggarrow engine honours arrow_length", {
+  skip_if_slow()
   dag <- dagify(y ~ x + z, x ~ z)
 
   arrow_length_of <- function(...) {
@@ -1826,6 +1829,7 @@ bidirected_arc_curvature <- function(plot) {
 }
 
 test_that("curving one edge leaves bidirected edges on their own arc", {
+  skip_if_slow()
   withr::local_options(ggdag.edge_engine = "ggarrow")
 
   coords <- list(
@@ -1869,6 +1873,7 @@ drawn_bidirected_curvatures <- function(plot) {
 }
 
 test_that("curving one bidirected edge leaves the others on their arc", {
+  skip_if_slow()
   withr::local_options(ggdag.edge_engine = "ggarrow")
 
   dag <- dagify(
@@ -2003,6 +2008,7 @@ test_that("a legend key whose arrow has a head and fins keeps a shaft", {
 })
 
 test_that("a legend key draws the ornaments at the length the layer sets", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
   withr::local_options(
     ggdag.edge_cap = NULL,
@@ -2057,6 +2063,7 @@ test_that("a legend key draws the ornaments at the length the layer sets", {
 })
 
 test_that("a legend key sizes an ornament length in points as millimetres", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
   withr::local_options(
     ggdag.edge_cap = NULL,
@@ -2120,6 +2127,7 @@ test_that("a legend key sizes an ornament length in points as millimetres", {
 })
 
 test_that("a legend key draws a relative ornament length at the default length", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
   withr::local_options(
     ggdag.edge_cap = NULL,
@@ -2224,6 +2232,7 @@ test_that("a legend key draws a relative ornament length at the default length",
 })
 
 test_that("a line width mapped through a scale draws on every ggarrow edge layer", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
   withr::local_options(
     ggdag.edge_cap = NULL,

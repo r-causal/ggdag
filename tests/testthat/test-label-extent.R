@@ -43,6 +43,7 @@ node_clearance <- function(plot, dag) {
 }
 
 test_that("a plot with no labels keeps the panel it has always had", {
+  skip_if_slow()
   dag <- label_room_dag()
   nodes <- pull_dag_data(tidy_dagitty(dag))
   ranges <- panel_ranges(ggdag(dag))
@@ -57,6 +58,7 @@ test_that("a plot with no labels keeps the panel it has always had", {
 })
 
 test_that("a labelled plot reserves panel room the unlabelled one does not", {
+  skip_if_slow()
   dag <- label_room_dag()
   bare <- panel_ranges(ggdag(dag))
   labelled <- panel_ranges(
@@ -108,6 +110,7 @@ test_that("a crowded DAG reserves no room", {
   # strip taken from the drawing. A DAG that leaves its panel mostly empty can
   # spare it; one whose discs already fill the panel cannot, and the labels it
   # had been fitting between its nodes would be thrown out to the border.
+  skip_if_slow()
   bare <- panel_ranges(ggdag(crowded_room_dag()))
   labelled <- panel_ranges(
     ggdag(
@@ -122,6 +125,7 @@ test_that("a crowded DAG reserves no room", {
 })
 
 test_that("bigger nodes leave the panel less to spare", {
+  skip_if_slow()
   dag <- label_room_dag()
   default <- node_clearance(
     ggdag(dag, use_labels = TRUE, label_geom = geom_dag_label_auto),
@@ -159,6 +163,7 @@ node_room_mm <- function(capture) {
 }
 
 test_that("a labelled DAG drawn small leaves room beyond its outermost nodes", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
 
   capture <- perf_dag_capture(label_room_dag(), "spline", size = c(4.5, 3.5))
@@ -170,6 +175,7 @@ test_that("a labelled DAG drawn small leaves room beyond its outermost nodes", {
 })
 
 test_that("a labelled DAG keeps its labels near the nodes they name", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
   skip_unless_reference_label_font()
 

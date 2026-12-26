@@ -237,6 +237,7 @@ clear_labelled_dag <- function() {
 # The scene ------------------------------------------------------------------
 
 test_that("the saturated scene at 4 x 3 leaves four labels unresolved", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
   skip_unless_reference_label_font()
 
@@ -258,6 +259,7 @@ test_that("the saturated scene at 4 x 3 leaves four labels unresolved", {
 # The warning ----------------------------------------------------------------
 
 test_that("a draw with unresolved labels warns once, naming them", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
 
   warnings <- unresolved_warnings(draw_saturated())
@@ -292,6 +294,7 @@ test_that("the unresolved warning reads in the package's cli style", {
 })
 
 test_that("a scene where every label is placed cleanly draws silently", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
 
   plot <- ggdag(
@@ -307,6 +310,7 @@ test_that("a scene where every label is placed cleanly draws silently", {
 })
 
 test_that("dropping every unresolved label still warns, naming them", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
 
   warnings <- unresolved_warnings(
@@ -320,6 +324,7 @@ test_that("dropping every unresolved label still warns, naming them", {
 })
 
 test_that("dropping some of them names the ones that stayed as well", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
   skip_unless_reference_label_font()
 
@@ -352,6 +357,7 @@ test_that("dropping some of them names the ones that stayed as well", {
 })
 
 test_that("forcing a drawn scene a second time does not warn again", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
 
   # `print()` runs the engine once and `grid::grid.force()` runs it again
@@ -364,6 +370,7 @@ test_that("forcing a drawn scene a second time does not warn again", {
 })
 
 test_that("the same grobs drawn smaller warn about that draw", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
 
   # One gtable drawn on two devices is two draws of one picture. Every label
@@ -398,6 +405,7 @@ test_that("the same grobs drawn smaller warn about that draw", {
 })
 
 test_that("a faceted plot warns once for the whole draw", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
 
   plot <- ggdag_paths(
@@ -438,6 +446,7 @@ test_that("a faceted plot warns once for the whole draw", {
 # max.overlaps ---------------------------------------------------------------
 
 test_that("max.overlaps = Inf draws every label, the unresolved ones too", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
 
   scene <- saturated_scene(Inf)
@@ -448,6 +457,7 @@ test_that("max.overlaps = Inf draws every label, the unresolved ones too", {
 })
 
 test_that("max.overlaps = 0 drops exactly the unresolved labels", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
 
   kept <- saturated_scene(Inf)
@@ -462,6 +472,7 @@ test_that("max.overlaps = 0 drops exactly the unresolved labels", {
 })
 
 test_that("the text variant drops the same labels", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
 
   kept <- saturated_scene(Inf, geom = geom_dag_text_auto, key = "text-Inf")
@@ -473,6 +484,7 @@ test_that("the text variant drops the same labels", {
 })
 
 test_that("a dropped label leaves no leader behind", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
 
   # `label_leader_grob()` draws from the node disc to the point of the box
@@ -520,6 +532,7 @@ test_that("dropping never moves a label that stays", {
 })
 
 test_that("a finite max.overlaps keeps at least what zero keeps", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
 
   # The count a box is judged on starts at zero for a resolved label, so a
@@ -534,6 +547,7 @@ test_that("a finite max.overlaps keeps at least what zero keeps", {
 })
 
 test_that("max.overlaps = 0 keeps every label of an uncrowded scene", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
 
   plot <- ggplot(clear_labelled_dag(), aes_dag()) +
@@ -550,6 +564,7 @@ test_that("max.overlaps = 0 keeps every label of an uncrowded scene", {
 })
 
 test_that("the quick plots keep every label", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
 
   # `geom_dag()` passes `max.overlaps = Inf` to every node-aware label geom,

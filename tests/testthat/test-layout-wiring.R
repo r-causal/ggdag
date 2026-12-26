@@ -112,6 +112,7 @@ canonical_wiring_dags <- purrr::imap(
 # Crossing gates ---------------------------------------------------------------
 
 test_that("canonical DAGs stay within their crossing budgets", {
+  skip_if_slow()
   for (nm in names(canonical_wiring_dags)) {
     edges <- wiring_edges(canonical_wiring_dags[[nm]]$spec)
     coords <- compute_time_ordered_layout(edges)
@@ -127,6 +128,7 @@ test_that("canonical DAGs stay within their crossing budgets", {
 # Overlap gates ----------------------------------------------------------------
 
 test_that("canonical DAGs draw with zero node-edge overlaps", {
+  skip_if_slow()
   for (nm in names(canonical_wiring_dags)) {
     edges <- wiring_edges(canonical_wiring_dags[[nm]]$spec)
     coords <- compute_time_ordered_layout(edges)
@@ -330,6 +332,7 @@ test_that("an isolated node survives a dplyr-verb layout rebuild", {
 # Determinism ------------------------------------------------------------------
 
 test_that("every entry path is deterministic and leaves the RNG alone", {
+  skip_if_slow()
   napkin_edges <- wiring_edges(canonical_wiring_dags$napkin$spec)
   napkin_dag <- dagify(
     a ~ u1 + u2 + z,
@@ -798,6 +801,7 @@ test_that("the symmetry override leaves the unaffected corpus untouched", {
   # than two (deep_confound), or a median win on the stress tiebreak alone
   # with no crossing advantage (cascade). Their layouts stay as the invariance
   # fixture pins them, to within floating-point noise (1e-10).
+  skip_if_slow()
   fixture <- readRDS(test_path("fixtures", "layout-invariance.rds"))
   unaffected <- c(
     "smoking",

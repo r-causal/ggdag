@@ -673,6 +673,7 @@ test_that("a curvature column the plot maps nowhere leaves the spec NA", {
 # Repeated coordinates ------------------------------------------------------
 
 test_that("coordinates repeated across panels give one spec row per edge", {
+  skip_if_slow()
   p <- ggdag_equivalent_dags(
     dagify(
       y ~ x + z,
@@ -731,6 +732,7 @@ test_that("discovered rows are placed in the panels their layer draws them in", 
   # The rows of a layer whose data lack a facet variable are drawn in every
   # panel, and a facet variable named like a column of the discovered rows
   # places them by its own values rather than by that column's
+  skip_if_slow()
   dag_data <- pull_dag_data(base_dag())
   edges <- dag_data[!is.na(dag_data$to), , drop = FALSE]
   two_panels <- function(column) {

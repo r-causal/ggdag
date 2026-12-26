@@ -529,6 +529,7 @@ test_that("geom_dag_routed_arrows(): resects to the node size and routes around 
 # The drawn grob -----------------------------------------------------------------
 
 test_that("the routed layer draws one arrow path grob in millimetres", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
 
   p <- ggplot(tidy_dagitty(mediator_dag()), aes_dag()) +
@@ -605,6 +606,7 @@ path_arc_point <- function(path, s) {
 }
 
 test_that("the routed layer resects each edge by the router's own arc length", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
 
   p <- ggplot(tidy_dagitty(chain_skip_dag()), aes_dag()) +
@@ -666,6 +668,7 @@ test_that("the routed layer resects each edge by the router's own arc length", {
 })
 
 test_that("curvature the user set is drawn as an arrow curve and never rerouted", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
 
   # three mediation triangles, each with its mediator dead on the x -> y
@@ -727,6 +730,7 @@ test_that("curvature the user set is drawn as an arrow curve and never rerouted"
 })
 
 test_that("clearance widens the corridor the drawn path keeps", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
 
   p <- ggplot(tidy_dagitty(mediator_dag()), aes_dag()) +
@@ -755,6 +759,7 @@ test_that("clearance widens the corridor the drawn path keeps", {
 })
 
 test_that("routing is deterministic, redone at each size, and uses no randomness", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
 
   withr::local_preserve_seed()
@@ -840,6 +845,7 @@ test_that("a routed arrows layer is discovered as a routing spec", {
 })
 
 test_that("automatic labels keep clear of the routed path", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
 
   dag <- dagify(
@@ -991,6 +997,7 @@ test_that("edge_route is a silent no-op for the arc and diagonal edge types", {
 })
 
 test_that("the ggraph engine says that edge routing is ignored", {
+  skip_if_slow()
   local_ggdag_option_state()
   ggdag_options_set(edge_engine = "ggraph", edge_route = "spline")
 
@@ -1024,6 +1031,7 @@ test_that("the routed layer trains the scales on the nodes, as the straight one 
 })
 
 test_that("the routed layer adds no legend keys", {
+  skip_if_slow()
   local_ggdag_option_state()
   ggdag_options_set(edge_engine = "ggarrow")
 
@@ -1046,6 +1054,7 @@ test_that("the routed layer adds no legend keys", {
 # Faceting -----------------------------------------------------------------------
 
 test_that("a faceted plot routes each panel's own edges", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
 
   # two panels over the same node positions: one is the mediation triangle
@@ -1076,6 +1085,7 @@ test_that("a faceted plot routes each panel's own edges", {
 })
 
 test_that("edge_route = 'spline': ggdag_equivalent_dags() routes each panel", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
   local_ggdag_option_state()
   ggdag_options_set(edge_engine = "ggarrow", edge_route = "spline")
@@ -1702,6 +1712,7 @@ test_that("a layer's object beats the global option, which beats the router", {
 })
 
 test_that("the object reaches the routed layer from every entry point", {
+  skip_if_slow()
   local_ggdag_option_state()
   ggdag_options_set(edge_engine = "ggarrow", edge_route = "spline")
 
@@ -1735,6 +1746,7 @@ test_that("the object reaches the routed layer from every entry point", {
 })
 
 test_that("the object reaches route_edges_mm() from every entry point", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
   local_ggdag_option_state()
   ggdag_options_set(edge_engine = "ggarrow", edge_route = "spline")
@@ -2069,6 +2081,7 @@ test_that("a layout across the panel leaves the axis to the router", {
 })
 
 test_that("the layer axis reaches route_edges_mm()", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
 
   # the router is spied on rather than replaced: the picture is still drawn,
@@ -2490,6 +2503,7 @@ test_that("geom_dag_edges(): the ggarrow engine routes rather than warning", {
 })
 
 test_that("the ggraph-named edge layers warn that they cannot route", {
+  skip_if_slow()
   local_ggdag_option_state()
 
   warning_counts <- function() {

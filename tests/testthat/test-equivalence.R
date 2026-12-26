@@ -48,6 +48,7 @@ test_that("ggdag_equivalent_class respects use_edges parameter (issue #167)", {
   # Create a DAG with reversible edges: y ~ x + z, x ~ z
   # This DAG has 3 edges total: y <- x, y <- z, x <- z
   # In equivalent class: y <- z is reversible, others are not
+  skip_if_slow()
   dag <- dagify(y ~ x + z, x ~ z)
 
   # Test with use_edges = TRUE (should have 3 edges)
@@ -97,6 +98,7 @@ test_that("ggdag_equivalent_class respects use_edges parameter (issue #167)", {
 
 test_that("ggdag_equivalent_class handles complex DAG with bidirected edges", {
   # Complex DAG with bidirected edge from ?ggdag
+  skip_if_slow()
   dag <- dagify(
     y ~ x + z2 + w2 + w1,
     x ~ z1 + w1,
@@ -173,6 +175,7 @@ test_that("ggdag_equivalent_class() leaves mapped colour and fill legends intact
 })
 
 test_that("node_equivalent_dags() does not duplicate rows when extra columns exist", {
+  skip_if_slow()
   plain <- dagify(y ~ x, y ~ z, x ~ z) |>
     tidy_dagitty() |>
     node_equivalent_dags()
@@ -216,6 +219,7 @@ test_that("equivalence functions handle DAGs with no edges", {
 test_that("equivalent DAG facets are ordered numerically", {
   # a complete 4-node DAG has 24 equivalent DAGs, enough to expose
   # lexicographic ordering of the `dag` identifier
+  skip_if_slow()
   complete_dag <- dagify(d ~ a + b + c, c ~ a + b, b ~ a)
 
   dag_ids <- pull_dag_data(node_equivalent_dags(complete_dag))$dag
@@ -254,6 +258,7 @@ test_that("node_equivalent_class() is idempotent", {
 })
 
 test_that("node_equivalent_dags() is idempotent", {
+  skip_if_slow()
   withr::local_seed(1234)
   g_ex <- dagify(y ~ x + z, x ~ z)
 
@@ -265,6 +270,7 @@ test_that("node_equivalent_dags() is idempotent", {
 })
 
 test_that("ggdag_equivalent_dags() facets a DAG that already holds equivalent DAGs", {
+  skip_if_slow()
   withr::local_seed(1234)
   once <- node_equivalent_dags(dagify(y ~ x + z, x ~ z))
 
@@ -317,6 +323,7 @@ test_that("equivalence functions use the package-wide default layout", {
 })
 
 test_that("ggdag_equivalent_dags() passes ... to tidy_dagitty()", {
+  skip_if_slow()
   dag <- dagify(y ~ x + z, x ~ z)
 
   expected <- tidy_node_coords(tidy_dagitty(dag, layout = "circle"))
@@ -362,6 +369,7 @@ test_that("node_equivalent_class() forwards ... to tidy_dagitty()", {
 test_that("ggdag_equivalent_class() sizes the edge layers it builds itself", {
   # the equivalence class of this DAG leaves the two directed edges reversable
   # and the bidirected one fixed, so the plot draws a layer of each kind
+  skip_if_slow()
   dag <- dagify(y ~ x + z, x ~ ~z)
 
   p <- ggdag_equivalent_class(

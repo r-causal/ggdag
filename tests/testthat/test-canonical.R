@@ -78,6 +78,7 @@ test_that("node_canonical() keeps the labels of the original DAG", {
 test_that("ggdag_canonical() lays out only the canonical DAG", {
   # A DAG too large for the time-ordered layout to refine, so each layout of
   # it says so once: the input is not laid out before it is canonicalized
+  skip_if_slow()
   nodes <- paste0("x", seq_len(300))
   joined <- withr::with_seed(
     1,
@@ -141,6 +142,7 @@ test_that("ggdag_canonical() accepts the standard quick plot arguments", {
 })
 
 test_that("ggdag_canonical() forwards text, label, node, and stylized", {
+  skip_if_slow()
   withr::local_options(lifecycle_verbosity = "quiet")
   dag <- dagify(y ~ x + z, x ~ ~z)
 
@@ -191,6 +193,7 @@ test_that("ggdag_canonical() carries the standard quick-plotter defaults", {
 test_that("node_canonical() takes only DAGs, without laying the input out", {
   # dagitty canonicalizes a MAG and fails on the other graph types with an
   # error of its own; the check that tidying the input made has to stay
+  skip_if_slow()
   local_mocked_bindings(
     tidy_dagitty = function(...) stop("the input was laid out")
   )

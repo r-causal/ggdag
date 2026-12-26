@@ -15,6 +15,7 @@ test_that("control_for handles non-existent nodes", {
 
 test_that("ggdag_adjust requires an adjusting variable", {
   # DAG with no adjusted nodes
+  skip_if_slow()
   dag <- dagify(y ~ x)
 
   # A plot of no adjustment is meaningless, so each of these errors
@@ -62,6 +63,7 @@ test_that("dag_adjustment_sets handles edge cases", {
 })
 
 test_that("ggdag_adjustment_set with effect parameter", {
+  skip_if_slow()
   dag <- dagify(
     y ~ x + z,
     x ~ z

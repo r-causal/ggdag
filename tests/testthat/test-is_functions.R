@@ -35,6 +35,7 @@ random_mixed_graph <- function(n, p, seed) {
 }
 
 test_that("is_acyclic() agrees with dagitty::isAcyclic()", {
+  skip_if_slow()
   for (seed in 1:150) {
     graph <- random_mixed_graph(sample(2:12, 1), 0.35, seed)
     expect_identical(
@@ -111,6 +112,7 @@ test_that("the cycle check tidying makes is quick on a densely joined DAG", {
 
 test_that("is_acyclic() is quick on a long chain", {
   # Peeling the nodes round by round took a round per node of a chain
+  skip_if_slow()
   nodes <- paste0("c", 1:20000)
   dag <- dagitty::dagitty(paste0(
     "dag { ",

@@ -226,6 +226,7 @@ expect_function_produces_name <- function(tidy_dag, column) {
 }
 
 test_that("node functions produce correct columns", {
+  skip_if_slow()
   tidy_dag <- dagify(y ~ x + z, x ~ z) |> tidy_dagitty()
   expect_function_produces_name(node_ancestors(tidy_dag, "y"), "ancestor")
   expect_function_produces_name(node_children(tidy_dag, "z"), "children")
@@ -739,6 +740,7 @@ test_that("as_tidy_dagitty() keeps supported direction values in sync", {
 test_that("as_tidy_dagitty() passes the time-ordered layout's own arguments on", {
   # The size guard tells the reader to set `force_y = FALSE`, so every entry
   # point that lays a DAG out time-ordered takes it
+  skip_if_slow()
   time_points <- list(c("a", "b"), c("c", "d", "e"), "f")
   evenly <- tidy_node_coords(as_tidy_dagitty(time_points, force_y = FALSE))
   expect_false(identical(
@@ -768,6 +770,7 @@ test_that("as_tidy_dagitty() passes the time-ordered layout's own arguments on",
 
 test_that("force_y = FALSE silences the size guard in as_tidy_dagitty()", {
   # 22 time points of 3, saturated, is too large to refine
+  skip_if_slow()
   time_points <- lapply(1:22, function(i) paste0("t", i, "_", 1:3))
   expect_message(
     as_tidy_dagitty(time_points),
@@ -812,6 +815,7 @@ seeded_layout_calls <- list(
 )
 
 test_that("every seeded layout call draws its layout from the seed", {
+  skip_if_slow()
   withr::local_preserve_seed()
   expect_true(all(is.na(dagitty::coordinates(seeded_dag)$x)))
   for (nm in names(seeded_layout_calls)) {
@@ -854,6 +858,7 @@ test_that("a seeded layout leaves an unseeded session unseeded", {
 })
 
 test_that("a seeded layout is the layout drawn after setting that seed", {
+  skip_if_slow()
   withr::local_preserve_seed()
   for (nm in names(seeded_layout_calls)) {
     seeded <- pull_dag_data(seeded_layout_calls[[nm]](1234))

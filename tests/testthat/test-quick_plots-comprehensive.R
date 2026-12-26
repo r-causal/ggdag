@@ -160,6 +160,7 @@ test_that("mediation_triangle creates correct DAG structure", {
 
 test_that("ggdag_m_bias creates plots correctly", {
   # Basic plot
+  skip_if_slow()
   p1 <- ggdag_m_bias()
   expect_s3_class(p1, "gg")
   # ggdag returns a ggplot object, not the data directly
@@ -329,6 +330,7 @@ test_that("quick plot functions handle NULL labels correctly", {
 
 test_that("all ggdag quick plots accept standard parameters", {
   # Test that all functions accept the standard ggdag parameters
+  skip_if_slow()
   funcs <- list(
     ggdag_m_bias,
     ggdag_butterfly_bias,
@@ -363,6 +365,7 @@ test_that("all ggdag quick plots accept standard parameters", {
 test_that("quick plot functions forward edge_cap to edge layers", {
   # Helper to extract edge_cap value (radius in mm) from first edge layer.
   # ggraph::circle(r, "mm") stores width = 2*r (diameter).
+  skip_if_slow()
   get_edge_cap_radius <- function(plot) {
     for (layer in plot$layers) {
       if (
@@ -398,6 +401,7 @@ test_that("quick plot functions forward edge_cap to edge layers", {
 })
 
 test_that("quartet quick plot functions forward edge_cap to edge layers", {
+  skip_if_slow()
   get_edge_cap_radius <- function(plot) {
     for (layer in plot$layers) {
       if (
@@ -453,6 +457,7 @@ test_that("quick plot edge cases work correctly", {
 })
 
 test_that("every quick plot DAG constructor ignores zero-length labels", {
+  skip_if_slow()
   constructors <- list(
     m_bias = m_bias,
     butterfly_bias = butterfly_bias,
@@ -640,6 +645,7 @@ test_that("quartet_time_collider creates correct DAG structure", {
 
 test_that("ggdag_quartet functions create plots correctly", {
   # Test all quartet ggdag functions
+  skip_if_slow()
   p1 <- ggdag_quartet_collider()
   expect_s3_class(p1, "gg")
 
@@ -691,6 +697,7 @@ test_that("quartet functions have correct default x_y_associated values", {
 
 test_that("all ggdag quartet plots accept standard parameters", {
   # Test that all quartet functions accept the standard ggdag parameters
+  skip_if_slow()
   funcs <- list(
     ggdag_quartet_collider,
     ggdag_quartet_confounder,

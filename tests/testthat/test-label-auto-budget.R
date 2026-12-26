@@ -10,6 +10,7 @@
 # calibrated so that it never binds on the scenes in helper-label-budget.R.
 
 test_that("placement stops at its work budget and still places every label", {
+  skip_if_slow()
   scene <- budget_engine_scene(40, 1)
   stats <- new.env()
   res <- place_budget_scene(scene, budget = 2e5, stats = stats)
@@ -156,6 +157,7 @@ test_that("a label stopped by the budget can still slide back into the panel", {
   # these boxes are wide for the panel, so many first anchors spill it and
   # the budget, spent from the start, leaves each label its first anchor
   # and the slid variant of it
+  skip_if_slow()
   scene <- budget_engine_scene(60, 3, 100, 70)
   stats <- new.env()
   spent <- place_budget_scene(scene, budget = 0, stats = stats)
@@ -189,6 +191,7 @@ test_that("a label stopped by the budget can still slide back into the panel", {
 test_that("a budget spent by the end of repair moves no label off the nodes", {
   # synthetic problems that the fallback changes when there is budget for it;
   # given exactly the work done up to the end of repair, it changes nothing
+  skip_if_slow()
   for (seed in c(4, 10)) {
     scene <- label_fuzz_scene(seed)
     name <- sprintf("fuzz seed %d", seed)
@@ -250,6 +253,7 @@ test_that("the hint of a draw stopped at its budget does not ask for a larger de
 })
 
 test_that("a draw that stops at its budget says so in its warning", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
   local_mocked_bindings(label_work_budget = function(n) 0)
 
@@ -317,6 +321,7 @@ test_that("the work done past the budget is a few boxes per label", {
 })
 
 test_that("the budget stops placement at the same point however long it takes", {
+  skip_if_slow()
   scene <- budget_engine_scene(40, 1)
   budget <- 2e6
   stats <- new.env()

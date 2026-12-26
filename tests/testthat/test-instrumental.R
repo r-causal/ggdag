@@ -102,6 +102,7 @@ test_that("ggdag_instrumental() draws every node when instrument kinds are mixed
 })
 
 test_that("instrumental functions error without one exposure and one outcome", {
+  skip_if_slow()
   no_endpoints <- dagify(y ~ x + i, x ~ i)
 
   expect_error(

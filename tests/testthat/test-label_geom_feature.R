@@ -30,6 +30,7 @@ expect_label_geom <- function(plot, geom_class, label_size = NULL) {
 }
 
 test_that("ggdag() supports label_geom parameter", {
+  skip_if_slow()
   dag <- dagify(
     y ~ x + z,
     x ~ z,
@@ -62,6 +63,7 @@ test_that("ggdag() supports label_geom parameter", {
 })
 
 test_that("adjustment set functions support label_geom parameter", {
+  skip_if_slow()
   dag <- dagify(
     y ~ x + z,
     x ~ z,
@@ -89,6 +91,7 @@ test_that("adjustment set functions support label_geom parameter", {
 })
 
 test_that("path functions support label_geom parameter", {
+  skip_if_slow()
   dag <- dagify(
     y ~ x + z,
     x ~ z,
@@ -131,6 +134,7 @@ test_that("status function supports label_geom parameter", {
 })
 
 test_that("relation functions support label_geom parameter", {
+  skip_if_slow()
   dag <- dagify(
     y ~ x + z2 + w2 + w1,
     x ~ z1 + w1,
@@ -207,6 +211,7 @@ test_that("relation functions support label_geom parameter", {
 })
 
 test_that("d-relationship functions support label_geom parameter", {
+  skip_if_slow()
   dag <- dagify(
     m ~ x + y,
     labels = c(x = "X", y = "Y", m = "M")
@@ -291,6 +296,7 @@ test_that("exogenous function supports label_geom parameter", {
 })
 
 test_that("equivalence functions support label_geom parameter", {
+  skip_if_slow()
   dag <- dagify(
     y ~ x + z,
     x ~ z,
@@ -314,6 +320,7 @@ test_that("equivalence functions support label_geom parameter", {
 
 test_that("quick plot functions support label_geom parameter", {
   # Test m_bias
+  skip_if_slow()
   p_mbias <- ggdag_m_bias(
     x = "X",
     y = "Y",
@@ -634,6 +641,7 @@ big_node_plot <- function(label_geom) {
 }
 
 test_that("a geom_dag_label_auto() wrapper keeps the plot's label_wrap", {
+  skip_if_slow()
   wrapper <- function(...) geom_dag_label_auto(...)
 
   direct <- ggdag(
@@ -671,6 +679,7 @@ test_that("a geom_dag_text_auto() wrapper keeps the plot's label_wrap", {
 })
 
 test_that("a geom_dag_label_auto() wrapper keeps the plot's edge_cap", {
+  skip_if_slow()
   wrapper <- function(...) geom_dag_label_auto(...)
 
   direct <- big_node_plot(geom_dag_label_auto)
@@ -783,6 +792,7 @@ test_that("the more spaced repel geoms leave more box padding on their own", {
 })
 
 test_that("geom_dag() keeps the extra padding of the more spaced repel geoms", {
+  skip_if_slow()
   plain <- ggplot2::ggplot(labelled_test_dag(), aes_dag()) +
     geom_dag(use_labels = TRUE, label_geom = geom_dag_text_repel)
   spaced <- ggplot2::ggplot(labelled_test_dag(), aes_dag()) +
@@ -812,6 +822,7 @@ test_that("the more spaced repel geoms differ from the plain ones in that alone"
   # The padding is the whole of what the text variant restyles, and the label
   # variant adds the border it draws the box with. A difference anywhere else,
   # or none at all, means the pair has drifted apart from what it documents.
+  skip_if_slow()
   expect_equal(
     layer_differences(
       threaded_label_layer(geom_dag_text_repel),

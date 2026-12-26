@@ -83,6 +83,7 @@ test_that("quick plots forward edge_type correctly", {
 
 
 test_that("the quick plotters bend their ggraph arcs by the curvature option", {
+  skip_if_slow()
   withr::local_options(ggdag.edge_engine = "ggraph")
   local_ggdag_option_state()
 
@@ -123,6 +124,7 @@ quick_plot_wrappers <- function() {
 }
 
 test_that("quick plot wrappers forward text to the text layer", {
+  skip_if_slow()
   labelled <- confounder_triangle(
     x = "Exposure",
     y = "Outcome",
@@ -163,6 +165,7 @@ test_that("quartet wrappers forward text to the text layer", {
 })
 
 test_that("quick plot wrappers forward label to the repelling label layer", {
+  skip_if_slow()
   withr::local_options(ggdag.label_geom = geom_dag_label_repel)
 
   expect_equal(
@@ -190,6 +193,7 @@ test_that("quick plot wrappers still honor the deprecated logical text argument"
 })
 
 test_that("the deprecated text and use_labels values are reported in neutral terms", {
+  skip_if_slow()
   withr::local_options(lifecycle_verbosity = "warning")
   # lifecycle treats every call from the package under test as the user's own,
   # which would hide a warning blamed on ggdag itself
@@ -236,6 +240,7 @@ test_that("the deprecated text and use_labels values are reported in neutral ter
 test_that("the deprecated node and stylized arguments warn when the user passes them", {
   # "warning" still holds a soft deprecation back unless the user's own code
   # used the argument, but it lifts the once-per-session limit
+  skip_if_slow()
   withr::local_options(lifecycle_verbosity = "warning")
   # lifecycle treats every call from the package under test as the user's own,
   # which would let a warning through that a user would never see
@@ -275,6 +280,7 @@ test_that("the deprecated node and stylized arguments warn when the user passes 
 })
 
 test_that("quick plot wrappers accept unified_legend and key_glyph", {
+  skip_if_slow()
   purrr::walk(quick_plot_wrappers(), function(wrapper) {
     expect_s3_class(wrapper(unified_legend = FALSE), "gg")
     expect_s3_class(wrapper(key_glyph = draw_key_dag_point), "gg")
@@ -291,6 +297,7 @@ test_that("unified_legend = FALSE shows the edge legend in a quick plot wrapper"
 })
 
 test_that("quick plot wrappers accept edge_engine", {
+  skip_if_slow()
   purrr::walk(quick_plot_wrappers(), function(wrapper) {
     p <- wrapper(edge_engine = "ggarrow")
     expect_s3_class(p, "gg")

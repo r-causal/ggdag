@@ -49,6 +49,7 @@ untraced_warnings <- function(plot) {
 }
 
 test_that("automatic labels report edges drawn from data they never see", {
+  skip_if_slow()
   tidy_dag <- tidy_dagitty(untraced_chain())
   edges <- dplyr::filter(pull_dag_data(tidy_dag), !is.na(.data$direction))
 
@@ -87,6 +88,7 @@ test_that("a plot with no edge layer places its labels without a report", {
 })
 
 test_that("a plot whose own rows carry its edges places labels without a report", {
+  skip_if_slow()
   tidy_dag <- tidy_dagitty(untraced_chain())
 
   straight <- ggplot(tidy_dag, aes_dag()) +

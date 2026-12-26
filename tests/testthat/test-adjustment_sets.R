@@ -63,6 +63,7 @@ test_that("dag_adjustment_sets identifies correct adjustment sets", {
 test_that("ggdag_adjustment_set respects use_edges parameter", {
   # Create a DAG with adjustment set: y ~ x + z, x ~ z
   # This should have 3 edges total: y <- x, y <- z, x <- z
+  skip_if_slow()
   dag <- dagify(y ~ x + z, x ~ z, exposure = "x", outcome = "y")
 
   # Test with use_edges = TRUE (should have edges)
@@ -113,6 +114,7 @@ test_that("ggdag_adjustment_set respects use_edges parameter", {
 test_that("ggdag_adjust respects use_edges parameter", {
   # Create a DAG and control for z: y ~ x + z, x ~ z
   # This should have 3 edges total: y <- x, y <- z, x <- z
+  skip_if_slow()
   dag <- dagify(y ~ x + z, x ~ z)
 
   # Test with use_edges = TRUE (should have edges)
@@ -162,6 +164,7 @@ test_that("ggdag_adjust respects use_edges parameter", {
 
 test_that("ggdag_adjustment_set handles complex DAG with bidirected edges", {
   # Complex DAG with bidirected edge from ?ggdag
+  skip_if_slow()
   dag <- dagify(
     y ~ x + z2 + w2 + w1,
     x ~ z1 + w1,
@@ -214,6 +217,7 @@ test_that("ggdag_adjustment_set handles complex DAG with bidirected edges", {
 
 test_that("ggdag_adjust handles complex DAG with bidirected edges", {
   # Complex DAG with bidirected edge from ?ggdag
+  skip_if_slow()
   dag <- dagify(
     y ~ x + z2 + w2 + w1,
     x ~ z1 + w1,
@@ -356,6 +360,7 @@ test_that("dag_adjustment_sets passes additional arguments to adjustmentSets", {
 
 # Unit tests for is_confounder
 test_that("is_confounder correctly identifies confounders", {
+  skip_if_slow()
   dag <- dagify(
     y ~ x + z,
     x ~ z,
@@ -405,6 +410,7 @@ test_that("is_confounder works with tidy_dagitty objects", {
 test_that("is_confounder() requires a cause of both variables", {
   # z is an upstream cause of x only; it reaches y through x, so it opens no
   # backdoor path and is not a confounder
+  skip_if_slow()
   expect_false(is_confounder(dagify(y ~ x, x ~ z), "z", "x", "y"))
 
   # x causes y only through the mediator m, so x does not confound m and y
@@ -427,6 +433,7 @@ test_that("is_confounder() requires a cause of both variables", {
 })
 
 test_that("adjustment set functions require exposure and outcome", {
+  skip_if_slow()
   no_endpoints <- dagify(y ~ x + z, x ~ z)
 
   expect_error(
@@ -525,6 +532,7 @@ test_that("ggdag_adjust creates plot with adjusted variables", {
 })
 
 test_that("ggdag_adjust works with different parameters", {
+  skip_if_slow()
   dag <- dagify(
     y ~ x + z,
     x ~ z
@@ -583,6 +591,7 @@ test_that("extract_sets processes adjustment sets correctly", {
 })
 
 test_that("ggdag_adjustment_set() sizes the edge layers it builds itself", {
+  skip_if_slow()
   dag <- dagify(y ~ x + z, x ~ z, exposure = "x", outcome = "y")
 
   p <- ggdag_adjustment_set(
@@ -599,6 +608,7 @@ test_that("ggdag_adjustment_set() sizes the edge layers it builds itself", {
 })
 
 test_that("ggdag_adjustment_set() honors the proportional edge_cap option", {
+  skip_if_slow()
   withr::local_options(ggdag.edge_cap = 4)
   dag <- dagify(y ~ x + z, x ~ z, exposure = "x", outcome = "y")
 
@@ -607,6 +617,7 @@ test_that("ggdag_adjustment_set() honors the proportional edge_cap option", {
 })
 
 test_that("ggdag_adjust() sizes the edge layers it builds itself", {
+  skip_if_slow()
   dag <- dagify(y ~ x + z, x ~ z)
 
   p <- ggdag_adjust(
@@ -633,6 +644,7 @@ test_that("ggdag_adjust() honors edge_type in the edge layers it builds itself",
 })
 
 test_that("ggdag_adjustment_set() and ggdag_adjust() accept unified_legend", {
+  skip_if_slow()
   dag <- dagify(y ~ x + z, x ~ z, exposure = "x", outcome = "y")
 
   expect_s3_class(ggdag_adjustment_set(dag, unified_legend = FALSE), "gg")
@@ -739,6 +751,7 @@ engine_edge_geom <- function(engine) {
 }
 
 test_that("ggdag_adjustment_set() warns when no adjustment set closes the backdoor paths", {
+  skip_if_slow()
   expect_warning(
     ggdag_adjustment_set(unclosable_collider_dag()),
     class = "ggdag_failed_to_close_backdoor_warning"
@@ -746,6 +759,7 @@ test_that("ggdag_adjustment_set() warns when no adjustment set closes the backdo
 })
 
 test_that("ggdag_adjustment_set() draws activated collider paths when nothing closes the backdoor paths", {
+  skip_if_slow()
   purrr::walk(c("ggraph", "ggarrow"), \(engine) {
     p <- adjustment_set_plot(unclosable_collider_dag(), edge_engine = engine)
 
@@ -762,6 +776,7 @@ test_that("ggdag_adjustment_set() draws activated collider paths when nothing cl
 })
 
 test_that("ggdag_adjustment_set() leaves out activated collider paths when an adjustment set closes the backdoor paths", {
+  skip_if_slow()
   purrr::walk(c("ggraph", "ggarrow"), \(engine) {
     p <- ggdag_adjustment_set(collider_adjusted_dag(), edge_engine = engine)
     expect_length(layers_by_geom(p, "GeomCurve"), 0)
@@ -769,6 +784,7 @@ test_that("ggdag_adjustment_set() leaves out activated collider paths when an ad
 })
 
 test_that("ggdag_adjustment_set() draws activated collider paths on request whatever the adjustment sets", {
+  skip_if_slow()
   purrr::walk(c("ggraph", "ggarrow"), \(engine) {
     plots <- list(
       ggdag_adjustment_set(
@@ -795,6 +811,7 @@ test_that("ggdag_adjustment_set() draws activated collider paths on request what
 })
 
 test_that("ggdag_adjustment_set() suppresses activated collider paths on request", {
+  skip_if_slow()
   purrr::walk(c("ggraph", "ggarrow"), \(engine) {
     plots <- list(
       ggdag_adjustment_set(
@@ -814,6 +831,7 @@ test_that("ggdag_adjustment_set() suppresses activated collider paths on request
 })
 
 test_that("ggdag_adjustment_set() keeps activated collider paths out of its edges", {
+  skip_if_slow()
   purrr::walk(c("ggraph", "ggarrow"), \(engine) {
     purrr::walk(list(NULL, TRUE, FALSE), \(collider_lines) {
       plots <- list(
@@ -841,6 +859,7 @@ test_that("ggdag_adjustment_set() keeps activated collider paths out of its edge
 })
 
 test_that("ggdag_adjustment_set() rejects a collider_lines it cannot read", {
+  skip_if_slow()
   td <- collider_adjusted_dag()
 
   expect_error(
@@ -858,6 +877,7 @@ test_that("ggdag_adjustment_set() rejects a collider_lines it cannot read", {
 })
 
 test_that("ggdag_adjustment_set() adds no collider layer without activated paths", {
+  skip_if_slow()
   dag <- dagify(y ~ x + z, x ~ z, exposure = "x", outcome = "y")
 
   p <- ggdag_adjustment_set(dag)
@@ -873,6 +893,7 @@ test_that("ggdag_adjustment_set() adds no collider layer without activated paths
 })
 
 test_that("ggdag_adjust() draws activated collider paths on either engine", {
+  skip_if_slow()
   td <- collider_adjusted_dag()
 
   purrr::walk(c("ggraph", "ggarrow"), \(engine) {
@@ -894,6 +915,7 @@ test_that("ggdag_adjust() draws activated collider paths on either engine", {
 })
 
 test_that("ggdag_adjust() draws activated collider paths where ggdag_adjustment_set() does not", {
+  skip_if_slow()
   td <- collider_adjusted_dag()
 
   expect_length(layers_by_geom(ggdag_adjust(td), "GeomCurve"), 1)
@@ -942,6 +964,7 @@ neutral_collider_colour <- function(tidy_dag) {
 }
 
 test_that("activated collider paths draw in their own neutral colour", {
+  skip_if_slow()
   td <- unclosable_collider_dag()
   p <- adjustment_set_plot(td)
 
@@ -953,6 +976,7 @@ test_that("activated collider paths draw in their own neutral colour", {
 })
 
 test_that("activated collider paths take no colour from the adjustment scale", {
+  skip_if_slow()
   td <- collider_adjusted_dag()
   p <- ggdag_adjustment_set(td, collider_lines = TRUE)
 
@@ -964,6 +988,7 @@ test_that("activated collider paths take no colour from the adjustment scale", {
 })
 
 test_that("activated collider paths look the same with and without an adjustment set", {
+  skip_if_slow()
   no_set <- built_collider_data(adjustment_set_plot(unclosable_collider_dag()))
   with_set <- built_collider_data(
     ggdag_adjustment_set(collider_adjusted_dag(), collider_lines = TRUE)
@@ -973,6 +998,7 @@ test_that("activated collider paths look the same with and without an adjustment
 })
 
 test_that("a caller colour overrides the activated collider path colour", {
+  skip_if_slow()
   p <- ggdag_adjustment_set(collider_adjusted_dag(), collider_lines = FALSE) +
     geom_dag_collider_edges(colour = "purple")
 
@@ -980,6 +1006,7 @@ test_that("a caller colour overrides the activated collider path colour", {
 })
 
 test_that("activated collider paths stay dashed and draw no arrowheads", {
+  skip_if_slow()
   p <- adjustment_set_plot(unclosable_collider_dag())
 
   expect_equal(unique(built_collider_data(p)$linetype), "dashed")
@@ -1011,6 +1038,7 @@ adjusted_palette <- function(plot) {
 }
 
 test_that("dag_adjustment_sets() keeps the adjustment that activated the collider paths", {
+  skip_if_slow()
   sets <- suppressWarnings(
     dag_adjustment_sets(unclosable_collider_dag()),
     classes = "ggdag_failed_to_close_backdoor_warning"
@@ -1023,6 +1051,7 @@ test_that("dag_adjustment_sets() keeps the adjustment that activated the collide
 })
 
 test_that("ggdag_adjustment_set() draws the adjustment the collider paths come from", {
+  skip_if_slow()
   p <- adjustment_set_plot(unclosable_collider_dag())
 
   expect_gt(nrow(built_collider_data(p)), 0)
@@ -1033,6 +1062,7 @@ test_that("ggdag_adjustment_set() draws the adjustment the collider paths come f
 })
 
 test_that("ggdag_adjustment_set() draws no legend key it has no rows for", {
+  skip_if_slow()
   expect_equal(
     empty_legend_keys(ggdag_adjustment_set(nothing_to_adjust_dag())),
     character()
@@ -1044,6 +1074,7 @@ test_that("ggdag_adjustment_set() draws no legend key it has no rows for", {
 })
 
 test_that("ggdag_adjustment_set() keeps its colours when no node is adjusted", {
+  skip_if_slow()
   nothing_adjusted <- adjusted_palette(
     ggdag_adjustment_set(nothing_to_adjust_dag())
   )

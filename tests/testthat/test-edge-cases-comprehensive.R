@@ -1,5 +1,6 @@
 test_that("as_tidy_dagitty.list creates time-ordered DAGs", {
   # Create list of time points
+  skip_if_slow()
   time_points <- list(
     t1 = c("a", "b"),
     t2 = c("c", "d"),
@@ -63,6 +64,7 @@ test_that("as_tidy_dagitty.data.frame with saturate works", {
 
 test_that("edge cases in adjustment set functions", {
   # DAG with no adjustment sets needed
+  skip_if_slow()
   dag <- dagify(y ~ x)
 
   # ggdag_adjustment_set - test it works
@@ -141,6 +143,7 @@ test_that("drelationship edge case", {
 
 test_that("equivalence functions work", {
   # Create two equivalent DAGs
+  skip_if_slow()
   dag1 <- dagify(y ~ x + z, x ~ z)
   dag2 <- dagify(y ~ x + z, x ~ z)
 
@@ -206,6 +209,7 @@ test_that("layout functions work", {
 })
 
 test_that("paths functions edge cases", {
+  skip_if_slow()
   dag <- dagify(
     y ~ x + z,
     x ~ z

@@ -31,6 +31,7 @@ repel_label_geoms <- list(
 )
 
 test_that("the repel label geoms report a missing x aesthetic", {
+  skip_if_slow()
   for (label_geom in repel_label_geoms) {
     plot <- repel_plot_without_x(label_geom)
     expect_error(ggplot2::ggplot_build(plot), class = "ggdag_missing_error")

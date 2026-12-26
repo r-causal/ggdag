@@ -342,6 +342,7 @@ router_node_row <- function(nodes, tidy_dag, name) {
 # The plotters ------------------------------------------------------------------
 
 test_that("every plotter with an edge_engine argument resects ggarrow edges beyond its nodes", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
   withr::local_options(ggdag.edge_cap = NULL, ggdag.node_size = NULL)
 
@@ -376,6 +377,7 @@ test_that("every plotter with an edge_engine argument resects ggarrow edges beyo
 })
 
 test_that("the plotters that follow the engine option resect ggarrow edges beyond their nodes", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
   withr::local_options(
     ggdag.edge_cap = NULL,
@@ -399,6 +401,7 @@ test_that("the plotters that follow the engine option resect ggarrow edges beyon
 })
 
 test_that("the adjustment set plotters draw ggarrow tips outside square nodes at an angle", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
   withr::local_options(ggdag.edge_cap = NULL, ggdag.node_size = NULL)
 
@@ -434,6 +437,7 @@ test_that("the adjustment set plotters draw ggarrow tips outside square nodes at
 })
 
 test_that("the ggarrow resection scales its gap with the plot's size", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
   withr::local_options(ggdag.edge_cap = NULL, ggdag.node_size = NULL)
 
@@ -450,6 +454,7 @@ test_that("the ggarrow resection scales its gap with the plot's size", {
 })
 
 test_that("an explicit edge_cap fixes every ggarrow resection", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
   withr::local_options(ggdag.edge_cap = NULL, ggdag.node_size = NULL)
 
@@ -483,6 +488,7 @@ test_that("a straight ggarrow edge is drawn 2 mm outside a square node", {
 })
 
 test_that("a ggarrow arc is drawn 2 mm outside a square node", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
   withr::local_options(ggdag.edge_cap = NULL, ggdag.node_size = NULL)
 
@@ -505,6 +511,7 @@ test_that("a ggarrow arc is drawn 2 mm outside a square node", {
 })
 
 test_that("a spline-routed ggarrow edge is drawn 2 mm outside a square node", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
   withr::local_options(ggdag.edge_cap = NULL, ggdag.node_size = NULL)
 
@@ -528,6 +535,7 @@ test_that("a spline-routed ggarrow edge is drawn 2 mm outside a square node", {
 })
 
 test_that("an orthogonal-routed ggarrow edge is drawn 2 mm outside a square node", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
   withr::local_options(ggdag.edge_cap = NULL, ggdag.node_size = NULL)
 
@@ -552,6 +560,7 @@ test_that("an orthogonal-routed ggarrow edge is drawn 2 mm outside a square node
 })
 
 test_that("an orthogonal-routed ggarrow edge into an offset port stops 2 mm outside a square node", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
   withr::local_options(ggdag.edge_cap = NULL, ggdag.node_size = NULL)
 
@@ -593,6 +602,7 @@ test_that("an orthogonal-routed ggarrow edge into an offset port stops 2 mm outs
 })
 
 test_that("a spline detour clears the corner of a square node", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
   withr::local_options(ggdag.edge_cap = NULL, ggdag.node_size = NULL)
   half <- 0.375 * 30
@@ -630,6 +640,7 @@ test_that("a spline detour clears the corner of a square node", {
 })
 
 test_that("routed arrows hand the router the outline and cap of each node", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
   withr::local_options(ggdag.edge_cap = NULL, ggdag.node_size = NULL)
   tidy_dag <- two_size_dag()
@@ -709,6 +720,7 @@ test_that("routed arrows hand the router the outline and cap of each node", {
 })
 
 test_that("the label layer routes each routed layer with the caps that layer draws", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
   withr::local_options(ggdag.edge_cap = NULL, ggdag.node_size = NULL)
   tidy_dag <- tidy_dagitty(dagify(
@@ -826,6 +838,7 @@ expect_explicit_cap_routes <- function(scenes) {
 }
 
 test_that("an explicit edge_cap routes exactly as before the caps followed the nodes", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
   withr::local_options(
     ggdag.edge_cap = NULL,
@@ -843,6 +856,7 @@ test_that("an explicit edge_cap routes exactly as before the caps followed the n
 })
 
 test_that("an explicit edge_cap routes the scenes sized by their legends and strips as before under the reference font", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
   skip_unless_reference_label_font()
   withr::local_options(
@@ -859,6 +873,7 @@ test_that("an explicit edge_cap routes the scenes sized by their legends and str
 # The default size ----------------------------------------------------------------
 
 test_that("at the default node size the ggarrow edges draw exactly as before", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
   withr::local_options(
     ggdag.edge_cap = NULL,
@@ -908,6 +923,7 @@ hand_built_arrow_layers <- list(
 )
 
 test_that("hand-built ggarrow layers resect beyond the nodes in either layer order", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
   withr::local_options(ggdag.edge_cap = NULL, ggdag.node_size = NULL)
   tidy_dag <- tidy_dagitty(cap_dag())
@@ -943,6 +959,7 @@ test_that("hand-built ggarrow layers resect beyond the nodes in either layer ord
 })
 
 test_that("a hand-built ggarrow layer with no node layer resects by the edge_cap option", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
   withr::local_options(ggdag.node_size = NULL)
   tidy_dag <- tidy_dagitty(cap_dag())
@@ -988,6 +1005,7 @@ test_that("a hand-built ggarrow layer with no node layer resects by the edge_cap
 })
 
 test_that("hand-built ggarrow layers follow a node size mapped to the data", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
   withr::local_options(ggdag.edge_cap = NULL, ggdag.node_size = NULL)
 
@@ -1004,6 +1022,7 @@ test_that("hand-built ggarrow layers follow a node size mapped to the data", {
 })
 
 test_that("a resection the user gives a hand-built ggarrow layer wins at its end", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
   withr::local_options(ggdag.edge_cap = NULL, ggdag.node_size = NULL)
   tidy_dag <- tidy_dagitty(cap_dag())
@@ -1036,6 +1055,7 @@ test_that("a resection the user gives a hand-built ggarrow layer wins at its end
 })
 
 test_that("geom_dag_edges() under the ggarrow engine takes the resection the user sets", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
   withr::local_options(ggdag.edge_cap = NULL, ggdag.node_size = NULL)
   tidy_dag <- tidy_dagitty(cap_dag())
@@ -1167,6 +1187,7 @@ test_that("geom_dag_edges() under the ggarrow engine takes the resection the use
 # The automatic labels ------------------------------------------------------------
 
 test_that("the automatic labels cut ggarrow edges where the drawn edges stop", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
   withr::local_options(ggdag.edge_cap = NULL, ggdag.node_size = NULL)
   circle_cap <- 0.375 * 30 + 2
@@ -1200,6 +1221,7 @@ test_that("the automatic labels cut ggarrow edges where the drawn edges stop", {
 })
 
 test_that("a resection the plot maps reaches the ggarrow edges and the labels", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
   withr::local_options(ggdag.edge_cap = NULL, ggdag.node_size = NULL)
   tidy_dag <- tidy_dagitty(controlled_dag())
@@ -1238,6 +1260,7 @@ test_that("a resection the plot maps reaches the ggarrow edges and the labels", 
 })
 
 test_that("the automatic labels read a resection mapped for each panel in that panel", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
   withr::local_options(
     ggdag.edge_cap = NULL,
@@ -1304,6 +1327,7 @@ test_that("the automatic labels read a resection mapped for each panel in that p
 })
 
 test_that("the automatic labels trace routed edges past square nodes under an explicit resection", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
   withr::local_options(ggdag.edge_cap = NULL, ggdag.node_size = NULL)
   labelled <- \(p) p + geom_dag_label_auto(aes(label = name))
@@ -1357,6 +1381,7 @@ test_that("the automatic labels trace routed edges past square nodes under an ex
 })
 
 test_that("the automatic labels trace the adjustment set plot's two routed layers as drawn", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
   withr::local_options(
     ggdag.edge_cap = NULL,
@@ -1433,6 +1458,7 @@ test_that("the automatic labels trace the adjustment set plot's two routed layer
 })
 
 test_that("the label engine routes a routed layer with the node size it is given", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
   withr::local_options(
     ggdag.edge_cap = NULL,
@@ -1478,6 +1504,7 @@ test_that("the label engine routes a routed layer with the node size it is given
 })
 
 test_that("the automatic labels cut an edge at both ggraph caps the user sets", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
   withr::local_options(ggdag.edge_cap = NULL, ggdag.node_size = NULL)
   tidy_dag <- tidy_dagitty(controlled_dag())

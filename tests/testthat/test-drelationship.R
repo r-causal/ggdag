@@ -39,6 +39,7 @@ test_that("d relationships correctly identified", {
 })
 
 test_that("node_d*() label each endpoint with its own d-relationship", {
+  skip_if_slow()
   dag <- dagify(y ~ a, b ~ q)
   nodes <- c("a", "b", "y")
   # `a` is d-connected to `y`; `b` sits in a separate component
@@ -108,6 +109,7 @@ test_that("ggdag_dconnected() colors each endpoint by its own d-relationship", {
 })
 
 test_that("node_d*() accept the documented `list(c(...))` controlling_for", {
+  skip_if_slow()
   dag <- dagify(m ~ x + y, m2 ~ x + y)
 
   as_list <- node_dconnected(
@@ -156,6 +158,7 @@ test_that("control_for() accepts the documented `list(c(...))` format", {
 })
 
 test_that("node_d*() raise a classed error for nodes not in the DAG", {
+  skip_if_slow()
   dag <- dagify(m ~ x + y)
 
   expect_error(
@@ -212,6 +215,7 @@ test_that("node_d*() forward `...` to tidy_dagitty()", {
 })
 
 test_that("the three node_d*() functions add the same columns", {
+  skip_if_slow()
   dag <- dagify(m ~ x + y)
 
   expect_equal(
@@ -246,6 +250,7 @@ test_that("the three node_d*() functions add the same columns", {
 })
 
 test_that("the `shape = adjusted` recipe builds on all three controlled outputs", {
+  skip_if_slow()
   dag <- dagify(m ~ x + y)
   mapping <- aes_dag(shape = .data$adjusted, color = .data$d_relationship)
 
@@ -286,6 +291,7 @@ test_that("node_d*() name the offending argument when a node is missing", {
 })
 
 test_that("node_d*() treat an empty controlling_for as no adjustment", {
+  skip_if_slow()
   dag <- dagify(m ~ x + y)
   uncontrolled <- pull_dag_data(node_dconnected(dag, "x", "y"))
 

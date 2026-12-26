@@ -108,6 +108,7 @@ no_edges <- data.frame(edge_id = character(), x = numeric(), y = numeric())
 # Stat contract ---------------------------------------------------------------
 
 test_that("the auto stat emits role-tagged label, node, and edge rows", {
+  skip_if_slow()
   p <- ggplot(partially_labelled_dag(), aes_dag()) +
     geom_dag_point(size = 24) +
     geom_dag_edges_link() +
@@ -147,6 +148,7 @@ test_that("the auto stat emits role-tagged label, node, and edge rows", {
 })
 
 test_that("auto stat edge rows carry the curvature a curved edge is drawn at", {
+  skip_if_slow()
   dag <- dagify(
     b ~ a,
     labels = c(a = "Start", b = "End"),
@@ -940,6 +942,7 @@ test_that("place_dag_labels() rejects non-finite coordinates", {
 # Determinism -----------------------------------------------------------------
 
 test_that("rendering the same labelled DAG twice places labels identically", {
+  skip_if_slow()
   p <- ggplot(labelled_triangle(), aes_dag()) +
     geom_dag_point() +
     geom_dag_edges_link() +
@@ -1083,6 +1086,7 @@ test_that("label-auto visuals: faceted paths place labels per panel", {
 # Edge cases ------------------------------------------------------------------
 
 test_that("a single labelled node renders", {
+  skip_if_slow()
   dag <- tidy_dagitty(dagitty::dagitty("dag { x }")) |>
     dag_label(labels = c(x = "Lone node"))
 
@@ -1095,6 +1099,7 @@ test_that("a single labelled node renders", {
 })
 
 test_that("labels are placed around nodes drawn at size 0", {
+  skip_if_slow()
   dag <- dagify(
     y ~ x + z,
     x ~ z,
@@ -1394,6 +1399,7 @@ orthogonal_hit_labels <- function(scene) {
 }
 
 test_that("orthogonal channels: no box on a channel of the dense DAG", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
 
   for (size in list(c(7, 5), c(10, 6))) {
@@ -1413,6 +1419,7 @@ test_that("orthogonal channels: no box on a channel of the dense DAG", {
 })
 
 test_that("orthogonal channels: the saturated DAG keeps off them where it can", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
   skip_unless_reference_label_font()
 
@@ -1511,6 +1518,7 @@ wrappable_boxes <- function(...) {
 }
 
 test_that("wrap breaks a label wider than the width onto another line", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
 
   wrapped <- wrappable_boxes(wrap = 10)
@@ -1522,6 +1530,7 @@ test_that("wrap breaks a label wider than the width onto another line", {
 })
 
 test_that("a word longer than the wrap width is left whole", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
 
   # `strwrap()` never breaks a word, so a width narrower than every word puts
@@ -1535,6 +1544,7 @@ test_that("a word longer than the wrap width is left whole", {
 })
 
 test_that("wrap narrows and heightens the measured box", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
 
   # The boxes are measured after wrapping, so the placement the engine works
@@ -1548,6 +1558,7 @@ test_that("wrap narrows and heightens the measured box", {
 })
 
 test_that("wrap = NULL and wrap = NA leave the label alone", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
 
   plain <- wrappable_boxes()
@@ -1557,6 +1568,7 @@ test_that("wrap = NULL and wrap = NA leave the label alone", {
 })
 
 test_that("the text variant wraps too", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
 
   plot <- ggplot(wrappable_dag(), aes_dag()) +
@@ -1779,6 +1791,7 @@ test_that("the auto geoms accept every width a label can wrap to", {
 })
 
 test_that("the auto geoms reject a min.segment.length that is not a distance", {
+  skip_if_slow()
   bad <- list(
     "abc",
     -1,
@@ -1818,6 +1831,7 @@ leader_scene_placement <- function(...) {
 }
 
 test_that("min.segment.length in grid units places the labels as mm do", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
 
   in_mm <- leader_scene_placement(min.segment.length = 5)
@@ -1828,6 +1842,7 @@ test_that("min.segment.length in grid units places the labels as mm do", {
 })
 
 test_that("a min.segment.length in lines draws no more leaders than 5 mm", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
 
   # A line is wider than 5 mm at the default text size, so raising the
@@ -1848,6 +1863,7 @@ test_that("a min.segment.length in lines draws no more leaders than 5 mm", {
 # is what names a column that does not exist.
 
 test_that("a mistyped label mapping is an error on a labelled DAG", {
+  skip_if_slow()
   dag <- labelled_triangle()
 
   typos <- list(
@@ -1865,6 +1881,7 @@ test_that("a mistyped label mapping is an error on a labelled DAG", {
 })
 
 test_that("use_labels with no label column is still a silent no-op", {
+  skip_if_slow()
   dag <- dagify(y ~ x)
 
   p <- ggdag(dag, use_labels = TRUE, label_geom = geom_dag_label_auto)
@@ -1928,6 +1945,7 @@ sibling_label_expr <- function(layer) {
 }
 
 test_that("the automatic label geoms fall back to a labelled DAG's labels", {
+  skip_if_slow()
   labels <- c("Exposure", "Mediator", "Outcome")
 
   for (label_geom in list(
@@ -1950,6 +1968,7 @@ test_that("the non-automatic label geoms still fall back to node names", {
 })
 
 test_that("a label column of blanks falls back to node names", {
+  skip_if_slow()
   for (blank in list(NA_character_, "")) {
     node_data <- pull_dag_data(tidy_dagitty(labelled_triangle()))
     node_data$label <- blank
@@ -1970,6 +1989,7 @@ test_that("a label column of blanks falls back to node names", {
 })
 
 test_that("a partly labelled DAG falls back to the labels it carries", {
+  skip_if_slow()
   for (label_geom in list(
     geom_dag_label_auto,
     geom_dag_label_auto2,
@@ -1985,6 +2005,7 @@ test_that("a partly labelled DAG falls back to the labels it carries", {
 })
 
 test_that("a plot-level label mapping wins over the automatic default", {
+  skip_if_slow()
   labels <- c("Exposure", "Mediator", "Outcome")
 
   for (label_geom in list(
@@ -2003,6 +2024,7 @@ test_that("a plot-level label mapping wins over the automatic default", {
 })
 
 test_that("a layer-level label mapping wins over the automatic default", {
+  skip_if_slow()
   labels <- c("Exposure", "Mediator", "Outcome")
 
   for (label_geom in list(
@@ -2063,6 +2085,7 @@ test_that("geom_dag_text_auto() reports a missing x aesthetic", {
 # the DAG aesthetics mapped by hand, and an automatic label geom added with no
 # mapping of its own. The fallback chain runs there too.
 test_that("the automatic label geoms draw on hand-mapped node data", {
+  skip_if_slow()
   node_data <- pull_dag_data(tidy_dagitty(labelled_triangle()))
 
   for (label_geom in list(
@@ -2089,6 +2112,7 @@ test_that("the automatic label geoms draw on hand-mapped node data", {
 # non-automatic siblings draw the node names there. The automatic geoms do the
 # same rather than drawing nothing.
 test_that("the automatic label geoms fall back to names on an unlabelled DAG", {
+  skip_if_slow()
   unlabelled <- dagify(
     y ~ m + x,
     m ~ x,

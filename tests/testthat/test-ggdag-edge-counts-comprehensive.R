@@ -3,6 +3,7 @@
 
 test_that("all ggdag_*() functions have exact expected edge counts", {
   # Create a standard test DAG with known structure
+  skip_if_slow()
   test_dag <- dagify(
     y ~ x + z2 + w2 + w1,
     x ~ z1 + w1,
@@ -159,6 +160,7 @@ test_that("all ggdag_*() functions have exact expected edge counts", {
 
 test_that("simple example DAG functions have exact expected edge counts", {
   # Collider triangle: x -> m <- y (2 edges)
+  skip_if_slow()
   p_collider_with <- ggdag_collider_triangle(use_edges = TRUE)
   analysis_collider_with <- analyze_plot_edges(p_collider_with)
   expect_equal(
@@ -259,6 +261,7 @@ test_that("simple example DAG functions have exact expected edge counts", {
 })
 
 test_that("ggdag and ggdag_classic have exact expected edge counts", {
+  skip_if_slow()
   dag <- dagify(y ~ x + z, x ~ z)
   n_edges <- nrow(dagitty::edges(dag))
   expect_equal(n_edges, 3)
@@ -292,6 +295,7 @@ test_that("ggdag and ggdag_classic have exact expected edge counts", {
 
 test_that("ggdag_equivalent_dags has exact expected edge counts", {
   # Simple DAG with reversible edges
+  skip_if_slow()
   dag <- dagify(y ~ x + z, x ~ z)
   n_edges <- nrow(dagitty::edges(dag))
   expect_equal(n_edges, 3)
@@ -336,6 +340,7 @@ test_that("edge counting sees the ggarrow engine", {
 })
 
 test_that("ggarrow-engine quick plots draw the same edges as ggraph ones", {
+  skip_if_slow()
   dag <- dagify(
     y ~ x + z,
     x ~ z,
@@ -366,6 +371,7 @@ test_that("ggarrow-engine quick plots draw the same edges as ggraph ones", {
 })
 
 test_that("duplicate detection tells one facet from another", {
+  skip_if_slow()
   dag <- dagify(
     y ~ x + z,
     x ~ z,

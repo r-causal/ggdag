@@ -416,6 +416,7 @@ test_that("dag_saturate() carries adjusted nodes through", {
 })
 
 test_that("dag_saturate() treats all-NA stored coordinates as absent", {
+  skip_if_slow()
   withr::local_seed(1234)
   .dag <- dagify(y ~ x, x ~ z)
 
@@ -430,6 +431,7 @@ test_that("dag_saturate() treats all-NA stored coordinates as absent", {
 })
 
 test_that("dag_saturate() labels a node whose only edge is bidirected", {
+  skip_if_slow()
   withr::local_seed(1234)
   .saturated_dag <- dag_saturate(dagify(
     x ~ y,
@@ -685,6 +687,7 @@ test_that("dag_prune() rejects an edges specification that names no edge", {
 test_that("dag_saturate() passes the time-ordered layout's own arguments on", {
   # The size guard tells the reader to set `force_y = FALSE`, so every entry
   # point that lays a DAG out time-ordered takes it
+  skip_if_slow()
   dag <- dagify(y ~ x + z, x ~ z, w ~ y)
   evenly <- tidy_node_coords(dag_saturate(dag, force_y = FALSE))
   expect_false(identical(evenly, tidy_node_coords(dag_saturate(dag))))

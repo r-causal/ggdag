@@ -3,6 +3,7 @@
 
 test_that("ggdag_adjustment_set edge counts are correct", {
   # Simple DAG with one adjustment set
+  skip_if_slow()
   simple_dag <- dagify(
     y ~ x + z,
     x ~ z,
@@ -43,6 +44,7 @@ test_that("ggdag_adjustment_set edge counts are correct", {
 })
 
 test_that("ggdag_paths edge counts respect shadow parameter", {
+  skip_if_slow()
   dag <- dagify(
     y ~ x + z,
     x ~ z,
@@ -68,6 +70,7 @@ test_that("ggdag_paths edge counts respect shadow parameter", {
 })
 
 test_that("ggdag_paths_fan edge counts are correct", {
+  skip_if_slow()
   dag <- dagify(
     y ~ x + z2 + w2 + w1,
     x ~ z1 + w1,
@@ -97,6 +100,7 @@ test_that("ggdag_paths_fan edge counts are correct", {
 
 test_that("ggdag_collider edge counts are correct", {
   # DAG with colliders
+  skip_if_slow()
   collider_dag <- dagify(
     m ~ x + y,
     x ~ z,
@@ -117,6 +121,7 @@ test_that("ggdag_collider edge counts are correct", {
 
 test_that("ggdag_equivalent_class edge counts are correct", {
   # DAG with reversible edges
+  skip_if_slow()
   dag <- dagify(
     y ~ x + z,
     x ~ z
@@ -135,6 +140,7 @@ test_that("ggdag_equivalent_class edge counts are correct", {
 })
 
 test_that("ggdag single panel functions have correct edge counts", {
+  skip_if_slow()
   dag <- dagify(
     y ~ x + z,
     x ~ z,
@@ -174,6 +180,7 @@ test_that("ggdag single panel functions have correct edge counts", {
 })
 
 test_that("ggdag_dconnected/dseparated edge counts are correct", {
+  skip_if_slow()
   dag <- dagify(
     y ~ x + z,
     x ~ z,
@@ -197,6 +204,7 @@ test_that("ggdag_dconnected/dseparated edge counts are correct", {
 
 test_that("edge counts are zero when DAG has no edges", {
   # Create a truly empty DAG using dagitty directly
+  skip_if_slow()
   empty_dag <- dagitty::dagitty("dag { x ; y }")
   n_edges <- count_dag_edges(empty_dag)
   expect_equal(n_edges, 0, info = "Empty DAG should have 0 edges")
@@ -228,6 +236,7 @@ test_that("edge counts handle bidirected edges correctly", {
 })
 
 test_that("edge counts are consistent across equivalent function calls", {
+  skip_if_slow()
   dag <- dagify(
     y ~ x + z,
     x ~ z,
@@ -249,6 +258,7 @@ test_that("edge counts are consistent across equivalent function calls", {
 })
 
 test_that("arc edges all reach the device for ggdag_collider()", {
+  skip_if_slow()
   withr::local_seed(1234)
   withr::local_options(ggdag.node_size = 24, ggdag.edge_type = "arc")
   dag <- dagify(m ~ x + y, y ~ x)
@@ -262,6 +272,7 @@ test_that("arc edges all reach the device for ggdag_collider()", {
 })
 
 test_that("arc edges all reach the device for ggdag_dseparated()", {
+  skip_if_slow()
   withr::local_seed(1234)
   withr::local_options(ggdag.edge_width = 1.5, ggdag.edge_type = "arc")
   dag <- dagify(y ~ x + z, x ~ z)

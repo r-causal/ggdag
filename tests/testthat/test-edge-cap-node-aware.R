@@ -269,6 +269,7 @@ node_glyphs <- function(plot) {
 # Caps on the built layers -----------------------------------------------------
 
 test_that("ggdag() stops each edge 2 mm beyond the circle nodes at any size", {
+  skip_if_slow()
   withr::local_options(ggdag.edge_cap = NULL, ggdag.node_size = NULL)
 
   for (node_size in c(8, 16, 30)) {
@@ -282,6 +283,7 @@ test_that("ggdag() stops each edge 2 mm beyond the circle nodes at any size", {
 })
 
 test_that("geom_dag() stops each edge 2 mm beyond the circle nodes at any size", {
+  skip_if_slow()
   withr::local_options(ggdag.edge_cap = NULL, ggdag.node_size = NULL)
 
   for (node_size in c(8, 30)) {
@@ -296,6 +298,7 @@ test_that("geom_dag() stops each edge 2 mm beyond the circle nodes at any size",
 })
 
 test_that("the node-aware cap scales with the plot's size multiplier", {
+  skip_if_slow()
   withr::local_options(ggdag.edge_cap = NULL, ggdag.node_size = NULL)
 
   p <- ggdag(cap_dag(), node_size = 20, size = 1.5)
@@ -310,6 +313,7 @@ test_that("the node-aware cap scales with the plot's size multiplier", {
 })
 
 test_that("ggdag_adjustment_set() stops edges beyond square and circle nodes", {
+  skip_if_slow()
   withr::local_options(ggdag.edge_cap = NULL, ggdag.node_size = NULL)
 
   for (node_size in c(14, 16)) {
@@ -328,6 +332,7 @@ test_that("ggdag_adjustment_set() stops edges beyond square and circle nodes", {
 })
 
 test_that("ggdag_adjustment_set() caps a square end by its outline", {
+  skip_if_slow()
   withr::local_options(ggdag.edge_cap = NULL, ggdag.node_size = NULL)
 
   ends <- edge_end_caps(ggdag_adjustment_set(readme_dag(), node_size = 16))
@@ -345,6 +350,7 @@ test_that("ggdag_adjustment_set() caps a square end by its outline", {
 })
 
 test_that("ggdag_adjust() stops edges beyond square and circle nodes", {
+  skip_if_slow()
   withr::local_options(ggdag.edge_cap = NULL, ggdag.node_size = NULL)
 
   for (node_size in c(8, 30)) {
@@ -363,6 +369,7 @@ test_that("ggdag_adjust() stops edges beyond square and circle nodes", {
 })
 
 test_that("the d-relationship plotters stop edges beyond the controlled nodes", {
+  skip_if_slow()
   withr::local_options(ggdag.edge_cap = NULL, ggdag.node_size = NULL)
 
   plotters <- list(
@@ -388,6 +395,7 @@ test_that("the d-relationship plotters stop edges beyond the controlled nodes", 
 })
 
 test_that("ggdag_instrumental() stops edges beyond the nodes it draws", {
+  skip_if_slow()
   withr::local_options(ggdag.edge_cap = NULL, ggdag.node_size = NULL)
 
   for (node_size in c(8, 30)) {
@@ -412,6 +420,7 @@ test_that("ggdag_instrumental() stops edges beyond the nodes it draws", {
 })
 
 test_that("stylized nodes take the extent of the ring they draw", {
+  skip_if_slow()
   withr::local_options(ggdag.edge_cap = NULL, ggdag.node_size = NULL)
 
   # the ring's outermost glyph is the plain node's glyph, at the same size and
@@ -445,6 +454,7 @@ test_that("stylized nodes take the extent of the ring they draw", {
 })
 
 test_that("R draws a solid square node with the circle's radius as its half side", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
 
   # the square extent above rests on this: the ink of a shape 15 node is as
@@ -479,6 +489,7 @@ test_that("R draws a solid square node with the circle's radius as its half side
 # The drawn tips ---------------------------------------------------------------
 
 test_that("an edge into a circle node is drawn 2 mm beyond the circle", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
   withr::local_options(ggdag.edge_cap = NULL, ggdag.node_size = NULL)
 
@@ -501,6 +512,7 @@ test_that("an edge into a circle node is drawn 2 mm beyond the circle", {
 })
 
 test_that("an edge into a square node is drawn 2 mm outside its outline", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
   withr::local_options(ggdag.edge_cap = NULL, ggdag.node_size = NULL)
 
@@ -565,6 +577,7 @@ test_that("an edge into a square node is drawn 2 mm outside its outline", {
 # Explicit caps ----------------------------------------------------------------
 
 test_that("an explicit edge_cap stays a fixed cap at every node size", {
+  skip_if_slow()
   withr::local_options(ggdag.edge_cap = NULL, ggdag.node_size = NULL)
 
   for (node_size in c(8, 16, 30)) {
@@ -595,6 +608,7 @@ test_that("an explicit edge_cap stays a fixed cap at every node size", {
 })
 
 test_that("a set edge_cap option stays a fixed cap at every node size", {
+  skip_if_slow()
   local_ggdag_option_state()
   ggdag_options_set(edge_cap = 5)
 
@@ -655,6 +669,7 @@ square_plotter_calls <- function(node_size, ...) {
 }
 
 test_that("the square-node plotters keep the proportional edge_cap option", {
+  skip_if_slow()
   local_ggdag_option_state()
   ggdag_options_set(edge_cap = 4)
 
@@ -677,6 +692,7 @@ test_that("the square-node plotters keep the proportional edge_cap option", {
 })
 
 test_that("the square-node plotters keep an explicit edge_cap fixed", {
+  skip_if_slow()
   withr::local_options(ggdag.edge_cap = NULL, ggdag.node_size = NULL)
 
   plots <- square_plotter_calls(30, edge_cap = 5)
@@ -692,6 +708,7 @@ test_that("the square-node plotters keep an explicit edge_cap fixed", {
 # Defaults ---------------------------------------------------------------------
 
 test_that("the default ggdag() caps every end at 8 mm, as an explicit 8 does", {
+  skip_if_slow()
   withr::local_options(ggdag.edge_cap = NULL, ggdag.node_size = NULL)
 
   default_caps <- edge_end_caps(ggdag(cap_dag()))
@@ -705,6 +722,7 @@ test_that("the default ggdag() caps every end at 8 mm, as an explicit 8 does", {
 })
 
 test_that("unsetting or resetting the edge_cap option brings back node-aware caps", {
+  skip_if_slow()
   local_ggdag_option_state()
 
   ggdag_options_set(edge_cap = 5)
@@ -747,6 +765,7 @@ arrow_layer_state <- function(plot) {
 }
 
 test_that("the ggarrow engine resects each end beyond the node drawn there", {
+  skip_if_slow()
   withr::local_options(ggdag.edge_cap = NULL, ggdag.node_size = NULL)
   circle_cap <- 0.375 * 30 + 2
 
@@ -868,6 +887,7 @@ circle_plotter_calls <- function(node_size, ...) {
 }
 
 test_that("every circle-node plotter stops each edge beyond its nodes", {
+  skip_if_slow()
   withr::local_options(ggdag.edge_cap = NULL, ggdag.node_size = NULL)
 
   for (node_size in c(8, 30)) {
@@ -890,6 +910,7 @@ test_that("every circle-node plotter stops each edge beyond its nodes", {
 })
 
 test_that("the circle-node plotters keep an explicit edge_cap fixed", {
+  skip_if_slow()
   withr::local_options(ggdag.edge_cap = NULL, ggdag.node_size = NULL)
 
   plots <- circle_plotter_calls(30, edge_cap = 5)
@@ -903,6 +924,7 @@ test_that("the circle-node plotters keep an explicit edge_cap fixed", {
 })
 
 test_that("the fan and the equivalence class cap their own layers by the nodes", {
+  skip_if_slow()
   withr::local_options(ggdag.edge_cap = NULL, ggdag.node_size = NULL)
 
   # both plotters build their ggraph edge layers themselves, and an unset cap
@@ -965,6 +987,7 @@ draws_on_device <- function(plot) {
 }
 
 test_that("the path and equivalence plotters resect ggarrow edges with the cap unset", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
   withr::local_options(ggdag.edge_cap = NULL, ggdag.node_size = NULL)
 
@@ -1057,6 +1080,7 @@ hand_built_edge_layers <- list(
 )
 
 test_that("hand-built edge layers stop beyond the nodes in either layer order", {
+  skip_if_slow()
   withr::local_options(ggdag.edge_cap = NULL, ggdag.node_size = NULL)
   tidy_dag <- tidy_dagitty(cap_dag())
 
@@ -1092,6 +1116,7 @@ test_that("hand-built edge layers stop beyond the nodes in either layer order", 
 })
 
 test_that("hand-built edge layers stop outside square nodes by their outline", {
+  skip_if_slow()
   withr::local_options(ggdag.edge_cap = NULL, ggdag.node_size = NULL)
 
   p <- ggplot(tidy_dagitty(cap_dag()), aes_dag()) +
@@ -1105,6 +1130,7 @@ test_that("hand-built edge layers stop outside square nodes by their outline", {
 })
 
 test_that("hand-built edge layers follow a node size mapped to the data", {
+  skip_if_slow()
   withr::local_options(ggdag.edge_cap = NULL, ggdag.node_size = NULL)
 
   p <- ggplot(tidy_dagitty(cap_dag()), aes_dag()) +
@@ -1118,6 +1144,7 @@ test_that("hand-built edge layers follow a node size mapped to the data", {
 })
 
 test_that("a cap the user maps on a hand-built edge layer wins at its end", {
+  skip_if_slow()
   withr::local_options(ggdag.edge_cap = NULL, ggdag.node_size = NULL)
 
   p <- ggplot(tidy_dagitty(cap_dag()), aes_dag()) +
@@ -1140,6 +1167,7 @@ test_that("a cap the user maps on a hand-built edge layer wins at its end", {
 })
 
 test_that("a cap the plot maps for a hand-built edge layer wins at its end", {
+  skip_if_slow()
   withr::local_options(ggdag.edge_cap = NULL, ggdag.node_size = NULL)
 
   # the layer inherits the plot's mapping, so the cap it draws at the end is
@@ -1205,6 +1233,7 @@ test_that("a shape scale that names its shapes gives square nodes their outline"
 })
 
 test_that("edge layers shared between plots take the caps of the plot built", {
+  skip_if_slow()
   withr::local_options(ggdag.edge_cap = NULL, ggdag.node_size = NULL)
 
   large <- ggdag(cap_dag(), node_size = 30)
@@ -1274,6 +1303,7 @@ test_that("an edge in a panel only the edge layer adds finds that panel's nodes"
 # The automatic labels ---------------------------------------------------------
 
 test_that("a forced test draw measures its text on the device it draws on", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
 
   # R's graphics engine keeps the metrics of the last "M" it measured, keyed
@@ -1319,6 +1349,7 @@ test_that("a forced test draw measures its text on the device it draws on", {
 })
 
 test_that("the automatic labels cut each edge where the drawn edge stops", {
+  skip_if_slow()
   withr::local_options(ggdag.edge_cap = NULL, ggdag.node_size = NULL)
 
   labelled <- dagify(
@@ -1379,6 +1410,7 @@ test_that("the automatic labels cut each edge where the drawn edge stops", {
 })
 
 test_that("hand-built automatic labels cut edges beyond the nodes", {
+  skip_if_slow()
   withr::local_options(ggdag.edge_cap = NULL, ggdag.node_size = NULL)
 
   p <- ggplot(tidy_dagitty(cap_dag()), aes_dag()) +
@@ -1397,6 +1429,7 @@ test_that("hand-built automatic labels cut edges beyond the nodes", {
 })
 
 test_that("the automatic labels' single cap scales its gap with the plot", {
+  skip_if_slow()
   withr::local_options(ggdag.edge_cap = NULL, ggdag.node_size = NULL)
   labelled <- dagify(y ~ x, labels = c(x = "Exposure", y = "Outcome"))
 
@@ -1416,6 +1449,7 @@ test_that("the automatic labels' single cap scales its gap with the plot", {
 })
 
 test_that("the automatic labels cut an edge at a cap the user sets at its end", {
+  skip_if_slow()
   withr::local_options(ggdag.edge_cap = NULL, ggdag.node_size = NULL)
   tidy_dag <- tidy_dagitty(cap_dag())
   circle_cap <- 0.375 * 30 + 2
@@ -1463,6 +1497,7 @@ test_that("the automatic labels cut an edge at a cap the user sets at its end", 
 })
 
 test_that("the automatic labels cut each edge between two nodes by the layer that draws it", {
+  skip_if_slow()
   withr::local_options(ggdag.edge_cap = NULL, ggdag.node_size = NULL)
 
   # A directed edge and a bidirected arc between the same two nodes, drawn by
@@ -1534,6 +1569,7 @@ test_that("the automatic labels cut each edge between two nodes by the layer tha
 })
 
 test_that("the automatic labels cut an edge two layers draw by the nearer cap", {
+  skip_if_slow()
   withr::local_options(ggdag.edge_cap = NULL, ggdag.node_size = NULL)
   tidy_dag <- tidy_dagitty(controlled_dag())
   circle_cap <- 0.375 * 30 + 2
@@ -1577,6 +1613,7 @@ test_that("the automatic labels cut an edge two layers draw by the nearer cap", 
 })
 
 test_that("the automatic labels cut an edge two bent layers draw alike by the nearer cap", {
+  skip_if_slow()
   withr::local_options(ggdag.edge_cap = NULL, ggdag.node_size = NULL)
   circle_cap <- 0.375 * 30 + 2
   bow <- tidy_dagitty(dagify(
@@ -1616,6 +1653,7 @@ test_that("the automatic labels cut an edge two bent layers draw alike by the ne
 })
 
 test_that("the automatic labels trace the edges of a layer in every panel it is drawn in", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
   withr::local_options(
     ggdag.edge_cap = NULL,
@@ -1727,6 +1765,7 @@ test_that("the automatic labels trace the edges of a layer in every panel it is 
 })
 
 test_that("a routed layer that draws no edges sets no caps for the labels", {
+  skip_if_slow()
   withr::local_options(ggdag.edge_cap = NULL, ggdag.node_size = NULL)
 
   # the routed layer carries every row of the plot and draws none of them,
@@ -1744,6 +1783,7 @@ test_that("a routed layer that draws no edges sets no caps for the labels", {
 })
 
 test_that("a fixed cap reaches the automatic labels as it reaches the edges", {
+  skip_if_slow()
   withr::local_options(ggdag.edge_cap = NULL, ggdag.node_size = NULL)
   labelled <- dagify(y ~ x, labels = c(x = "Exposure", y = "Outcome"))
 

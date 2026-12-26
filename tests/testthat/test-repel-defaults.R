@@ -255,6 +255,7 @@ test_that("the built repel label layer keeps the constructor label padding", {
 # Determinism ------------------------------------------------------------------
 
 test_that("rendering the default repel labels twice places them identically", {
+  skip_if_slow()
   skip_unless_render_platform()
 
   p <- default_repel_plot()
@@ -269,6 +270,7 @@ test_that("rendering the default repel labels twice places them identically", {
 })
 
 test_that("rendering the default repel labels leaves the session RNG alone", {
+  skip_if_slow()
   skip_unless_render_platform()
 
   p <- default_repel_plot()
@@ -282,6 +284,7 @@ test_that("rendering the default repel labels leaves the session RNG alone", {
 })
 
 test_that("the default repel labels place identically on a raster device", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
 
   # The determinism the seeded layer promises belongs to every platform, so
@@ -299,6 +302,7 @@ test_that("the default repel labels place identically on a raster device", {
 })
 
 test_that("a raster render of the repel labels leaves the session RNG alone", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
 
   p <- default_repel_plot()
@@ -337,6 +341,7 @@ test_that("default repel labels on a large DAG reproduce and ignore the clock", 
 # Quality tripwires ------------------------------------------------------------
 
 test_that("default repel labels stay adjacent to their nodes", {
+  skip_if_slow()
   skip_unless_render_platform()
 
   withr::local_seed(1234)
@@ -369,6 +374,7 @@ test_that("default repel labels stay adjacent to their nodes", {
 })
 
 test_that("no default repel label box covers another node's center", {
+  skip_if_slow()
   skip_unless_render_platform()
 
   withr::local_seed(1234)

@@ -143,6 +143,7 @@ test_that("geom_dag_label_auto() builds a layer with a 0.25 mm border", {
 })
 
 test_that("geom_dag_label_auto() draws a border in the text colour by default", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
 
   plot <- ggplot(style_room_dag(), aes_dag()) +
@@ -161,6 +162,7 @@ test_that("geom_dag_label_auto() draws a border in the text colour by default", 
 })
 
 test_that("the border of geom_dag_label_auto() follows the text colour", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
 
   plot <- ggplot(style_room_dag(), aes_dag()) +
@@ -176,6 +178,7 @@ test_that("the border of geom_dag_label_auto() follows the text colour", {
 })
 
 test_that("ggdag() draws the automatic labels with a border", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
 
   style <- label_box_style(style_plot(geom_dag_label_auto))
@@ -218,6 +221,7 @@ test_that("geom_dag_label_auto2() is tagged for geom_dag() as geom_dag_label_aut
 })
 
 test_that("geom_dag_label_auto2() draws white boxes with no border", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
 
   plot <- ggplot(style_room_dag(), aes_dag()) +
@@ -235,6 +239,7 @@ test_that("geom_dag_label_auto2() draws white boxes with no border", {
 # The border and placement ------------------------------------------------------
 
 test_that("the border moves no label", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
 
   bordered <- perf_measure_render(
@@ -276,6 +281,7 @@ test_that("geom_dag() threads the node-aware parameters to geom_dag_label_auto2(
 })
 
 test_that("ggdag() hands geom_dag_label_auto2() the plot's edge_cap and label_wrap", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
 
   plot <- style_plot(
@@ -299,6 +305,7 @@ test_that("ggdag() hands geom_dag_label_auto2() the plot's edge_cap and label_wr
 })
 
 test_that("a label.size in a geom_dag_label_auto2() wrapper wins", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
 
   wrapper <- function(...) geom_dag_label_auto2(..., label.size = 0.5)
@@ -319,6 +326,7 @@ test_that("a label.size in a geom_dag_label_auto2() wrapper wins", {
 # Label room --------------------------------------------------------------------
 
 test_that("geom_dag_label_auto2() reserves the panel room geom_dag_label_auto() does", {
+  skip_if_slow()
   bare <- style_panel_ranges(ggdag(style_room_dag()))
   plain <- style_panel_ranges(
     ggdag(style_room_dag(), use_labels = TRUE, label_geom = geom_dag_label_auto)

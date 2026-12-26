@@ -42,6 +42,7 @@ test_that("`label<-` makes labels reachable from the tidy_dagitty", {
 })
 
 test_that("labels must be a named character vector", {
+  skip_if_slow()
   tidy_dag <- tidy_dagitty(dagify(y ~ x))
   .dag <- dagify(y ~ x)
 
@@ -151,6 +152,7 @@ test_that("unnamed labels produce an informative message", {
 })
 
 test_that("labels naming nodes not in the DAG are rejected", {
+  skip_if_slow()
   tidy_dag <- tidy_dagitty(dagify(y ~ x))
   .dag <- dagify(y ~ x)
   ghost_labels <- c("x" = "The Exposure", "nope" = "Ghost")

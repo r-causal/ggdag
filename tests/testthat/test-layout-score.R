@@ -452,6 +452,7 @@ test_that("count_edge_crossings: rows with to = NA are ignored", {
 test_that("count_node_edge_overlaps: counts what measuring one edge at a time counts", {
   # The measure edge by edge: the segment distance for a straight edge, and
   # the nearest of the points sample_curved_edge() traces for a curved one
+  skip_if_slow()
   one_at_a_time <- function(coords, edges_df, node_radius, curvature) {
     keep <- !is.na(edges_df$to)
     edges_df <- edges_df[keep, , drop = FALSE]

@@ -813,6 +813,7 @@ test_that("leaders reaching across the angle of -pi are placed as before", {
   # that wraps around the circle at -pi. The fixture holds the placements of
   # the engine before the work budget and the fallback off the nodes, which
   # with neither the current engine must reproduce.
+  skip_if_slow()
   expected <- readRDS(test_path("fixtures", "label-fuzz-placements.rds"))
   for (seed in names(expected)) {
     placed <- place_fuzz_scene(

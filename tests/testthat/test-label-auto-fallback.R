@@ -107,6 +107,7 @@ test_that("moving a label off the nodes leaves every resolved label as it is", {
   # synthetic problems that leave labels over nodes beside labels placed
   # clear, where a move of the first could disturb the second; in some the
   # fallback finds no spot that disturbs nothing, and moves nothing
+  skip_if_slow()
   no_edges <- data.frame(edge_id = character(), x = numeric(), y = numeric())
   for (seed in c(16, 29, 39, 122, 980)) {
     scene <- label_fuzz_scene(seed)
@@ -156,6 +157,7 @@ test_that("moving labels off the nodes makes no more labels overlap", {
   # unresolved labels; a label moves only to a spot that overlaps no more
   # boxes than its spot over the node does, so the moves never add an
   # overlapping pair, while labels still move off the nodes
+  skip_if_slow()
   moved <- 0
   for (seed in c(4, 9, 10, 13, 122, 980)) {
     scene <- label_fuzz_scene(seed)

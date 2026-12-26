@@ -167,6 +167,7 @@ test_that("scale_adjusted() supplies the alpha scales by default", {
   # see::plot.check_dag() maps `edge_alpha` to the adjustment status with
   # `scale_adjusted()` left to scale it. Without the edge alpha scale, ggraph
   # treats the status as a continuous alpha and fails to draw the edges.
+  skip_if_slow()
   scales <- scale_adjusted()
   aesthetics <- vapply(scales, \(scale) scale$aesthetics[[1]], character(1))
   expect_true(all(c("alpha", "edge_alpha") %in% aesthetics))

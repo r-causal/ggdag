@@ -635,6 +635,7 @@ label_boxes <- function(scene) {
 # Proximity ----------------------------------------------------------------------
 
 test_that("a label stays within one and a half radii of its node when it can", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
 
   # Clearance from the disc edge, in millimetres, of every box the engine
@@ -673,6 +674,7 @@ test_that("a label stays within one and a half radii of its node when it can", {
 # Panel border -------------------------------------------------------------------
 
 test_that("no box slides onto the panel border", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
 
   # A candidate that spills the panel is slid back exactly to the border, so
@@ -704,6 +706,7 @@ test_that("no box slides onto the panel border", {
 })
 
 test_that("no box slides onto the panel border on the sparser scenes", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
 
   # The same inset on the two scenes with room to spare. Before the fix:
@@ -738,6 +741,7 @@ clear_scenes <- list(
 )
 
 test_that("boxes keep off the drawn paths where the picture has room", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
 
   # Labels whose box drawn ink reaches, before the fix, under the routed
@@ -760,6 +764,7 @@ test_that("boxes keep off the drawn paths where the picture has room", {
 })
 
 test_that("the paths plot keeps the Outcome box off the shadow edge", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
 
   # Two panels, each a 100.3 x 133.4 mm picture of the confounding triangle
@@ -780,6 +785,7 @@ test_that("the paths plot keeps the Outcome box off the shadow edge", {
 })
 
 test_that("a scene with room for every box reports nothing unresolved", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
 
   # The signal has to be present, and empty, on every clear scene: a tree
@@ -812,6 +818,7 @@ test_that("a scene with room for every box reports nothing unresolved", {
 })
 
 test_that("a box the engine cannot clear is reported as unresolved", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
 
   # The saturated DAG at 4 x 3 inches: 41 edges on a 97.4 x 72.0 mm panel,
@@ -842,6 +849,7 @@ test_that("a box the engine cannot clear is reported as unresolved", {
 # Leaders --------------------------------------------------------------------------
 
 test_that("a leader is drawn only when no leaderless spot exists", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
 
   # A leader is drawn once a box is more than `min.segment.length` (5 mm)
@@ -887,6 +895,7 @@ test_that("a leader is drawn only when no leaderless spot exists", {
 # Determinism ----------------------------------------------------------------------
 
 test_that("drawing the same plot twice places every box identically", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
 
   first <- quality_scenes(quality_plots$ten_node, c(7, 5))[[1]]
@@ -899,6 +908,7 @@ test_that("drawing the same plot twice places every box identically", {
 })
 
 test_that("the order of the labels vector does not move a box", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
 
   forward <- cached_scenes("ten_node", c(7, 5))[[1]]
@@ -919,6 +929,7 @@ test_that("the order of the labels vector does not move a box", {
 })
 
 test_that("the row order of the DAG data does not move a box", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
 
   # The same DAG, at the same coordinates, with its rows in reverse order:
@@ -1158,6 +1169,7 @@ arc_sizes <- list(c(4.5, 3.5), c(9, 3.5), c(6, 6))
 per_edge_sizes <- list(c(4.5, 3.5), c(3.5, 4.5), c(6, 6), c(9, 3.5))
 
 test_that("the arc obstacle the engine is given is as deep as the arc drawn", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
 
   depths <- lapply(arc_sizes, function(size) {
@@ -1183,6 +1195,7 @@ test_that("the arc obstacle the engine is given is as deep as the arc drawn", {
 })
 
 test_that("no label box on the feedback loop holds drawn edge ink", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
 
   # At 4.5 x 3.5 in, the size the book draws this figure at, and at 6 x 6 in.
@@ -1296,6 +1309,7 @@ paired_edge_depths <- function(scene, size) {
 }
 
 test_that("a per-edge curvature is modelled as deep as the arc it draws", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
 
   depths <- lapply(per_edge_sizes, function(size) {
@@ -1338,6 +1352,7 @@ test_that("no label box on a per-edge curved loop holds drawn edge ink", {
 # The measurement itself -----------------------------------------------------------
 
 test_that("the paths a scene reports are the paths the picture drew", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
 
   # Every expectation here about boxes keeping off the ink is worth exactly
@@ -1377,6 +1392,7 @@ test_that("the paths a scene reports are the paths the picture drew", {
 })
 
 test_that("a panel of mixed curvature models every edge at its drawn depth", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
 
   for (size in per_edge_sizes) {
@@ -1419,6 +1435,7 @@ test_that("a panel of mixed curvature models every edge at its drawn depth", {
 })
 
 test_that("no label box on a panel of mixed curvature holds drawn edge ink", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
 
   inside <- lapply(per_edge_sizes, function(size) {

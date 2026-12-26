@@ -12,6 +12,7 @@ quarter_span <- c(-0.5, 0.5)
 
 test_that("ggdag() expands a zero-range y axis", {
   # The placeholder without the additive expansion is c(-0.1, 0.1).
+  skip_if_slow()
   ranges <- built_ranges(ggdag(flat_chain_dag()))
 
   expect_equal(ranges$y, quarter_span, tolerance = 1e-8)
@@ -55,6 +56,7 @@ test_that("ggdag_drelationship() expands a zero-range y axis", {
 
 test_that("ggdag_equivalent_dags() expands a zero-range y axis", {
   # The placeholder without the additive expansion is c(-0.25, 0.25).
+  skip_if_slow()
   ranges <- built_ranges(ggdag_equivalent_dags(flat_chain_dag()))
 
   expect_equal(ranges$y, quarter_span, tolerance = 1e-8)
@@ -101,6 +103,7 @@ test_that("plots with two non-degenerate axes keep their expansion", {
   # expectation is derived from what the layers of the built plot draw rather
   # than written out, so this block follows the layout instead of pinning the
   # coordinates one layout gives today.
+  skip_if_slow()
   expanded <- function(limits, fraction) {
     limits + c(-1, 1) * fraction * diff(limits)
   }
@@ -181,6 +184,7 @@ test_that("a pair level to within noise takes the additive expansion", {
 })
 
 test_that("a pair level to within noise is drawn level at every size", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
 
   p <- ggdag(circle_pair_dag(), layout = "circle")

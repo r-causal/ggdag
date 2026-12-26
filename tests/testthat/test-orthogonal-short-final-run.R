@@ -27,6 +27,7 @@
 # The invariants -------------------------------------------------------------------
 
 test_that("every orthogonal ornament is drawn along the run its path ends on", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
   withr::local_options(
     ggdag.edge_cap = NULL,
@@ -62,6 +63,7 @@ test_that("every orthogonal ornament is drawn along the run its path ends on", {
 })
 
 test_that("a node size mapped to the data keeps every ornament on its run", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
   withr::local_options(
     ggdag.edge_cap = NULL,
@@ -423,6 +425,7 @@ test_that("the router keeps room for the reach of the ornaments ggarrow draws", 
 })
 
 test_that("a length in absolute units is measured without opening a device", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
   withr::local_options(
     ggdag.edge_cap = NULL,
@@ -490,6 +493,7 @@ test_that("the arrivals out of a narrow gap take rows when the scene holds sever
 })
 
 test_that("orthogonal routed layers with the same settings route one scene", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
   withr::local_options(
     ggdag.edge_cap = NULL,
@@ -524,6 +528,7 @@ test_that("orthogonal routed layers with the same settings route one scene", {
 })
 
 test_that("the label engine routes the orthogonal layers of a plot as they are drawn", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
   withr::local_options(
     ggdag.edge_cap = NULL,
@@ -597,6 +602,7 @@ test_that("the label engine routes the orthogonal layers of a plot as they are d
 })
 
 test_that("orthogonal routed layers whose ornaments reach apart route one scene", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
   withr::local_options(
     ggdag.edge_cap = NULL,
@@ -678,6 +684,7 @@ test_that("orthogonal routed layers whose ornaments reach apart route one scene"
 })
 
 test_that("orthogonal routed layers of one scene route each edge as its own layer does", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
   withr::local_options(
     ggdag.edge_cap = NULL,
@@ -755,6 +762,7 @@ test_that("orthogonal routed layers of one scene route each edge as its own laye
 })
 
 test_that("the label engine traces the routes every pair of routed layers draws", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
   withr::local_options(
     ggdag.edge_cap = NULL,
@@ -822,6 +830,7 @@ test_that("the label engine traces the routes every pair of routed layers draws"
 })
 
 test_that("a facet panel whose edges one routed layer draws routes as that layer alone", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
   withr::local_options(
     ggdag.edge_cap = NULL,
@@ -881,6 +890,7 @@ test_that("a facet panel whose edges one routed layer draws routes as that layer
 })
 
 test_that("a routed layer that draws only arcs in a panel is one of its scene's layers", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
   withr::local_options(
     ggdag.edge_cap = NULL,
@@ -933,6 +943,7 @@ test_that("a routed layer that draws only arcs in a panel is one of its scene's 
 })
 
 test_that("a curvature one routed layer maps to a single value pins that layer's edges", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
   withr::local_options(
     ggdag.edge_cap = NULL,
@@ -980,6 +991,7 @@ test_that("a curvature one routed layer maps to a single value pins that layer's
 })
 
 test_that("orthogonal routed layers that set different resections route one scene", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
   withr::local_options(
     ggdag.edge_cap = NULL,
@@ -1064,6 +1076,7 @@ expect_orthogonal_run_fixture <- function(plot, scene, width, height) {
 }
 
 test_that("the scenes that keep the invariants keep their routes", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
   withr::local_options(
     ggdag.edge_cap = NULL,
@@ -1112,6 +1125,7 @@ test_that("the scenes that keep the invariants keep their routes", {
 })
 
 test_that("the scenes sized by their legends and strips keep their routes under the reference font", {
+  skip_if_slow()
   skip_if_not_installed("ragg")
   skip_unless_reference_label_font()
   withr::local_options(

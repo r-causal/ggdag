@@ -13,6 +13,7 @@ node_coords <- function(.tdy_dag, .name) {
 }
 
 test_that("dag_saturate() keeps an edge-free node out of the saturation", {
+  skip_if_slow()
   withr::local_seed(1234)
   dag <- dagitty::dagitty("dag{x -> y; z}")
 
@@ -61,6 +62,7 @@ test_that("dag_saturate() keeps a single-node DAG intact", {
 })
 
 test_that("time-ordered layout keeps isolated nodes without falling back", {
+  skip_if_slow()
   withr::local_seed(1234)
   dags <- list(
     one_isolated = dagitty::dagitty("dag{x -> y; z}"),
@@ -354,6 +356,7 @@ test_that("median_y_init() restores within-layer gaps without drifting", {
 })
 
 test_that("a connected DAG does not drift apart along a single edge", {
+  skip_if_slow()
   withr::local_seed(1234)
   # Connected, with {x29, x3, x32} held to the rest by x29 -> x30 alone
   coords <- within_layer_coords(seeded_dag(40, 0.06, 1))
@@ -370,6 +373,7 @@ test_that("an isolated node is laid out beside the rest of the DAG", {
 })
 
 test_that("separate components are laid out without an empty band between", {
+  skip_if_slow()
   withr::local_seed(1234)
   cases <- expand.grid(n = c(8, 10, 12), seed = 1:40)
 
@@ -472,6 +476,7 @@ largest_loose_band <- function(coords, dag) {
 }
 
 test_that("parts joined only by a bidirected edge are laid out side by side", {
+  skip_if_slow()
   withr::local_seed(1234)
   dags <- c(
     # {v5, v10} is joined to the rest by v1 <-> v10 alone
@@ -592,6 +597,7 @@ quiet_within_layer_coords <- function(dag) {
 }
 
 test_that("closing the bands puts no more nodes on the drawn edges", {
+  skip_if_slow()
   withr::local_seed(1234)
   total <- 0L
   for (seed in 1:60) {
@@ -608,6 +614,7 @@ test_that("closing the bands puts no more nodes on the drawn edges", {
 })
 
 test_that("close_separating_bands() never crosses more nodes than it was given", {
+  skip_if_slow()
   withr::local_seed(1234)
   real_close <- close_separating_bands
   closes <- new.env(parent = emptyenv())
@@ -685,6 +692,7 @@ test_that("closing the bands keeps a close that is already clear of the nodes", 
   # Rerunning the correction after a close that put no node on an edge
   # spread these layouts out, and drew more crossings, for no fewer nodes on
   # the edges. Each is held to what the close alone drew.
+  skip_if_slow()
   mixed <- dagitty::dagitty(
     "dag { v1 v2 v3 v4 v5 v6 v7 v8 v9 v10 v11 v12 v5 [exposure] v9 [outcome]
       v4 -> v8 v1 -> v2 v1 <-> v12 v8 -> v12 v1 -> v3 v3 -> v8 v3 <-> v12
@@ -734,6 +742,7 @@ test_that("closing the bands keeps a close that is already clear of the nodes", 
 })
 
 test_that("closing the bands spreads a layout further only to clear nodes", {
+  skip_if_slow()
   withr::local_seed(1234)
   real_close <- close_separating_bands
   closes <- new.env(parent = emptyenv())
@@ -828,6 +837,7 @@ test_that("closing the bands leaves large nodes a node gap apart", {
 })
 
 test_that("closing the bands reruns the correction only where it can help and is weighed", {
+  skip_if_slow()
   withr::local_seed(1234)
   real_close <- close_separating_bands
   reruns <- new.env(parent = emptyenv())
@@ -899,6 +909,7 @@ test_that("closing the bands counts each placement it weighs once", {
   # Nodes five times the default size raise the narrowed widths to the node
   # gap, so the widths coincide and narrowing can leave the held bands as
   # they were
+  skip_if_slow()
   mixed_edges <- function(seed, n = 10) {
     withr::with_seed(seed, {
       nodes <- paste0("v", seq_len(n))

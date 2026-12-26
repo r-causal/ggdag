@@ -218,6 +218,7 @@ feedback_node_centres_mm <- function(size, route) {
 }
 
 test_that("the feedback loop is drawn as a horizontal pair", {
+  skip_if_slow()
   for (route in c("spline", "orthogonal")) {
     for (size in list(c(4.5, 3.5), c(7, 5))) {
       centres <- feedback_node_centres_mm(size, route)

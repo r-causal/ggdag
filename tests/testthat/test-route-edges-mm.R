@@ -2057,6 +2057,7 @@ test_that("a re-spread arch keeps its parallel-group offset only once", {
   # and translated sep_m / 2 = 3 mm inward. The re-spread waypoints already
   # carry that offset; applying it a second time pulled the arch back onto
   # pa -> t (0.60 mm apart at x = 60) and cost it its clearance.
+  skip_if_slow()
   scene <- repaired_arch_scene()
   scene$edges <- rbind(scene$edges, mm_edges("t", "pb"))
   res <- route_scene(scene)
@@ -2137,6 +2138,7 @@ count_paths_crossing <- function(p, q) {
 }
 
 test_that("skip edges of equal chord length route in name order and take opposite sides", {
+  skip_if_slow()
   ref <- route_scene(equal_skip_scene())
   expect_true(all(ref$meta$routed[1:2]))
   expect_equal(ref$meta$mode[1:2], c("interior", "interior"))
@@ -2255,6 +2257,7 @@ test_that("a route through a tangle takes the interior rather than a deep arch",
   # the cost of 28 mm of extra path and a sagitta of 0.27. Charging the
   # first crossing in full and halving each further one leaves the interior
   # slot 9 mm above b1 as the cheaper route, at 1.3 mm of excess.
+  skip_if_slow()
   scene <- dense_span_scene()
   res <- route_scene(scene)
   i <- match("s->t", edge_labels(scene$edges))
@@ -2718,6 +2721,7 @@ test_that("the head nudge is continuous with straight and clears the head at eve
   # by at most 0.2 mm per 0.1 mm of slide, keeps exactly one waypoint while
   # routed, keeps the head centre 2.8 mm off, and is straight once the
   # centre is more than 2.8 mm from the chord.
+  skip_if_slow()
   prev <- NULL
   for (y in seq(58.5, 64.5, by = 0.1)) {
     scene <- head_on_chord_scene(y)
@@ -3054,6 +3058,7 @@ canonical_label <- function(scene, i, panel) {
 }
 
 test_that("canonical DAGs: hit chords are routed, endpoints exact", {
+  skip_if_slow()
   for (panel in canonical_panels) {
     for (nm in names(canonical_dag_specs)) {
       scene <- canonical_scene(nm, panel)
@@ -3081,6 +3086,7 @@ test_that("canonical DAGs: a chord clear of every disc is straight or a head nud
   # past the head by at most head_r + head_margin. The four chords named
   # below are the ones the canonical layouts run under a head, all of them
   # at the small device size where the panel packs the layers closer.
+  skip_if_slow()
   nudged <- character()
   for (panel in canonical_panels) {
     for (nm in names(canonical_dag_specs)) {
@@ -3123,6 +3129,7 @@ test_that("canonical DAGs: a chord clear of every disc is straight or a head nud
 })
 
 test_that("canonical DAGs: routed edges clear obstacles, turn gently, and progress monotonically", {
+  skip_if_slow()
   for (panel in canonical_panels) {
     for (nm in names(canonical_dag_specs)) {
       scene <- canonical_scene(nm, panel)
@@ -3156,6 +3163,7 @@ test_that("canonical DAGs: routed edges clear obstacles, turn gently, and progre
 })
 
 test_that("canonical DAGs: routing is deterministic and invariant to row order", {
+  skip_if_slow()
   for (panel in canonical_panels) {
     for (nm in names(canonical_dag_specs)) {
       scene <- canonical_scene(nm, panel)
@@ -3204,6 +3212,7 @@ test_that("canonical DAGs: the sweep exercises routing on at least one DAG", {
 # Fixture 6: scale invariance --------------------------------------------------
 
 test_that("scale invariance: mediator and fan routes scale exactly with k", {
+  skip_if_slow()
   for (make in list(mediator_scene, fan_scene)) {
     base <- make()
     ref <- route_scene(base, cap = 8)
@@ -3237,6 +3246,7 @@ test_that("scale invariance: the four-layer arch keeps its side, mode, and layer
   # The verification tolerance is a fixed 0.1 mm, so a route that the repair
   # step adjusts is not bit-for-bit scale invariant; the discrete decisions
   # are, and the paths agree to within half a millimetre.
+  skip_if_slow()
   base <- four_layer_scene()
   ref <- route_scene(base, cap = 8)
 
@@ -3287,6 +3297,7 @@ expect_paths_keep_margin <- function(res, bounds, label) {
 }
 
 test_that("device size: routing decisions do not change with the panel size", {
+  skip_if_slow()
   panels <- list(c(100, 70), c(120, 84), c(160, 110), c(240, 160))
 
   for (make in list(mediator_scene, fan_scene)) {
@@ -3425,6 +3436,7 @@ fan_sharp_polylines <- list(
 fan_straight <- c("a->c", "c->e")
 
 test_that("orthogonal fan: sharp corners reproduce the worked trace exactly", {
+  skip_if_slow()
   scene <- fan_scene()
   res <- ortho(scene, corners = "sharp")
 
@@ -3527,6 +3539,7 @@ test_that("orthogonal fan: rounded corners stay within rc of each bend and turn 
 })
 
 test_that("orthogonal predicates hold on the fan, four-layer, and mediator fixtures", {
+  skip_if_slow()
   for (make in list(fan_scene, four_layer_scene, mediator_scene)) {
     scene <- make()
     res <- ortho(scene)
@@ -3705,6 +3718,7 @@ fan_same_side_scene <- function() {
 }
 
 test_that("orthogonal fan: edges leaving one port to the same side merge into one segment", {
+  skip_if_slow()
   scene <- fan_same_side_scene()
   res <- ortho(scene)
   expect_orthogonal_scene(scene, res, stub_always = TRUE)
@@ -4043,6 +4057,7 @@ expect_orthogonal_order_invariant <- function(scene, prefix) {
 }
 
 test_that("orthogonal: routing is deterministic and invariant to row order", {
+  skip_if_slow()
   expect_orthogonal_order_invariant(fan_scene(), "fan")
   expect_orthogonal_order_invariant(four_layer_scene(), "four-layer")
 })
@@ -4051,6 +4066,7 @@ test_that("orthogonal: bends scale exactly with k while rc stays inside its clam
   # rc = clamp(0.35 r k, 0.8, 2.5) scales with k only for 0.35 * 6 k in
   # [0.8, 2.5], that is k in [0.381, 1.19]; k = 3 would hit the ceiling and
   # is excluded
+  skip_if_slow()
   for (make in list(fan_scene, four_layer_scene)) {
     base <- make()
     ref <- route_scene(base, cap = 8, mode = "orthogonal")
@@ -4120,6 +4136,7 @@ test_that("orthogonal: parallel duplicate edges are spread sep_m apart with fixe
 })
 
 test_that("canonical DAGs: orthogonal mode is axis-aligned with port endpoints and separated slots", {
+  skip_if_slow()
   n_orthogonal <- 0L
   for (panel in canonical_panels) {
     for (nm in names(canonical_dag_specs)) {
@@ -4400,6 +4417,7 @@ test_that("orthogonal slots: touching segments from different sources never shar
   # only when K slots at sep_e do not fit, so these edges keep their
   # clearance. Gap 3 (100 to 140) is the same picture with s1->t over
   # [55, 90] and s3->t over [20, 55] meeting at t's y.
+  skip_if_slow()
   scene <- four_layer_scene()
   res <- ortho(scene)
   for (lab in c("q1->s1", "q1->s2", "q2->s2", "q2->s3", "s1->t", "s3->t")) {
@@ -4513,6 +4531,7 @@ channel_run <- function(path, x_cross) {
 }
 
 test_that("orthogonal channels: nested same-side channels stack sep_e apart with the shorter inside", {
+  skip_if_slow()
   scene <- nested_row_scene()
   res <- ortho(scene, corners = "sharp")
   expect_orthogonal_scene(scene, res, stub_always = TRUE)
@@ -4608,6 +4627,7 @@ complex_chain_scene <- function() {
 }
 
 test_that("orthogonal runs: no segment carries two edges unless they share a port", {
+  skip_if_slow()
   scenes <- list(
     fan = fan_scene(),
     "four-layer" = four_layer_scene(),
@@ -4887,6 +4907,7 @@ test_that("orthogonal pricing: a skip edge with a free E/W route takes it instea
   # the pricing. Without a bend penalty the loop under a scored 9.6 against
   # the E/W route's 6.92, but S/N candidates were tried first and the loop
   # was drawn 0.9 mm inside the margin. c->e mirrors a->c through d's layer.
+  skip_if_slow()
   scene <- complex_chain_scene()
   res <- ortho(scene)
   expect_orthogonal_scene(scene, res, stub_always = TRUE)
@@ -5696,6 +5717,7 @@ gap_slots <- function(scene, res) {
 test_that("orthogonal ladder: nine arrivals in a 41.63 mm gap reach the second rung", {
   # rung 1 would need 24.4 + 3.6 * 8 = 53.2 mm; rung 2 keeps the 12.2 mm
   # stub at both ends and shares the remaining 17.23 mm at 2.154
+  skip_if_slow()
   scene <- nine_arrival_scene(41.63)
   res <- ortho(scene)
   expect_orthogonal_scene(scene, res, stub_always = TRUE)
@@ -6154,6 +6176,7 @@ test_that("orthogonal ladder: the target-side slot moves continuously as the gap
   # ladder takes: the target-side slot moves from the rung-3 stub out to the
   # head run with its margin, 1.25 mm at two ranks and 1.0 at nine, read to
   # the sweep's own 0.01 mm resolution.
+  skip_if_slow()
   coarse <- ladder_sweep(
     nine_arrival_scene,
     sort(unique(c(seq(13, 45, by = 0.05), seq(16.8, 17.6, by = 0.01))))
@@ -6247,6 +6270,7 @@ test_that("orthogonal ports: arrivals on one W side take stacked rows", {
 })
 
 test_that("orthogonal ports: the four-layer's three arrivals stack at t", {
+  skip_if_slow()
   scene <- four_layer_scene()
   res <- ortho(scene)
   expect_orthogonal_scene(scene, res, stub_always = TRUE)
@@ -6336,6 +6360,7 @@ test_that("orthogonal ports: a group of four arrivals merges into one row", {
   # 1.8 mm apart; four arrivals over a level chord would need 1.34 mm rows,
   # so they merge onto one row of their own at the next free offset and join
   # it at or beyond the gap's stub
+  skip_if_slow()
   scene <- stacked_port_scene(4)
   res <- ortho(scene)
   expect_orthogonal_scene(scene, res, stub_always = TRUE)
@@ -6436,6 +6461,7 @@ test_that("orthogonal ports: rows with no level owner are centred on the node's 
   # it, so the node's centre line runs between the two heads instead of
   # under one of them. The leftmost slot takes the lower row, which is the
   # order that keeps the two verticals from crossing.
+  skip_if_slow()
   scene <- centred_port_scene(2)
   res <- ortho(scene)
   expect_orthogonal_scene(scene, res, stub_always = TRUE)
@@ -6510,6 +6536,7 @@ test_that("orthogonal ports: a stack keeps its rows only while the floor holds",
   # Four arrivals with no level owner still fit: their rows are
   # 2 h / (n - 1) = 3.567 mm apart, above the floor of 1.8, so the outermost
   # sits at h = 5.35 and the whole comb is drawn on the disc.
+  skip_if_slow()
   scene <- centred_port_scene(4)
   res <- ortho(scene)
   expect_orthogonal_scene(scene, res, stub_always = TRUE)
@@ -6893,6 +6920,7 @@ test_that("orthogonal ports: rows hold as the floored gap widens", {
   # ladder, so they may not move at all over the sweep, and no slot may step
   # by more than a separation. The switch itself is excluded by design: rows
   # appear at the width the floor is reached, and that is a step.
+  skip_if_slow()
   rows <- c(-sep_e_default / 2, sep_e_default / 2)
   worst_row <- 0
   worst_slot <- 0
@@ -7275,6 +7303,7 @@ stub_xs <- function(path) {
 }
 
 test_that("orthogonal ports: two channel stubs on an S side stack in the mirror of the N order", {
+  skip_if_slow()
   scene <- s_port_scene()
   res <- ortho(scene)
   expect_orthogonal_scene(scene, res, stub_always = TRUE)
@@ -7842,6 +7871,7 @@ test_that("orthogonal ports: an offset port's path ends at its axis point", {
   # its own y, and the path ends there. The last stretch is hidden under the
   # disc, and because the end lies on the run the arrow layer has nothing
   # oblique to aim the head along.
+  skip_if_slow()
   fan <- fan_scene()
   res <- ortho(fan)
   be <- res$paths[[edge_index(fan, "b->e")]]
@@ -7943,6 +7973,7 @@ test_that("orthogonal heads: no head is drawn at an angle to the run it sits on"
   # half a degree off its run. The scenes whose gaps fall to the ladder's
   # last rung are excluded: there the slot nearest the target sits inside
   # the cap and the tip lands on a corner, which is a separate question.
+  skip_if_slow()
   n_scenes <- 0L
   n_heads <- 0L
   for (scene in head_census_scenes()) {
@@ -8000,6 +8031,7 @@ test_that("orthogonal heads: a rung-4 arrival is straight once the gap holds the
   # The narrower gaps cannot hold the floor and are counted, not pinned:
   # over half of their arrivals are still drawn on a corner, which is a
   # question about gaps too narrow for a head, not about the floor.
+  skip_if_slow()
   wide <- 0L
   wide_tilted <- 0L
   narrow <- 0L
@@ -8053,6 +8085,7 @@ test_that("orthogonal heads: a row in a floored gap keeps its head on its run", 
   # of that row, and the head is not tilted. The count of arrivals drawn off
   # the centre line is pinned too, since a rule that gave rows to none of
   # them would satisfy everything else here.
+  skip_if_slow()
   wide <- 0L
   ported <- 0L
   for (scene in head_census_scenes()) {
@@ -8326,6 +8359,7 @@ test_that("orthogonal: no run in any scene is drawn at an angle", {
   # oblique by construction. The count of level chords drawn on a line is
   # pinned too: a rule that drew none of them would satisfy everything else
   # here.
+  skip_if_slow()
   oblique <- 0L
   crossing <- 0L
   on_a_line <- 0L
@@ -8654,6 +8688,7 @@ test_that("orthogonal ladder: a gap that can hold the head margin holds it", {
   # 11.8 mm, with the nearest sitting exactly there. The gaps too narrow for
   # that are counted, not pinned: their ranks and the head run cannot both
   # be had, and the spread gives up the source's side of the gap first.
+  skip_if_slow()
   wide <- 0L
   narrow <- 0L
   nearest <- Inf
@@ -8703,6 +8738,7 @@ test_that("orthogonal heads: no foreign shaft is drawn on a head out of a gap th
   # mirror image, each count now within three of the one beside it. What
   # is left of the difference is the order the channels are placed in,
   # whose ties are broken on x. At the largest size both copies draw none.
+  skip_if_slow()
   hits <- list()
   for (scene in oblique_census_scenes()) {
     res <- ortho(scene)
@@ -8727,6 +8763,7 @@ test_that("orthogonal heads: very_big draws no foreign shaft on a head at 10 x 6
   # layers sit 20.815 mm apart, which every gap can spare the margin out of,
   # and no shaft touches a head. At the two smaller sizes the gaps are 8.1
   # and 14.5 mm and the count stands where the ranks leave it.
+  skip_if_slow()
   counts <- vapply(
     gallery_panels,
     function(panel) {
@@ -8920,6 +8957,7 @@ test_that("orthogonal ports: no target is drawn two heads on its centre row", {
   # target that carries two is very_big's cvd at the small panel, where two
   # leftward channels both run on cvd's own line out of the layer beyond
   # the gap they arrive through; nothing in this round moves it.
+  skip_if_slow()
   rows <- list()
   for (scene in oblique_census_scenes()) {
     found <- centre_row_owners(scene, ortho(scene))
@@ -9126,6 +9164,7 @@ test_that("orthogonal heads: saturated at 10 x 6 draws no horizontal run through
   # beyond a stack keeps from the extreme node of the layer it crosses.
   # The run gives up its line for the head's margin, which costs it 2.62 mm
   # and one step down at its first slot.
+  skip_if_slow()
   scene <- saturated_scene(gallery_panels[[3]])
   res <- ortho(scene)
   expect_equal(nrow(head_crossings(scene, res)), 0L)
@@ -9270,6 +9309,7 @@ test_that("orthogonal channels: the pushed run follows the head", {
   # between the head node and the node below it opens to sep_e the interior
   # slot at 69 becomes feasible and wins, at the same width as it always
   # did.
+  skip_if_slow()
   tops <- seq(74, 81.5, by = 0.1)
   runs <- vapply(
     tops,
@@ -9405,6 +9445,7 @@ test_that("orthogonal heads: no horizontal run lies inside an S/N head zone", {
   # arrowhead and its margin occupy. The census is worth having only if the
   # drawings put S/N stubs in it at all, so the number of zones is pinned
   # too.
+  skip_if_slow()
   scenes <- c(oblique_census_scenes(), lapply(gallery_panels, saturated_scene))
   zones <- 0L
   found <- list()
@@ -9439,6 +9480,7 @@ test_that("orthogonal heads: the head zones move the saturated scene at 10 x 6 a
   # pinned as the aggregate of the three routing modes: the number of
   # routed edges, their waypoints, their total drawn length and, for the
   # orthogonal channels, their total vertical travel.
+  skip_if_slow()
   scenes <- c(forward_census_scenes(), lapply(gallery_panels, very_big_scene))
   path_length <- function(path) sum(sqrt(diff(path$x)^2 + diff(path$y)^2))
   aggregate_of <- function(mode, over) {
@@ -9519,6 +9561,7 @@ test_that("spline heads: the foreign shafts on very_big's heads, panel by panel"
   # as the shallowest of a bad set, and the other is an edge whose own head
   # has moved onto a shaft that did not move, which is the head landing on
   # the shaft rather than the shaft on the head.
+  skip_if_slow()
   counts <- vapply(
     gallery_panels,
     function(panel) {
@@ -9591,6 +9634,7 @@ test_that("saturated: no routed arrival at y is drawn under another head", {
   # the rule governs: where a pair has a routed curve to move, its two tips
   # are further apart than a drawn head is wide, so neither head is drawn on
   # top of the other. Measured 1.35, 1.76 and 1.64 mm.
+  skip_if_slow()
   least <- vapply(
     gallery_panels,
     function(panel) {
@@ -9625,6 +9669,7 @@ test_that("very_big: alcohol->bp keeps the pass that separated it best", {
   # overshoots: the last pass of the loop leaves the curve 14 degrees from
   # phys_act->bp and an earlier pass leaves it 28, so the earlier pass is the
   # one the arrival is drawn from.
+  skip_if_slow()
   scene <- very_big_scene(gallery_panels[[1]])
   res <- route_scene(scene)
   labels <- edge_labels(scene$edges)
@@ -9768,6 +9813,7 @@ test_that("merge_head_hits: a head gives way to a disc, and the earlier head to 
 # is drawn on.
 
 test_that("no routed edge reports a waypoint on a layer the scene does not have", {
+  skip_if_slow()
   scenes <- c(forward_census_scenes(), lapply(gallery_panels, very_big_scene))
   reported <- 0L
   for (scene in scenes) {
@@ -9799,6 +9845,7 @@ test_that("a spanning route's capsule repair reports no layer", {
   # layers at 28.930 and 43.396. That waypoint reports no layer; the
   # waypoint the route was laid out with keeps the crossed layer it is
   # drawn on.
+  skip_if_slow()
   scene <- very_big_scene(gallery_panels[[2]])
   res <- route_scene(scene, mode = "spline", opts = route_constants(r_default))
   i <- edge_index(scene, "education->healthcare_access")
@@ -9824,6 +9871,7 @@ test_that("a spanning route's capsule repair reports no layer", {
 test_that("a free bow's repair waypoint reports no layer", {
   # very_big at 7 x 5: education -> occupation is a free bow whose repair
   # sits between layers and belongs to neither.
+  skip_if_slow()
   scene <- very_big_scene(gallery_panels[[2]])
   res <- route_scene(scene, mode = "spline", opts = route_constants(r_default))
   i <- edge_index(scene, "education->occupation")
@@ -9840,6 +9888,7 @@ test_that("an unverified fallback is chosen by its summed disc and capsule depth
   # arrowheads. very_big at 4 x 3 is where the two orderings part; all three
   # edges stay unverified either way, and it is which curve they settle on
   # that moves.
+  skip_if_slow()
   scene <- very_big_scene(gallery_panels[[1]])
   res <- route_scene(scene, mode = "spline", opts = route_constants(r_default))
   reading <- function(label) {
@@ -9965,6 +10014,7 @@ test_that("orthogonal channels: a placed channel pushes a candidate on the other
   # either side, which is what keeps a -> f off the line b -> e holds: were
   # only same-side channels counted, a -> f's candidate below the line would
   # sit on 55, undisplaced and cheaper than the 58.6 above.
+  skip_if_slow()
   for (panel in list(c(160, 110), gallery_panels[[2]])) {
     scene <- canonical_scene("cascade", panel)
     res <- ortho(scene)
@@ -10686,6 +10736,7 @@ test_that("orthogonal packing: the excursion census loses the crowded channel", 
   # The counts below are the drawing the gallery makes, so they read the
   # left-to-right scenes alone; the mirrored copies belong to the censuses
   # that assert invariants rather than tallies.
+  skip_if_slow()
   scenes <- c(
     forward_census_scenes(),
     list(very_big_scene(gallery_panels[[3]]))
@@ -10746,6 +10797,7 @@ test_that("orthogonal packing: the scenes with no crowded endpoint line are unto
   # The aggregates are the drawing the gallery makes, so they read the
   # left-to-right scenes alone; the mirrored copies belong to the censuses
   # that assert invariants rather than tallies.
+  skip_if_slow()
   scenes <- c(
     forward_census_scenes(),
     list(
@@ -11295,6 +11347,7 @@ test_that("routing does not depend on how the caller names the nodes", {
   # reversed alphabet inverts the sort order of every name; the
   # numeric-looking strings sort differently again under radix ("n10"
   # before "n6"). Only the edge label column of the meta may change.
+  skip_if_slow()
   scenes <- list(
     fan = fan_scene(),
     "four-layer" = four_layer_scene(),
@@ -11454,6 +11507,7 @@ test_that("the scenes drawn at the default node size are untouched", {
   # either: every node is 6 mm and no scene draws two edges between one
   # pair of nodes. The checksum is the pin that says the drawn pictures are
   # the same ones.
+  skip_if_slow()
   orthogonal <- census_checksum("orthogonal")
   expect_equal(orthogonal$routed, 473L)
   expect_equal(orthogonal$points, 80634L)

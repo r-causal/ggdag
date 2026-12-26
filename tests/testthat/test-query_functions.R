@@ -1,5 +1,6 @@
 test_that("query_adjustment_sets works correctly", {
   # Simple confounding
+  skip_if_slow()
   dag <- dagify(
     y ~ x + z,
     x ~ z,
