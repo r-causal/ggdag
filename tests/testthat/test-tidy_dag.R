@@ -654,6 +654,26 @@ test_that("as_tidy_dagitty() empty time point error message", {
   expect_ggdag_error(as_tidy_dagitty(list("a", character(0))))
 })
 
+test_that("as_tidy_dagitty() warns that a list ignores saturate = FALSE", {
+  time_points <- list(c("x", "z"), "y")
+  saturated <- as_tidy_dagitty(time_points)
+
+  expect_warning(
+    tidy_dag <- as_tidy_dagitty(time_points, saturate = FALSE),
+    class = "ggdag_saturate_ignored_warning"
+  )
+  expect_equal(pull_dag(tidy_dag), pull_dag(saturated))
+  expect_true(is_adjacent(tidy_dag, "x", "y"))
+  expect_true(is_adjacent(tidy_dag, "z", "y"))
+
+  expect_no_warning(as_tidy_dagitty(time_points, saturate = TRUE))
+
+  expect_snapshot(
+    tidy_dag <- as_tidy_dagitty(time_points, saturate = FALSE),
+    cnd_class = TRUE
+  )
+})
+
 test_that("as_tidy_dagitty() rejects unsupported direction values", {
   expect_error(
     as_tidy_dagitty(

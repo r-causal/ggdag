@@ -75,7 +75,7 @@
       Error in `as_tidy_dagitty()`:
       ! `x` must contain at least one time point.
       x You supplied an empty list.
-      i Each element of `x` is a time point, and edges connect consecutive time points.
+      i Each element of `x` is a time point, and the DAG is saturated: each node points at every node of every later time point.
 
 # as_tidy_dagitty() empty time point error message
 
@@ -85,7 +85,7 @@
       Error in `as_tidy_dagitty()`:
       ! Every time point in `x` must name at least one node.
       x Time point 1 is empty.
-      i Each element of `x` is a time point, and edges connect consecutive time points.
+      i Each element of `x` is a time point, and the DAG is saturated: each node points at every node of every later time point.
 
 ---
 
@@ -95,7 +95,16 @@
       Error in `as_tidy_dagitty()`:
       ! Every time point in `x` must name at least one node.
       x Time point 2 is empty.
-      i Each element of `x` is a time point, and edges connect consecutive time points.
+      i Each element of `x` is a time point, and the DAG is saturated: each node points at every node of every later time point.
+
+# as_tidy_dagitty() warns that a list ignores saturate = FALSE
+
+    Code
+      tidy_dag <- as_tidy_dagitty(time_points, saturate = FALSE)
+    Condition <ggdag_saturate_ignored_warning>
+      Warning in `as_tidy_dagitty()`:
+      `saturate` is ignored for a list of time points.
+      i A list of time points always builds a saturated DAG. Use `dag_prune()` to remove edges from it.
 
 # as_tidy_dagitty() direction error message
 
