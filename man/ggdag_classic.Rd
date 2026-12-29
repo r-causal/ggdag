@@ -2,7 +2,7 @@
 % Please edit documentation in R/ggdag.R
 \name{ggdag_classic}
 \alias{ggdag_classic}
-\title{Quickly plot a DAG in ggplot2}
+\title{Quickly plot a DAG in a classic style}
 \usage{
 ggdag_classic(
   .tdy_dag,
@@ -15,7 +15,8 @@ ggdag_classic(
 )
 }
 \arguments{
-\item{.tdy_dag}{A \code{tidy_dagitty} or \code{dagitty} object}
+\item{.tdy_dag}{A \code{tidy_dagitty} or \code{dagitty} object. A single string of
+dagitty syntax, such as \code{"dag { x -> y }"}, also works.}
 
 \item{...}{additional arguments passed to \code{tidy_dagitty()}}
 
@@ -29,7 +30,7 @@ scaled relative to \code{size}}
 
 \item{text_col}{text color, with a default of "black"}
 
-\item{use_edges}{logical value whether to include edges}
+\item{use_edges}{A logical value. Include edges?}
 }
 \value{
 a \code{ggplot}

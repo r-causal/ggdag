@@ -35,10 +35,9 @@ function such as the one \code{\link[=time_ordered_coords]{time_ordered_coords()
 a \code{dagitty} DAG
 }
 \description{
-\code{dagify()} creates dagitty DAGs using a more R-like syntax. It currently
-accepts formulas in the usual R style, e.g. \code{y ~ x + z}, which gets
-translated to \verb{y <- \{x z\}}, as well as using a double tilde (\verb{~~}) to
-graph bidirected variables, e.g. \code{x1 ~~ x2} is translated to \verb{x1 <-> x2}.
+\code{dagify()} creates dagitty DAGs from R formulas. A formula such as
+\code{y ~ x + z} becomes \verb{y <- \{x z\}}, and a double tilde (\verb{~~}) marks a
+bidirected edge: \code{x1 ~~ x2} becomes \verb{x1 <-> x2}.
 }
 \details{
 A single formula can mix the two: \code{y ~ x + ~z} gives \code{x -> y} and \verb{y <-> z}.

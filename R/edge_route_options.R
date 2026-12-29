@@ -101,120 +101,121 @@ edge_route_option_fields <- list(
 # under it is inert rather than shallow, so the constructor names it.
 edge_route_rc_min <- 0.8
 
-#' Options for the draw-time edge router
+#' Options for edge routing
 #'
-#' `edge_route_options()` collects the constants the edge router draws with
-#' and carries them to a plot: pass it to [geom_dag()], [ggdag()], or
-#' [geom_dag_routed_arrows()], or set it once for every plot with
-#' `ggdag_options_set(edge_route_options = ...)`. It is read only when
-#' `edge_route` names a routing mode, `"spline"` or `"orthogonal"`.
+#' `edge_route_options()` collects the settings the edge router uses, for you
+#' to pass to [geom_dag()], [ggdag()], or [geom_dag_routed_arrows()], or to
+#' set once for every plot with `ggdag_options_set(edge_route_options = ...)`.
+#' It is used only when `edge_route` names a routing mode, `"spline"` or
+#' `"orthogonal"`.
 #'
-#' Every field defaults to `NULL`, meaning the router's own value. The five
-#' millimeter fields and `tight_penalty` are derived from the median drawn
-#' node radius, which is not known until the panel is measured, so an object
-#' that leaves them unset holds at every plot size. The automatic label geoms,
-#' [geom_dag_label_auto()] and [geom_dag_text_auto()], route with the same
-#' object the edges are drawn with, so labels keep clear of the paths the
-#' options produce.
+#' Every field defaults to `NULL`, which uses the router's own value. The five
+#' millimeter fields and `tight_penalty` are worked out from the median drawn
+#' node radius, which isn't known until the plot is drawn, so an object that
+#' leaves them unset works at any plot size. The automatic label geoms,
+#' [geom_dag_label_auto()] and [geom_dag_text_auto()], use the same object as
+#' the edges, so labels stay clear of the routed paths.
 #'
-#' @param clearance The daylight in millimeters a routed path keeps beyond a
-#'   node disc it is not an endpoint of. `NULL`, the router's own
-#'   `max(0.5 r, 1.2)`, where `r` is the drawn node radius: 3 mm at the
-#'   default `node_size` of 16. Both modes read it.
-#' @param edge_sep The gap in millimeters between two routed paths that share
-#'   a slot. `NULL`, the router's own `max(0.6 r, 1.5)`: 3.6 mm at the default
-#'   node size. Both modes read it. In spline mode half of it is also the
-#'   margin a straight edge keeps from another edge's drawn arrowhead.
-#' @param edge_sep_min The floor in millimeters the orthogonal ladder may
-#'   tighten `edge_sep` to in a gap too narrow for the full spacing. `NULL`,
-#'   the router's own `max(0.25 r, 1.5)` clamped to `edge_sep`: 1.5 mm at the
-#'   default node size. A value above a separation the router derives for
-#'   itself is reduced to it: `edge_sep_min = 10` beside a separation the
-#'   router derives as 3.6 mm is drawn as 3.6. It must not be greater than
-#'   `edge_sep` when you set both; setting the two equal fixes the orthogonal
-#'   spacing, since there is then nothing left to tighten. Raising it also
-#'   raises the spread the widest rung of the ladder reaches, which pushes the
-#'   outermost slots further into the neighboring layers. Orthogonal mode
+#' The router chooses among possible routes by adding up their costs.
+#' Penalties are measured in node radii: a penalty of 2 costs as much as
+#' moving a route 2 node radii away from its straight line. Several fields
+#' refer to the columns of nodes: the groups of nodes a layout puts at the
+#' same position along its main axis, such as the time points of
+#' [time_ordered_coords()]. A route can pass the nodes between its ends
+#' through the gaps in each column, or as a free arch that bows around them.
+#'
+#' @param clearance The gap, in millimeters, that a routed edge keeps from any
+#'   node it passes that isn't one of its ends. `NULL` uses `max(0.5 r, 1.2)`,
+#'   where `r` is the drawn node radius: 3 mm at the default `node_size`
+#'   of 16. Both modes use it.
+#' @param edge_sep The gap, in millimeters, between two routed edges that run
+#'   side by side. `NULL` uses `max(0.6 r, 1.5)`: 3.6 mm at the default node
+#'   size. Both modes use it. In spline mode, a straight edge also keeps half
+#'   this distance from another edge's arrowhead.
+#' @param edge_sep_min The smallest gap, in millimeters, that orthogonal
+#'   routing may narrow `edge_sep` to where there isn't room for the full
+#'   gap. `NULL` uses `max(0.25 r, 1.5)`, capped at `edge_sep`: 1.5 mm at the
+#'   default node size. A value larger than the gap the router works out for
+#'   itself is reduced to that gap: `edge_sep_min = 10` beside a derived gap
+#'   of 3.6 mm is drawn as 3.6 mm. If you set both, `edge_sep_min` can't be
+#'   greater than `edge_sep`; set them equal to keep the spacing fixed. A
+#'   larger value also lets the outermost edges spread farther toward the
+#'   neighboring columns of nodes. Orthogonal mode only.
+#' @param corners Whether orthogonal bends are `"rounded"`, the router's
+#'   default, or `"sharp"`. `NULL` uses the router's default. Orthogonal mode
 #'   only.
-#' @param corners Whether orthogonal bends are `"rounded"`, the router's own
-#'   value, or kept `"sharp"`. `NULL` leaves it to the router. Orthogonal mode
+#' @param corner_radius The radius, in millimeters, of the rounded corner at
+#'   each orthogonal bend. `NULL` uses `min(max(0.35 r, 0.8), 2.5)`: 2.1 mm at
+#'   the default node size. It must be at least 0.8 mm, the smallest radius
+#'   the router shrinks a corner to in a tight space. A larger radius needs a
+#'   longer straight run before each node, so a crowded gap is drawn with
+#'   tighter spacing. With `corners = "sharp"`, no rounded corner is drawn, but
+#'   the radius still sets how far a run can tilt and still count as level,
+#'   and how long a straight run is kept before each node. Orthogonal mode
 #'   only.
-#' @param corner_radius The nominal radius in millimeters of the quadratic
-#'   Bezier drawn at an orthogonal bend. `NULL`, the router's own
-#'   `min(max(0.35 r, 0.8), 2.5)`: 2.1 mm at the default node size. It must be
-#'   at least 0.8 mm, the floor the ladder can shrink it to. A wider radius
-#'   reserves a longer stub past the edge cap, which pushes a crowded gap onto
-#'   a tighter rung of the ladder. Under `corners = "sharp"` no arc is drawn,
-#'   but the radius is still live: it is the tolerance within which a run
-#'   counts as level, and the stub still reserves it. Orthogonal mode only.
-#' @param max_bow How deep a routed edge may bow off the chord it spans, as a
-#'   fraction of that chord. `NULL`, the router's own `0.22` for a free bow
-#'   and no cap at all on a route drawn through the layers' slots. A value
-#'   you write caps both, and `max_bow = 0.22` caps the slots as any other
-#'   value does: the field records that you chose the number, not that the
-#'   number is new. A free bow over the cap is redrawn shallower, so a
-#'   shallower cap makes a deep arch infeasible and more edges take a slot or
-#'   the clamped fallback, while a deeper one restores arches that the
-#'   saturating crossing price (see `crossing_saturation`) exists to avoid. A
-#'   route through the slots has no depth to shrink, since it already takes
-#'   the nearest free slot in each layer it crosses, so there the cap
-#'   chooses between routes: one drawn deeper than the cap gives way
-#'   to any route drawn inside it, and when neither a slot nor a free bow
-#'   meets the cap the shallowest route the router could verify is drawn. The
-#'   cap is a preference and not a bound. One trade is worth knowing: a
-#'   tightened cap can replace a route through the slots, drawn at the full
-#'   `clearance`, with a shallower bow drawn at the soft margin, so the
-#'   replacement passes a node with only the soft margin's daylight, which
-#'   is `min(1.2, clearance)` millimeters (see `tight_penalty`), where the
-#'   deeper route kept the whole `clearance`. Spline mode only.
-#' @param bend_penalty The price of one orthogonal bend, in reference radii of
-#'   displacement. `NULL`, the router's own `2`, at which two bends cost one
-#'   detour. `0` buys every bend a shorter run can pay for. Orthogonal mode
+#' @param max_bow How far a routed edge may bow away from the straight line
+#'   between its nodes, as a fraction of that line's length. `NULL` caps a
+#'   free arch at 0.22 and leaves routes through the gaps between columns of
+#'   nodes uncapped. A value you set caps both, even 0.22. An arch deeper than
+#'   the cap is redrawn shallower, so a lower cap rules out deep arches and
+#'   sends more edges through the gaps or to the fallback route, while a
+#'   higher cap allows the deep arches that `crossing_saturation` is meant to
+#'   prevent. A route through the gaps can't be made shallower, since it
+#'   already takes the nearest free gap at each column, so there the cap
+#'   chooses between routes: a route deeper than the cap loses to any route
+#'   within it, and when no route meets the cap, the shallowest route the
+#'   router can check is drawn. The cap is a preference, not a hard limit.
+#'   Note that a lower cap can replace a route through the gaps, which keeps
+#'   the full `clearance` from nodes, with a shallower arch that keeps only
+#'   `min(1.2, clearance)` millimeters (see `tight_penalty`). Spline mode
 #'   only.
-#' @param crossing_penalty The price of one edge crossing, in reference radii
-#'   of displacement. `NULL`, the router's own `16`. Both modes read it.
-#' @param crossing_saturation Whether the crossing price saturates: the first
-#'   crossing of a candidate costs `crossing_penalty` in full and each further
-#'   one half of the last, so that in a tangle a route is not driven into a
-#'   deep arch by the count alone. `NULL`, the router's own `TRUE`; `FALSE`
-#'   prices every crossing in full. Spline mode only; orthogonal mode always
-#'   prices crossings linearly.
-#' @param congestion_penalty The price per incident edge whose far endpoint
-#'   sits on the side a candidate detour takes, in reference radii of
-#'   displacement. `NULL`, the router's own `2`. `0` leaves the side of a tie
-#'   to the rest of the cost. Both modes read it.
-#' @param head_penalty The price of a chain that passes within `edge_sep` of
-#'   another edge's arrowhead zone, per zone. `NULL`, the router's own `4`.
-#'   Spline mode only.
-#' @param tight_penalty The price of threading a gap at the soft margin rather
-#'   than at the full clearance. `NULL`, the router's own
-#'   `2 (clearance - soft) / r`, where `soft`, the soft margin, is
-#'   `min(1.2, clearance)`: 0.6 at the default node size, and `0` under a
-#'   `clearance` of 1.2 mm or less, where the soft margin is the clearance
-#'   itself and there is nothing to price. Spline mode only.
-#' @param parallel_sep The translation in millimeters between the parallel
-#'   edges of one node pair. `NULL`, the router's own `max(r, 2.5)`: 6 mm at
-#'   the default node size. Both modes read it.
-#' @param steep_angle The angle in degrees between a chord and the layer axis
-#'   above which an edge takes the free-bow tier rather than an interior slot.
-#'   `NULL`, the router's own `60`. Spline mode only.
-#' @param tangent_clamp The bound in degrees on how far a departure or arrival
-#'   tangent may turn off the chord. `NULL`, the router's own `40`. Spline
-#'   mode only. An arrival crowded by other arrivals at the same node may
-#'   turn further than `40` when nothing inside it separates the two
-#'   arrowheads; a value you set here bounds that too, so a tight clamp
-#'   keeps every tangent tight at the cost of the crowded arrivals it would
-#'   have separated.
+#' @param bend_penalty The cost of one bend in an orthogonal route, in node
+#'   radii (see the description). `NULL` uses 2. With `0`, the router adds
+#'   any bend that makes a route shorter. Orthogonal mode only.
+#' @param crossing_penalty The cost of one edge crossing, in node radii.
+#'   `NULL` uses 16. Both modes use it.
+#' @param crossing_saturation Whether each further crossing costs less than
+#'   the one before. With `TRUE`, the router's default, a route's first
+#'   crossing costs `crossing_penalty` and each further one half as much as
+#'   the one before, so in a tangle of edges a route isn't pushed into a deep
+#'   arch just to cross fewer edges. `FALSE` charges every crossing in full.
+#'   Spline mode only; orthogonal mode always charges every crossing in full.
+#' @param congestion_penalty The cost, in node radii, of a detour going to the
+#'   side where another edge of the same node ends, for each such edge. `NULL`
+#'   uses 2. With `0`, the other costs alone decide which side a detour takes.
+#'   Both modes use it.
+#' @param head_penalty The cost of a spline route passing within `edge_sep` of
+#'   another edge's arrowhead, for each arrowhead. `NULL` uses 4. Spline mode
+#'   only.
+#' @param tight_penalty The cost of passing a node at the reduced margin,
+#'   `min(1.2, clearance)` millimeters, rather than at the full `clearance`.
+#'   `NULL` uses `2 (clearance - soft) / r`, where `soft` is that reduced
+#'   margin: 0.6 at the default node size, and 0 when `clearance` is 1.2 mm
+#'   or less, since the two margins are then the same. Spline mode only.
+#' @param parallel_sep The distance, in millimeters, between parallel edges
+#'   that join the same two nodes. `NULL` uses `max(r, 2.5)`: 6 mm at the
+#'   default node size. Both modes use it.
+#' @param steep_angle The angle, in degrees, between an edge's straight line
+#'   and the axis the columns of nodes are ordered along, above which the edge
+#'   is routed as a free arch rather than through a gap between nodes. `NULL`
+#'   uses 60. Spline mode only.
+#' @param tangent_clamp The largest angle, in degrees, between the straight
+#'   line of an edge and the direction it leaves or arrives at a node. `NULL`
+#'   uses 40. Spline mode only. When other edges crowd an arrival at the same
+#'   node and no angle within 40 degrees keeps the arrowheads apart, the router
+#'   may turn it further. A value you set limits that too, so a small value
+#'   keeps every edge close to its straight line, even where crowded
+#'   arrowheads then overlap.
 #'
-#' @section Fields that price a rule:
+#' @section Penalties set to zero:
 #' `bend_penalty`, `crossing_penalty`, `congestion_penalty`, `head_penalty`,
-#' and `tight_penalty` are prices, so `0` is a deliberate opt-out of the rule
-#' the price enforces rather than an error. So is `crossing_saturation =
-#' FALSE`. The defaults are the rules; a zero says the plot in front of you is
-#' better off without one of them.
+#' and `tight_penalty` are costs, so `0` turns off the rule a cost enforces
+#' rather than being an error, as does `crossing_saturation = FALSE`. The
+#' defaults suit most plots; set one to `0` when a plot looks better without
+#' that rule.
 #'
 #' @returns An object of class `ggdag_edge_route_options`, a list of the
-#'   fifteen fields with the ones you did not set left as `NULL`.
+#'   fifteen fields, with the ones you didn't set left as `NULL`.
 #'
 #' @seealso [geom_dag_routed_arrows()], which takes the same object and whose
 #'   `clearance`, `edge_sep`, and `edge_sep_min` arguments override the
@@ -232,7 +233,7 @@ edge_route_rc_min <- 0.8
 #'   )
 #' )
 #'
-#' # a spline detour with twice the daylight around the node it passes
+#' # a spline detour with twice the default gap around the node it passes
 #' ggdag(
 #'   mediator,
 #'   edge_engine = "ggarrow",

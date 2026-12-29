@@ -5581,8 +5581,8 @@ densify_polyline <- function(px, py, spacing) {
 #' [geom_dag_label_repel()], no simulation and no random numbers are
 #' involved, so the same plot drawn on the same device at the same size
 #' always places its labels the same way. The boxes are measured with the
-#' device's font metrics, so a device whose fonts measure differently can
-#' place them differently.
+#' device's font metrics, so the labels can be placed differently on a device
+#' whose fonts measure differently.
 #' `geom_dag_label_auto()` draws each label in a white rounded box with a
 #' thin border in the text color, as [geom_dag_label_repel()] does.
 #' `geom_dag_label_auto2()` draws the same box without a border, as
@@ -5602,8 +5602,8 @@ densify_polyline <- function(px, py, spacing) {
 #' layer or on the plot, overrides both.
 #'
 #' @section Placement rules:
-#' The placement works in the millimeters of the device, so the same plot
-#' places its labels the same way at every size that has the same room. A
+#' Placement works in millimeters on the device, so the labels of a plot are
+#' placed the same way at every size that gives them the same room. A
 #' label box is admissible when it clears every node disc, comes no closer
 #' than 1 mm to a drawn edge and 2 mm to the last 5 mm of one (where the
 #' arrowhead is), overlaps no other label box, and stays inside the panel by
@@ -5612,31 +5612,31 @@ densify_polyline <- function(px, py, spacing) {
 #' is cleared as the square, corners included. A node drawn with a radius
 #' under 1 mm, as one of `size = 0` is, is cleared as a disc of 1 mm, and
 #' every distance here given in node radii is then measured in radii of 1 mm.
-#' Among admissible boxes, a label sits within one and a half node radii of
-#' its own disc whenever such a spot exists, preferring the nearer and the
-#' anchor order NE, NW, SE, SW, N, S, E, W, and drifting away from other
-#' nodes' discs. A label also stays its own node's: a box nearer another
-#' node's disc than its own pays for the difference, and a box that would
-#' be drawn without a leader beside the wrong node gives way to a spot
-#' beside its own node even when that spot needs a leader. A leader line is
-#' a fallback: a label is placed further than `min.segment.length` from its
-#' disc, and drawn with a leader from the disc to the box, only when no
-#' admissible spot within that distance exists. A label with no admissible
-#' spot within one and a half node radii searches a fine grid around its
-#' own node before it goes farther, and a leader is priced by its length
-#' and by every edge or disc it crosses, so a longer leader over open space
-#' beats a shorter one across the ink. A leader that would run through
-#' another node or under another label's box makes the label read as the
-#' wrong node's, so such a spot is taken only when the label has no
-#' admissible spot whose leader crosses nothing, and the label is then
-#' reported as unresolved. A label whose every clear spot lies more than
-#' seven and a half node radii from its disc sits on the drawn
-#' edges near its node instead: a box that covers only the mid-run of edges,
-#' never a node disc, an arrowhead, another label, or the panel border, is
-#' admissible below every clear spot within that distance and above every
-#' clear spot beyond it, and among such boxes the one covering the least ink
-#' and nearest its node wins, with a leader if it is past
-#' `min.segment.length`. Such a label is still reported as unresolved. When
+#' Among admissible boxes, a label is placed within one and a half node radii
+#' of its own disc whenever there is room, preferring nearer spots, the anchor
+#' order NE, NW, SE, SW, N, S, E, W, and spots away from other nodes. A box
+#' nearer another node than its own is penalized by the difference, so each
+#' label stays with its own node: a spot beside its own node is preferred,
+#' even one that needs a leader line, over a spot beside the wrong node that
+#' doesn't. A leader line is a fallback: a label is placed farther than
+#' `min.segment.length` from its disc, with a leader from the disc to the
+#' box, only when there is no admissible spot within that distance. A label
+#' with no admissible spot within one and a half node radii is searched for
+#' on a fine grid around its node before farther spots are tried. A leader's
+#' cost grows with its length and with every edge or node it crosses, so a
+#' longer leader over open space is preferred to a shorter one across edges
+#' or nodes. A leader that runs through another node or under another label's
+#' box makes the label look as if it belongs to the wrong node, so such a
+#' spot is used only when the label has no admissible spot with a clear
+#' leader, and the label is then reported as unresolved. If every clear spot
+#' is more than seven and a half node radii from its node, the label may
+#' instead be placed over the middle of edges near its node, but never over a
+#' node, an arrowhead, another label, or the panel border. Such a spot is
+#' preferred to a clear spot farther than that distance, but not to a clear
+#' spot within it. Among such spots, the one that covers the least of the
+#' drawing and sits nearest its node is chosen, with a leader line if it is
+#' past `min.segment.length`. Such a label is still reported as unresolved.
+#' When
 #' no admissible box exists at all, the label is drawn at the least-bad
 #' position, and one that would cover a node or spill the panel there is
 #' moved to its best spot that does neither, over an edge or another
@@ -5646,56 +5646,50 @@ densify_polyline <- function(px, py, spacing) {
 #' has no such spot. Either way its text is recorded in the `unresolved`
 #' field of the drawn `dag_labels_auto` grob tree (`character(0)` when
 #' every box is clear), so a plot too crowded for its labels can be detected
-#' after drawing. Such a plot also warns, naming the labels, once each time it is
-#' printed: redrawing the grobs of a plot that has already warned, as a
-#' resized device window does, stays quiet. `max.overlaps`
-#' leaves them out of the picture instead of drawing them on the ink, and
-#' `wrap` gives a long label a smaller box to find room for.
+#' after drawing. Such a plot also gives a warning naming those labels, once
+#' each time it is printed. Redrawing it, as happens when you resize the
+#' device window, doesn't warn again. Use `max.overlaps` to leave those labels
+#' out rather than drawing them over the plot, or `wrap` to give long labels
+#' smaller boxes.
 #'
-#' The search has a work budget, counted in the geometric comparisons it
-#' makes, so it costs the same and places the same way on every run. The
-#' budget has a floor that the canonical DAGs, the labeled quick plots, and
-#' the scenes the package pins use a quarter of at most. Random DAGs of up to
-#' 50 nodes drawn at 7 x 5 inches stay under it too, but some come close: one
-#' of 50 nodes needs 90 percent of it. At that size a dense plot reaches it
-#' from about 50 to 80 labels, as a dense random DAG of 80 nodes does, which
-#' needs a third more. Past about 170 labels the budget grows with their
-#' number, up to a cap from about 200 labels that holds the placement of
-#' 1000 to a little over the 30-second time limit [geom_dag_label_repel()]
-#' sets on its own placement by default. Most plots that reach the
-#' budget place some labels elsewhere than an unbounded search would. Once
-#' the budget is spent the search stops: a label not yet searched is given its
-#' first anchor or the variant of it slid back inside the panel, a label not
-#' yet placed takes the spot it would take alone, and no further spot is
-#' tried. A plot that stops this way and leaves labels unresolved says so in
-#' its warning, which then suggests fewer or shorter labels, or
-#' [geom_dag_label_repel()].
+#' The search stops after a fixed amount of work, counted in geometric
+#' comparisons rather than seconds, so it does the same work and gives the
+#' same placement on every run. Plots with up to about 50 labels drawn at 7 by
+#' 5 inches stay within it; dense plots with 50 to 80 labels can reach it.
+#' Above about 170 labels, the budget grows with the number of labels, up to a
+#' cap reached at about 200 labels. At the cap, 1000 labels take a little over
+#' 30 seconds, the default time limit of [geom_dag_label_repel()]. A plot that
+#' reaches the budget may place some labels differently than an unlimited
+#' search would. Once the budget is spent, no more spots are tried: a label
+#' not yet searched takes its first anchor, moved inside the panel if needed,
+#' and a label not yet placed takes the spot it would take on its own. If that
+#' leaves labels unresolved, the warning says so and suggests fewer or shorter
+#' labels, or [geom_dag_label_repel()].
 #'
 #' @inheritParams geom_dag_arrow
 #' @param node_size The size of the plot's nodes, as given to
 #'   [geom_dag_point()]. `NULL`, the default, discovers it from the plot.
 #' @param n_edge_points Number of points traced along each drawn curved edge
-#'   before the trace is resampled every 0.5 mm at draw time; a
-#'   straight edge is traced as its chord whatever the value. `NULL`, the
-#'   default, uses 20.
+#'   before the trace is resampled every 0.5 mm when the plot is drawn; a
+#'   straight edge is traced as a straight line whatever the value. `NULL`,
+#'   the default, uses 20.
 #' @param n_node_points Accepted for compatibility with the repel label
 #'   geoms; the automatic placement describes each node by its drawn disc, so
 #'   this is ignored.
 #' @param edge_cap The distance in millimeters that drawn edges stop short of
-#'   the center of the node, as in [geom_dag()]; the traced edges are cut
-#'   back by it so the ink each label avoids is the ink on the page and its
-#'   arrowhead zone ends where the drawn arrowhead does. A number cuts both
-#'   ends of every edge by that amount. `NULL`, the default, cuts each end
-#'   where the plot's ggraph edges stop when those edges follow the size and
-#'   shape of the node at each end, 2 mm beyond it, and otherwise uses the
-#'   `ggdag.edge_cap` option or, when that is unset, the cap of a circle node
-#'   of the node size the labels are placed around, 8 mm at the default size.
-#' @param gap Clearance in millimeters between a node and its label box that
-#'   placement prefers, as a single number of at least 0. A box can sit
-#'   nearer its node when it has to, for instance when it is slid back inside
-#'   the panel, but every position placement admits keeps at least 0.5 mm
-#'   from every node. A label with no such position is drawn at its
-#'   least-bad spot and named in the warning. That spot covers a node only
+#'   the center of each node, as in [geom_dag()]. The label geoms shorten the
+#'   edges they avoid by the same amount, so labels avoid the edges as drawn,
+#'   arrowheads included. A number shortens both ends of every edge by that
+#'   amount. `NULL`, the default, follows the plot's edges: where they stop
+#'   2 mm outside each node's outline, the traced edges do too. Otherwise the
+#'   `ggdag.edge_cap` option is used, or, when that is unset, the cap of a
+#'   circle node of the plot's node size, 8 mm at the default size.
+#' @param gap The space, in millimeters, that placement tries to leave between
+#'   a node and its label box, as a single number of at least 0. Defaults
+#'   to 2. A box can sit closer when it has to, for instance when it's moved
+#'   back inside the panel, but no placement comes within 0.5 mm of a node.
+#'   A label with no such position is drawn at its least-bad spot and named
+#'   in the warning. That spot covers a node only
 #'   when every spot clear of the nodes and inside the panel would disturb a
 #'   placed label, or when the work budget (see Placement rules) was spent
 #'   before such a spot was looked for.
@@ -5716,9 +5710,9 @@ densify_polyline <- function(px, py, spacing) {
 #'   the placement margins, the other label boxes it overlaps, the panel
 #'   bounds it spills, and the other nodes and label boxes its leader line
 #'   runs through. A single number of at least 0. The default, `Inf`, draws
-#'   every label. A finite
-#'   value leaves out, after placement and without running the engine again,
-#'   every label whose box hits more than that many things, so
+#'   every label. A finite value leaves out every label whose box hits more
+#'   than that many things, after placement and without placing the labels
+#'   again, so
 #'   `max.overlaps = 0` leaves out exactly the labels reported as
 #'   `unresolved`. The labels that stay do not move.
 #' @param wrap Width in characters to wrap the label text to, through

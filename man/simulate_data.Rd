@@ -15,7 +15,8 @@ simulate_data(
 )
 }
 \arguments{
-\item{.tdy_dag}{A \code{tidy_dagitty} or \code{dagitty} object}
+\item{.tdy_dag}{A \code{tidy_dagitty} or \code{dagitty} object. A single string of
+dagitty syntax, such as \code{"dag { x -> y }"}, also works.}
 
 \item{b.default}{default path coefficient applied to arrows for which no
 coefficient is defined in the model syntax.}

@@ -412,8 +412,8 @@ ignored.}
 \item{size}{A numeric value scaling the size of all elements in the DAG. This
 allows you to change the scale of the DAG without changing the proportions.}
 
-\item{edge_type}{The type of edge, one of "link_arc", "link", "arc",
-"diagonal". \code{edge_route} applies to \code{"link_arc"} and \code{"link"} only:
+\item{edge_type}{The type of edge, one of \code{"link_arc"}, \code{"link"}, \code{"arc"},
+or \code{"diagonal"}. \code{edge_route} applies to \code{"link_arc"} and \code{"link"} only:
 \code{"arc"} and \code{"diagonal"} bend every edge already, so they ignore it.}
 
 \item{node_size}{The size of the nodes.}
@@ -437,10 +437,11 @@ shape, so an arrowhead keeps the same distance from a large node as from
 a small one, and from the side of a square node as from a circle. A
 number fixes the cap at every end.}
 
-\item{arrow_length}{The length of arrows on edges.}
+\item{arrow_length}{The length of the arrowheads, in points, scaled by
+\code{size}.}
 
-\item{use_edges}{A logical value. Include a \verb{geom_dag_edges*()} function? If
-\code{TRUE}, which is determined by \code{edge_type}.}
+\item{use_edges}{A logical value. Include an edge layer? If \code{TRUE},
+\code{edge_type} sets which one.}
 
 \item{use_nodes}{A logical value. Include \code{geom_dag_point()}?}
 
@@ -461,22 +462,21 @@ and \code{geom_dag_text_repel2}. To change a parameter that \code{geom_dag()} se
 on the label layer itself, such as \code{size} or \code{col}, wrap the label geom
 and write your value after the dots:
 \code{label_geom = function(...) geom_dag_label_auto(..., size = 4.6)}. The
-value written last is the one the layer uses, so yours takes effect. The
-mirror shape, \code{function(...) geom_dag_label_auto(size = 4.6, ...)}, writes
-your value first and therefore loses to the value \code{geom_dag()} writes.}
+layer uses the value written last, so yours takes effect. Written the
+other way around, \code{function(...) geom_dag_label_auto(size = 4.6, ...)},
+your value comes first and the one \code{geom_dag()} sets is used instead.}
 
 \item{edge_engine}{The engine used to draw edges. Either \code{"ggraph"}
 (default) or \code{"ggarrow"}. When \code{"ggarrow"}, edges are drawn using
 \link[ggarrow:ggarrow-package]{ggarrow} geoms, which support additional
 customization via the \code{arrow_head}, \code{arrow_fins}, and \code{arrow_mid} global
-options (see \code{\link[=ggdag_options_set]{ggdag_options_set()}}). The \code{curvature} option is read by
-both engines, but each engine draws that value with its own depth and to
-its own side.}
+options (see \code{\link[=ggdag_options_set]{ggdag_options_set()}}). Both engines read the \code{curvature}
+option, but they bend the same value by different amounts and to
+opposite sides.}
 
 \item{unified_legend}{A logical value. When \code{TRUE} and both \code{use_edges} and
-\code{use_nodes} are \code{TRUE}, creates a unified legend entry showing both nodes
-and edges in a single key, and hides the separate edge legend. This creates
-a single, more compact legend. Default is \code{TRUE}.}
+\code{use_nodes} are \code{TRUE}, show nodes and edges together in one legend key
+and hide the separate edge legend. Default is \code{TRUE}.}
 
 \item{key_glyph}{A function to use for drawing the legend key glyph for nodes.
 If \code{NULL} (the default), the glyph is chosen automatically based on the
@@ -508,18 +508,19 @@ The constructor functions return a \code{dagitty} object. The corresponding
 \verb{ggdag_*()} functions pass that object to \code{ggdag()} and return a plot.
 }
 \details{
-The \verb{quartet_*} functions create DAGs that represent the causal quartet,
-which are four example datasets with identical statistical properties but
-different causal structures. These are inspired by Anscombe's quartet and
-demonstrate that statistical summaries alone cannot determine causal
-relationships. See \href{https://www.r-causal.org/chapters/05-not-just-a-stats-problem}{Causal Inference in R}
+The \verb{quartet_*} functions create DAGs for the causal quartet, a set of four
+example datasets with identical statistical properties but different causal
+structures. Inspired by Anscombe's quartet, they show that statistical
+summaries alone can't determine causal relationships. See
+\href{https://www.r-causal.org/chapters/05-not-just-a-stats-problem}{Causal Inference in R}.
 
 The four structures represent different relationships between exposure (x),
 outcome (y), and a covariate (z):
 \itemize{
 \item Collider: z is caused by both x and y (should not adjust for z)
 \item Confounder: z causes both x and y (must adjust for z)
-\item Mediator: z is on the causal path from x to y (adjust for direct effect only)
+\item Mediator: z is on the causal path from x to y (adjust for z only to
+estimate the direct effect)
 \item M-bias: z is a collider on the path x <- u1 -> z <- u2 -> y (should
 not adjust for z)
 }

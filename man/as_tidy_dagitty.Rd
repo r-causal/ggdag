@@ -79,9 +79,8 @@ name in the DAG)}
 function such as the one \code{\link[=time_ordered_coords]{time_ordered_coords()}} returns}
 
 \item{saturate}{Logical. For a data frame, add an edge from each node to
-every node later in the time order? Setting this to \code{TRUE} can add edges
-that are not present in \code{x}. A list of time points always produces a
-saturated DAG, and warns that \code{saturate = FALSE} is ignored.}
+every node later in the time order? A list of time points always gives a
+saturated DAG; with a list, \code{saturate = FALSE} is ignored with a warning.}
 }
 \value{
 a \code{tidy_dagitty} object

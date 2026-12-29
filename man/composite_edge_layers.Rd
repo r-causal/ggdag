@@ -2,18 +2,17 @@
 % Please edit documentation in R/documentation_params.R
 \name{composite_edge_layers}
 \alias{composite_edge_layers}
-\title{Edge layers of the composite plotters}
+\title{Edge layers of the returned plot}
 \description{
-Edge layers of the composite plotters
+Edge layers of the returned plot
 }
-\section{Edge layers of the composite plotters}{
+\section{Edge layers of the returned plot}{
 
-The plotters that color or fade edges by an analysis column build their edge
-layers themselves, and which layers they build is settled from the DAG they
-are called with: a DAG with no bidirected edge is given no bidirected edge
-layer. Replacing the data of the returned plot afterwards, with ggplot2's
-\verb{\%+\%}, does not bring a layer back, so a plot built for one DAG is not a
-template for another.
+Functions that color or fade edges by the result of an analysis build their
+own edge layers, and they build only the layers the DAG needs: a DAG with
+no bidirected edges gets no bidirected edge layer. Replacing the plot's
+data afterwards with ggplot2's \verb{\%+\%} doesn't add a layer back, so a plot
+built for one DAG can't be reused as a template for another.
 }
 
 \keyword{internal}

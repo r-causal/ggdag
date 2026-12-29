@@ -33,7 +33,7 @@ alpha scales were always included. Set it to \code{FALSE} when a layer maps
 \item{breaks}{The adjustment statuses to list in the legend. The default,
 \code{waiver()}, lists both. A plot whose layers have no rows of one status
 should leave it out: ggplot2 builds each legend key from the rows carrying
-its value, so a status with no rows draws a label beside an empty box.
+its value, so a status with no rows gets a label beside an empty key.
 The scale keeps both statuses as its limits either way, so the colors and
 shapes do not move when one is left out.}
 }

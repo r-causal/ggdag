@@ -38,7 +38,8 @@ ggdag_conditional_independence(
 )
 }
 \arguments{
-\item{.tdy_dag}{A \code{tidy_dagitty} or \code{dagitty} object}
+\item{.tdy_dag}{A \code{tidy_dagitty} or \code{dagitty} object. A single string of
+dagitty syntax, such as \code{"dag { x -> y }"}, also works.}
 
 \item{type}{can be one of "missing.edge", "basis.set", or "all.pairs". With the first, one or 
 more minimal testable implication (with the smallest possible conditioning set)

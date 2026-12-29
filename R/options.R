@@ -1,7 +1,8 @@
 #' Global DAG Options
 #'
 #' Set, get, and reset global default options for DAG appearance. These options
-#' are used as defaults by all `geom_dag()`, `ggdag_*()`, and related functions.
+#' set the defaults of `geom_dag()`, the `ggdag_*()` functions, and related
+#' functions.
 #'
 #' @details
 #' Options are stored in R's global [options()] as `ggdag.<name>`. When an
@@ -13,63 +14,62 @@
 #' `ggdag_options_set()` returns safe to restore with
 #' `do.call(ggdag_options_set, old)`.
 #'
-#' `edge_cap` is unset by default. Under either edge engine, every `ggdag_*()`
-#' plotter, [geom_dag()], and the edge layers a plot is assembled from by
-#' hand then stop each edge 2 mm outside the outline of the node at each of
-#' its ends, following that node's size and shape, so the arrowheads keep the
-#' same distance from nodes of any size and from the sides of square nodes as
-#' from circles. Setting the option to a number fixes the cap, in millimeters,
-#' at every end of the edges the plotters and [geom_dag()] draw. An edge
-#' layer added by hand reads the option only where it has no node to follow:
-#' a ggarrow layer ([geom_dag_arrow()], [geom_dag_arrows()],
-#' [geom_dag_routed_arrows()], or [geom_dag_edges()] under that engine) on a
-#' plot with no node layer stops every end at the option, 8 mm when it is
-#' unset, while a ggraph layer ([geom_dag_edges()] under the ggraph engine and
-#' the `geom_dag_edges_*()` layers) keeps its own 8 mm cap there whatever
-#' the option says. With a node layer on the plot, both follow the nodes,
-#' and a cap set on the layer itself wins at its end either way.
+#' `edge_cap` is unset by default. Then, under either edge engine, the
+#' `ggdag_*()` functions, [geom_dag()], and edge layers you add yourself stop
+#' each edge 2 mm outside the outline of the node at each end, following that
+#' node's size and shape, so arrowheads keep the same distance from nodes of
+#' any size, and from the sides of square nodes as from circles. Set the
+#' option to a number to fix the cap, in millimeters, at every end of the
+#' edges that the `ggdag_*()` functions and [geom_dag()] draw. An edge layer
+#' you add yourself reads the option only where it has no node to follow. On
+#' a plot with no node layer, a ggarrow layer ([geom_dag_arrow()],
+#' [geom_dag_arrows()], [geom_dag_routed_arrows()], or [geom_dag_edges()]
+#' under that engine) stops every end at the option, 8 mm when it is unset,
+#' while a ggraph layer ([geom_dag_edges()] under the ggraph engine and the
+#' `geom_dag_edges_*()` layers) always uses its own 8 mm cap. With a node
+#' layer on the plot, both follow the nodes, and a cap set on the layer
+#' itself takes precedence at its end.
 #'
-#' The plotters that draw adjusted nodes as squares ([ggdag_adjustment_set()],
-#' [ggdag_adjust()], [ggdag_instrumental()], and the d-relationship plotters)
+#' The functions that draw adjusted nodes as squares ([ggdag_adjustment_set()],
+#' [ggdag_adjust()], [ggdag_instrumental()], and the `ggdag_d*()` functions)
 #' maintain a proportional offset: if you set `ggdag.edge_cap` to a custom
 #' value, these functions scale it by `10/8`.
 #'
 #' `edge_route` chooses how the ggarrow engine draws directed edges.
-#' `"straight"`, the default, draws chords. `"spline"` routes each directed
-#' edge whose path a node blocks around that node with a smooth curve.
-#' `"orthogonal"` draws every directed edge as axis-aligned runs with rounded
-#' corners, leaving each node through a port and passing the intermediate
-#' layers in the gaps between them or along a channel beyond them.
-#' Routing happens when the plot is drawn, in the units of the device, so the
-#' same DAG re-routes when the plot is resized. Curvature you set yourself,
+#' `"straight"`, the default, draws straight edges. `"spline"` routes each
+#' directed edge whose path a node blocks around that node with a smooth curve.
+#' `"orthogonal"` draws every directed edge as horizontal and vertical runs
+#' with rounded corners, passing the columns of nodes in between through the
+#' gaps between nodes or around the outside. Routes are worked out in
+#' millimeters when the plot is drawn, so they're redone when you resize the
+#' plot. Curvature you set yourself,
 #' through [curved()], [curve_edge()], or DAGitty control points, is never
 #' rerouted, and bidirected edges are never routed: under a routing mode they
 #' are drawn as arcs beside the routed layer, under `edge_type = "link"` as
 #' well as `"link_arc"`, although `"link"` draws them straight when
 #' `edge_route = "straight"`. The option applies to the ggarrow engine with
-#' `edge_type = "link_arc"` or `"link"`; it is a no-op for `"arc"` and
+#' `edge_type = "link_arc"` or `"link"`; it has no effect with `"arc"` or
 #' `"diagonal"`, which already bend every edge.
 #'
-#' `edge_route_options` carries the constants the router draws with, built by
-#' [edge_route_options()]. It is read only when `edge_route` names a routing
-#' mode. The distances in millimeters and `tight_penalty`, left unset, are
-#' derived when the plot is drawn from the node size the plot uses, so an
-#' object set once holds at every plot size. The other fields keep the
-#' router's fixed defaults.
+#' `edge_route_options` holds the router's settings, built by
+#' [edge_route_options()]. It is used only when `edge_route` names a routing
+#' mode. If you leave the millimeter distances and `tight_penalty` unset,
+#' they're worked out from the plot's node size when the plot is drawn, so an
+#' object you set once works at every plot size. The other fields keep fixed
+#' defaults.
 #' [geom_dag_routed_arrows()] takes the same object, and its own `clearance`,
 #' `edge_sep`, and `edge_sep_min` arguments override the object's fields for
 #' that layer.
 #'
-#' `curvature` is the bend of the arcs a packaged plot draws: the bidirected
-#' arcs of [geom_dag_edges()], every edge under `edge_type = "arc"`, and, under
-#' the ggarrow engine, every edge under `edge_type = "diagonal"`, which that
-#' engine draws as arcs. 1 approximates a half circle and 0 a straight line,
-#' and a negative value bends the other way. Both edge engines read it, but
-#' each draws that value with its own depth and to its own side, and it also
-#' sets the bow the time-ordered layout clears its nodes of. An edge layer you
-#' build yourself takes the `curvature` argument you give it, so
-#' [geom_dag_edges_arc()] called directly keeps its own default of 0.5 rather
-#' than the option's 0.3.
+#' `curvature` is the bend of the arcs that [geom_dag()], [geom_dag_edges()],
+#' and the `ggdag_*()` functions draw: the bidirected arcs, every edge under
+#' `edge_type = "arc"`, and, under the ggarrow engine, every edge under
+#' `edge_type = "diagonal"`, which that engine draws as arcs. 1 approximates a
+#' half circle and 0 a straight line, and a negative value bends the other
+#' way. Both engines read it, but they bend the same value by different
+#' amounts and to opposite sides. The time-ordered layout also uses it to keep
+#' nodes clear of the arcs. [geom_dag_edges_arc()] doesn't read the option:
+#' called directly, it keeps its own default of 0.5.
 #'
 #' `layout` is the layout [tidy_dagitty()], [ggdag()], and the quick plotting
 #' functions use when a DAG carries no coordinates of its own. The default,
@@ -104,7 +104,7 @@
 #' @param override_default The override default used by certain functions
 #'   (e.g., 10 for edge_cap in adjustment set functions).
 #' @param unset The value returned when the option is not set. Defaults to
-#'   `override_default`. The plotters that draw adjusted nodes as squares pass
+#'   `override_default`. The functions that draw adjusted nodes as squares pass
 #'   `NULL`, so that an unset `edge_cap` is left to follow the nodes.
 #'
 #' @returns

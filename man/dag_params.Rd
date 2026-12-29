@@ -4,9 +4,11 @@
 \alias{dag_params}
 \title{Common DAG parameters}
 \arguments{
-\item{.tdy_dag}{A \code{tidy_dagitty} or \code{dagitty} object}
+\item{.tdy_dag}{A \code{tidy_dagitty} or \code{dagitty} object. A single string of
+dagitty syntax, such as \code{"dag { x -> y }"}, also works.}
 
-\item{.dag}{A \code{tidy_dagitty} or \code{dagitty} object}
+\item{.dag}{A \code{tidy_dagitty} or \code{dagitty} object. A single string of
+dagitty syntax, such as \code{"dag { x -> y }"}, also works.}
 
 \item{exposure}{A character vector, the exposure variable. Default is
 \code{NULL}, in which case it will be determined from the DAG.}

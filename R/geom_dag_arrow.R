@@ -569,7 +569,13 @@ makeContent.dag_routed_edges <- function(x) {
   # hands the router the same edges, so none says how it cuts its own and the
   # router cuts each end by the cap and shape of its node, except that where
   # no layer of the scene follows the nodes at an end, every layer cuts that
-  # end by a length, and no end there is cut at the square.
+  # end by a length, and no end there is cut at the square. Two cases are cut
+  # differently from how the layers draw them: a scene whose layers cut one
+  # end differently, some following the nodes and others fixing the length or
+  # fixing different lengths, and fins the layers cut by a length other than
+  # the cap the router gives the node, such as the node's own cap where the
+  # fins follow the nodes and the heads are fixed, or a fixed length where the
+  # heads follow them.
   if (length(theirs) == 0) {
     cuts <- routed_end_cuts(edges, par)
     pinned <- !is.na(curvature)
@@ -1505,7 +1511,7 @@ inherited_caps_as_resects <- function(layer, plot_mapping) {
 #' draws both directed and bidirected edges.
 #'
 #' Unlike the ggraph-based edge geoms, these use ggarrow's native parameter names
-#' (`resect_head`/`resect_fins` instead of `start_cap`/`end_cap`,
+#' (`resect_head`/`resect_fins` instead of `end_cap`/`start_cap`, and
 #' `arrow_head`/`arrow_fins` instead of `arrow`).
 #'
 #' ## Per-edge curvature
@@ -1514,32 +1520,30 @@ inherited_caps_as_resects <- function(layer, plot_mapping) {
 #' aesthetic. Map a numeric column to `aes(edge_curvature = ...)` to give each
 #' edge its own curvature value. Edges with `edge_curvature = 0` are drawn as
 #' straight lines; positive values curve right, negative values curve left.
-#' Once any edge carries a value, the edges left unset (`NA`) are drawn as
-#' straight lines too, unless `unset = "curvature"` asks for the layer's own
-#' `curvature` instead, as the bidirected layers of [geom_dag_arrows()] and
-#' [geom_dag()] do. The scalar `curvature` parameter is also the layer's
-#' value for the case where no edge carries one. This is useful in
-#' time-ordered DAGs where some edges need to curve around intermediate nodes
-#' while adjacent edges stay straight.
+#' Once any edge has a value, edges left unset (`NA`) are drawn straight too.
+#' Set `unset = "curvature"` to draw them at the layer's `curvature` instead,
+#' as the bidirected layers of [geom_dag_arrows()] and [geom_dag()] do. When
+#' no edge has a value, every edge is drawn at `curvature`. Per-edge
+#' curvature is useful in time-ordered DAGs, where some edges need to curve
+#' around the nodes between their ends while their neighbors stay straight.
 #'
 #' ## Auto-resection
 #'
 #' Edges are automatically shortened so that they do not run underneath the
-#' nodes. Resection is decided one end at a time: an end you set, through
-#' `resect` or through `resect_head`/`resect_fins`, as a parameter or as an
-#' aesthetic of the layer or of the plot, keeps the value you gave it, and
-#' every end you leave unset is shortened automatically. Setting only
-#' `resect_head`, for instance, leaves the fins end to the automatic value.
-#' Pass `0` to an end to draw the edge all the way to the node.
+#' nodes. Each end of an edge is handled on its own. An end you set keeps your
+#' value, whether you set it with `resect`, `resect_head`, or `resect_fins`,
+#' as a parameter or as an aesthetic of the layer or the plot. Every end you
+#' leave unset is shortened automatically. Setting only `resect_head`, for
+#' instance, leaves the fins end automatic. Pass `0` to draw an end all the
+#' way to the node.
 #'
-#' An end left to the automatic value stops 2 mm outside the outline of the
-#' node drawn there, following the size and shape of that node whichever
-#' order the layers were added in: on the circle 2 mm wider than a circle
-#' node, and on the square 2 mm wider on every side than a square node,
-#' wherever the edge meets it. An end with no node drawn at it stops 2 mm
-#' beyond a circle of the plot's node size, or 8 mm from the end when the
-#' plot has no node layer (`geom_dag_point()` or `geom_dag_node()`) at all,
-#' which the `ggdag.edge_cap` option sets.
+#' An automatic end stops 2 mm outside the outline of the node drawn there,
+#' whatever its size and shape and whatever order the layers were added in:
+#' 2 mm outside a circle node, and 2 mm outside every side of a square node.
+#' An end with no node drawn at it stops 2 mm outside a circle of the plot's
+#' node size. If the plot has no node layer at all (`geom_dag_point()` or
+#' `geom_dag_node()`), each end stops at the distance the `ggdag.edge_cap`
+#' option sets, 8 mm by default.
 #'
 #' @param mapping Set of aesthetic mappings created by [ggplot2::aes()]. If
 #'   specified and `inherit.aes = TRUE` (the default), it is combined with the
@@ -1713,12 +1717,11 @@ geom_dag_arrow <- function(
 #'   control points of the curve.
 #' @param ncp The number of control points used to draw the curve. More control
 #'   points create a smoother curve.
-#' @param unset What an edge whose `edge_curvature` is unset (`NA`) is drawn
-#'   as, once some other edge of the layer carries a value. `"chord"` (the
-#'   default) draws it straight, which is what a directed layer wants:
-#'   curving one edge does not bend the others. `"curvature"` draws it at the
-#'   layer's own `curvature`, which is what a bidirected layer wants: curving
-#'   one bidirected edge does not flatten the rest.
+#' @param unset How an edge whose `edge_curvature` is unset (`NA`) is drawn
+#'   once another edge in the layer has a value. `"chord"`, the default, draws
+#'   it straight, so curving one directed edge doesn't bend the others.
+#'   `"curvature"` draws it at the layer's `curvature`, so curving one
+#'   bidirected edge doesn't flatten the rest.
 #'
 #' @export
 #' @rdname geom_dag_arrow
@@ -2249,88 +2252,65 @@ dag_routed_arrow_layer <- function(
 
 #' Routed DAG edges that detour around nodes
 #'
-#' `geom_dag_routed_arrows()` draws DAG edges with the ggarrow engine,
-#' routing every directed edge whose path a node blocks around that node.
-#' The routing happens when the plot is drawn, in the millimeters of the
-#' device, so the detour clears the drawn node discs whatever the shape of
-#' the panel and the picture re-routes when the plot is resized. Unblocked
-#' edges stay straight, bidirected edges are drawn as arcs by the same curve
-#' geom [geom_dag_arrows()] uses, and the routing is deterministic: the same
-#' DAG at the same size always draws the same paths. In spline mode an
-#' unblocked edge that would run through another edge's drawn arrowhead is
-#' nudged past it by a few millimeters, so it still reads as straight and
-#' the arrowhead is drawn whole.
+#' `geom_dag_routed_arrows()` draws DAG edges with the ggarrow engine and
+#' routes each directed edge that runs through a node around that node.
+#' Routes are worked out in millimeters when the plot is drawn, so a detour
+#' clears the drawn nodes whatever the shape of the panel, and the routes are
+#' redone when you resize the plot. Unblocked edges stay straight, and
+#' bidirected edges are drawn as arcs by the same geom [geom_dag_arrows()]
+#' uses. Routing is deterministic: the same DAG drawn at the same size always
+#' gets the same routes. In spline mode, an unblocked edge that would run
+#' through another edge's arrowhead is nudged a few millimeters past it, so it
+#' still looks straight and the arrowhead isn't covered.
 #'
-#' Curvature the user set is never rerouted. When the data carries an
-#' `edge_curvature` column, from [curved()], [curve_edge()], or your own
-#' code, an edge with a numeric curvature is drawn as that arc, an explicit
-#' `0` stays straight through whatever sits on its chord, and only edges
-#' whose curvature is unset (`NA`) are candidates for routing. An arc the
-#' user set still counts as an obstacle the other edges route around.
+#' Curvature you set is never rerouted. When the data has an `edge_curvature`
+#' column, from [curved()], [curve_edge()], or your own code, an edge with a
+#' numeric curvature is drawn as that arc, an explicit `0` stays straight even
+#' through a node, and only edges whose curvature is unset (`NA`) can be
+#' routed. Other edges still route around an arc you set.
 #'
-#' The layer carries every row of the plot data, so the router can treat
-#' every drawn node as an obstacle, and draws the rows `data_directed`
-#' selects. Edge rows of a data frame you supply that are not among the plot
-#' rows are drawn as well, and their endpoints join the obstacles. Scales and
-#' legends therefore see exactly what the other DAG layers see. Edges are
-#' resected to the plot's node size exactly as in [geom_dag_arrow()], and the
-#' same node size gives the router the radius of the discs it must clear. The
-#' automatic label geoms take their obstacles from the plot's own nodes, so a
-#' label may be placed across an edge appended this way.
+#' The layer holds every row of the plot data, so the router can treat every
+#' drawn node as an obstacle, but it draws only the rows `data_directed`
+#' selects. If you supply a data frame with edge rows that aren't in the plot
+#' data, those edges are drawn too, and the router avoids their endpoints.
+#' Scales and legends get the same rows as the other DAG layers. Edges are
+#' shortened at the plot's node size exactly as in [geom_dag_arrow()], and the
+#' router uses the same node size for the nodes it must clear. The automatic
+#' label geoms take their obstacles from the plot's own nodes, so a label may
+#' be placed across an edge added this way.
 #'
-#' In orthogonal mode the routes of one panel share its rows, ports, and slots
-#' out among themselves, so a plot that draws its edges in more than one
-#' orthogonal routed layer, such as the blocked and the open edges of
-#' [ggdag_adjustment_set()], routes them together: each layer routes the edges
-#' the other routed layers draw with the same settings along with its own, each
-#' with the head resection and curvature of the layer that draws it, whether
-#' that layer sets or maps them, and draws only its own. Where a gap between
-#' layers is too narrow for a stub, in a panel where more than one of those
-#' layers draws edges, the edges that arrive at a node out of it each take a row
-#' of their own rather than merging onto the node's center row, since the layer
-#' drawn later would hide the other's edge there. The stub the gaps between
-#' layers keep behind an arrowhead holds the longest arrowhead or fins the
-#' layers drawing edges in the panel draw, each at the line width it sets, so
-#' layers whose ornaments differ only in how far they reach, at different line
-#' widths or with heads of different lengths or shapes, still route together; a
-#' line width mapped to the data does not move the routes. Each gap also keeps
-#' the stub the largest node beside it needs, so where the node size is mapped
-#' to the data, a node drawn larger than the rest still has a run into it long
-#' enough for its arrowhead.
+#' In orthogonal mode, routed layers in the same panel share the space between
+#' the columns of nodes. When a plot draws its edges in more than one
+#' orthogonal routed layer with the same settings, such as the blocked and open
+#' edges of [ggdag_adjustment_set()], each layer routes all of those edges
+#' together, using each edge's own head resection and curvature, whether its
+#' layer sets or maps them, and draws only its own. Where the space between
+#' two columns is too narrow, edges from different layers that arrive at the
+#' same node each get their own lane rather than sharing the center one, since
+#' the layer drawn later would hide the other's edge. The router also leaves
+#' room before each node for the longest arrowhead or fins any of these layers
+#' draws, at that layer's line width, so layers with different arrowheads or
+#' line widths still route together. A line width mapped to the data doesn't
+#' change the routes. Where the node size is mapped to the data, each gap
+#' leaves enough room for the largest node beside it, so a node drawn larger
+#' than the rest still has a run into it long enough for its arrowhead.
 #'
-#' The router cannot always keep a route clear of the nodes: a gap between
-#' layers can be too narrow for the orthogonal runs it holds, and a spline can
-#' find no curve past a crowded stretch. When such a route passes through a
-#' node, and the deepest the edge's straight line passes inside any node is at
-#' least 0.05 mm less than the deepest the route passes inside one, the edge
-#' is drawn as that straight line instead, cut back at its two nodes as an
-#' unrouted edge is: a straight line that grazes a node is easier to read than
-#' a route drawn across one. Only the deepest pass of each is compared, so a
-#' straight line may pass inside more nodes than the route did. Each edge is
-#' judged on its own, so the fallback is as deterministic as the routing: the
-#' other edges keep their routes, an edge whose straight line passes about as
-#' deep inside a node as its route does keeps its route, and so does an edge
-#' that shares its two nodes with another edge, or whose straight line, cut
-#' back at its two nodes as the layer cuts it, would be shorter than 3 mm or
-#' than its arrowhead and fins together. Where the edges follow the nodes,
-#' the line is cut back at a square node where it crosses the square, which
-#' along a diagonal is farther from the center than the cap; where `resect`,
-#' `resect_head`, or `resect_fins`, or the `edge_cap` of a quick plot, fixes
-#' the length, that end is cut back by that length, whatever the node's
-#' shape. Where several routed layers draw the edges of one orthogonal
-#' scene, every layer routes the same scene, so the line is cut back at each
-#' end by the cap the router gives the node there, which the heads set, and
-#' at the square only where a layer of the scene follows the nodes at that
-#' end. Two cases are read otherwise than the layers draw them: a scene whose
-#' layers cut one end differently, some following the nodes and others
-#' fixing the length or fixing different lengths, and fins the layers cut
-#' by another length than the cap the router gives the node, such as the
-#' node's own cap where the fins follow the nodes and the heads are fixed, or
-#' a fixed length where the heads follow them.
+#' The router can't always keep a route clear of the nodes: the space between
+#' two columns can be too narrow, or a spline can find no curve past a crowded
+#' stretch. When a route passes through a node, and the edge's straight line
+#' passes at least 0.05 mm less deeply into any node than the route does, the
+#' edge is drawn as that straight line instead, shortened at its two nodes like
+#' an unrouted edge, since a straight line that grazes a node is easier to read
+#' than a route drawn across one. Only the deepest pass of each is compared, so
+#' the straight line may pass into more nodes than the route did. Each edge is
+#' judged on its own. An edge keeps its route when its straight line passes
+#' about as deep into a node as the route does, when it shares both nodes with
+#' another edge, or when its straight line, once shortened, would be shorter
+#' than 3 mm or than its arrowhead and fins together.
 #'
 #' A routed path is stroked at one width along its length, so
 #' `linewidth_head` and `linewidth_fins` taper only the arcs drawn for
-#' curvature the user set.
+#' curvature you set.
 #'
 #' @inheritParams geom_dag_arrow
 #' @inheritParams geom_dag_arrow_arc
@@ -2346,34 +2326,32 @@ dag_routed_arrow_layer <- function(
 #'   gives it, and a data frame there is that direction's data as it stands.
 #' @param route How to route the edges: `"spline"` (the default) draws a
 #'   blocked edge as a smooth curve around the obstacle and leaves unblocked
-#'   edges straight. `"orthogonal"` draws every edge as axis-aligned runs
-#'   with rounded corners, passing the intermediate layers in the gaps
-#'   between them or along a channel beyond them.
-#' @param clearance The daylight in millimeters a routed path keeps beyond
-#'   the node discs, or `NULL` (the default) for the router's own margin,
-#'   half a node radius with a floor of 1.2 mm.
-#' @param edge_sep The gap in millimeters between two routed paths sharing a
-#'   detour, or `NULL` (the default) for the router's own separation.
-#' @param edge_sep_min The gap in millimeters the orthogonal router may
-#'   tighten `edge_sep` to when a gap between layers is too narrow for its
-#'   slots at the full separation, or `NULL` (the default) for a quarter of
-#'   the node radius with a floor of 1.5 mm. A value above a separation the
-#'   router derives for itself is reduced to it; a value above an `edge_sep`
-#'   you set as well is an error. Set it equal to `edge_sep` to keep the
-#'   separation fixed. Spline routing does not use it.
-#' @param edge_route_options An object from [edge_route_options()] carrying
-#'   the rest of the constants the router draws with, or `NULL` (the default)
-#'   for the router's own. `clearance`, `edge_sep`, and `edge_sep_min` above
-#'   override the object's fields of those names for this layer.
-#' @param layer_axis The axis the layout's layers run along, one of `"auto"`
-#'   (the default), `"x"`, or `"y"`. Routing sends a detour along the
-#'   within-layer axis, so a layout laid out down the panel rather than across
-#'   it needs the axis it runs along. Under `"auto"`, a layout that ordered
-#'   time down the panel, such as [time_ordered_coords()] with
-#'   `direction = "y"`, is taken at its word, and every other scene has its
-#'   layers inferred from the node positions. The direction is read from the
-#'   DAG the plot is drawn from, which carries the axis the layout recorded;
-#'   name the axis yourself for a layout ggdag did not compute.
+#'   edges straight. `"orthogonal"` draws every edge as horizontal and
+#'   vertical runs with rounded corners, passing the columns of nodes in
+#'   between through the gaps between nodes or around the outside.
+#' @param clearance The gap, in millimeters, that a routed edge keeps from the
+#'   nodes it passes, or `NULL` (the default) for half a node radius, with a
+#'   minimum of 1.2 mm.
+#' @param edge_sep The gap, in millimeters, between two routed edges that run
+#'   side by side, or `NULL` (the default) for the router's own gap.
+#' @param edge_sep_min The smallest gap, in millimeters, that orthogonal
+#'   routing may narrow `edge_sep` to where there isn't room for the full gap,
+#'   or `NULL` (the default) for a quarter of the node radius, with a minimum
+#'   of 1.5 mm. A value larger than the gap the router works out for itself is
+#'   reduced to that gap, and a value larger than an `edge_sep` you also set is
+#'   an error. Set it equal to `edge_sep` to keep the gap fixed. Spline routing
+#'   doesn't use it.
+#' @param edge_route_options An object from [edge_route_options()] with the
+#'   router's other settings, or `NULL` (the default) for the router's own.
+#'   `clearance`, `edge_sep`, and `edge_sep_min` here override the fields of
+#'   the same names for this layer.
+#' @param layer_axis The axis the layout's columns of nodes are ordered along:
+#'   `"auto"` (the default), `"x"`, or `"y"`. Detours run along the other
+#'   axis, past the nodes in each column, so the router needs to know which
+#'   way a layout runs. With `"auto"`, a layout that records its direction,
+#'   such as [time_ordered_coords()] with `direction = "y"`, uses that
+#'   direction, and for any other layout the router infers it from the node
+#'   positions. Set it yourself for a layout ggdag didn't compute.
 #' @param node_size The size of the drawn nodes, in the units
 #'   [geom_dag_point()] takes, giving the router the radius of the discs it
 #'   clears. `NULL`, the default, takes it from the plot's node layer.

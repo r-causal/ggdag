@@ -1,8 +1,7 @@
-#' Quickly scale the size of a ggplot
+#' Expand the axes of a ggplot
 #'
-#' `expand_plot()` is a convenience function that expands the scales of a
-#' ggplot, as the large node sizes in a DAG will often get clipped in themes
-#' that don't have DAGs in mind.
+#' `expand_plot()` adds space around the data on the x and y scales, because
+#' the default expansion often clips the large nodes of a DAG.
 #'
 #' @param expand_x,expand_y Vector of range expansion constants used to add some
 #'   padding around the data, to ensure that they are placed some distance away
@@ -266,7 +265,7 @@ dag_theme <- function(presets, ...) {
 #' @param breaks The adjustment statuses to list in the legend. The default,
 #'   `waiver()`, lists both. A plot whose layers have no rows of one status
 #'   should leave it out: ggplot2 builds each legend key from the rows carrying
-#'   its value, so a status with no rows draws a label beside an empty box.
+#'   its value, so a status with no rows gets a label beside an empty key.
 #'   The scale keeps both statuses as its limits either way, so the colors and
 #'   shapes do not move when one is left out.
 #'

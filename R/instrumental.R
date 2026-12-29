@@ -5,6 +5,11 @@
 #' [dagitty::instrumentalVariables()] for details.
 #'
 #' @inheritParams dag_params
+#' @param exposure A single exposure variable name. Instrumental variables
+#'   need exactly one exposure and one outcome. If `NULL`, the default, uses
+#'   the DAG's exposure, which must then be a single variable.
+#' @param outcome A single outcome variable name. If `NULL`, the default, uses
+#'   the DAG's outcome, which must then be a single variable.
 #' @param ... additional arguments passed to `tidy_dagitty()`
 #' @inheritParams edge_cap_params
 #' @inheritParams geom_dag

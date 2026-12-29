@@ -7,7 +7,8 @@
 #' variable statuses.
 #'
 #' @param .dag,.tdy_dag input graph, an object of class `tidy_dagitty` or
-#'   `dagitty`
+#'   `dagitty`. A single string of dagitty syntax, such as
+#'   `"dag { x -> y }"`, also works.
 #' @param ... additional arguments passed to `tidy_dagitty()`
 #' @param as_factor treat `status` variable as factor
 #' @inheritParams edge_cap_params

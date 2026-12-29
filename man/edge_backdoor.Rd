@@ -2,7 +2,7 @@
 % Please edit documentation in R/paths.R
 \name{edge_backdoor}
 \alias{edge_backdoor}
-\title{Classify DAG edges as backdoor or direct}
+\title{Classify DAG edges by the paths they lie on}
 \usage{
 edge_backdoor(
   .dag,
@@ -14,7 +14,8 @@ edge_backdoor(
 )
 }
 \arguments{
-\item{.dag}{A \code{tidy_dagitty} or \code{dagitty} object}
+\item{.dag}{A \code{tidy_dagitty} or \code{dagitty} object. A single string of
+dagitty syntax, such as \code{"dag { x -> y }"}, also works.}
 
 \item{from}{A single starting node name, or \code{NULL} to use the DAG's
 exposure, which must then be a single variable.}
@@ -34,18 +35,15 @@ Default is \code{NULL}.}
 \value{
 A \code{tidy_dagitty} object with additional columns:
 \itemize{
-\item \code{path_type}: the kind of path each edge lies on, "direct", "backdoor",
-or "other", or "both" for an edge that lies on paths of more than one
-of those kinds. Each path is classified as one of the first three; an
-edge shared by paths of different kinds is "both"
+\item \code{path_type}: the kind of path the edge lies on, "direct", "backdoor",
+or "other", or "both" for an edge on paths of more than one kind.
 \item \code{open}: logical indicating if the edge is part of an open path
 }
 }
 \description{
-\code{edge_backdoor()} identifies edges as being on backdoor paths or direct
-causal paths between an exposure and outcome. This function adds edge-level
-information to the tidy DAG object, classifying each edge based on the types
-of paths it appears on.
+\code{edge_backdoor()} classifies each edge of a DAG by the kinds of path between
+the exposure and outcome it lies on: direct causal paths, backdoor paths,
+other paths, or more than one kind.
 }
 \details{
 Edges are classified by examining the paths between exposure and outcome:

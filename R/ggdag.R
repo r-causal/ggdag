@@ -3,14 +3,14 @@
 #' `ggdag()` is a wrapper to quickly plot DAGs.
 #'
 #' @details
-#' When `ggdag()` lays the DAG out itself, the time-ordered layout keeps the
-#' nodes clear of the edges drawn with `edge_type` and `edge_engine`, as do
-#' the other quick plotting functions. So does a DAG tidied inside the call,
-#' as in `ggdag(tidy_dagitty(dag), edge_type = "arc")`, since R tidies it only
-#' when `ggdag()` first reads it. A DAG tidied beforehand keeps the layout it
-#' was given then, which was computed for the `edge_type` and `edge_engine`
-#' options in force at the time, and a DAG given coordinates in [dagify()]
-#' keeps those coordinates; see [tidy_dagitty()].
+#' When `ggdag()` lays the DAG out itself, as the other quick plotting
+#' functions do, the time-ordered layout keeps nodes clear of the edges as
+#' `edge_type` and `edge_engine` draw them. The same holds for a DAG tidied
+#' inside the call, as in `ggdag(tidy_dagitty(dag), edge_type = "arc")`,
+#' because R evaluates that argument only when `ggdag()` first uses it. A DAG
+#' tidied beforehand keeps the layout it was given then, computed for the
+#' `edge_type` and `edge_engine` options in force at the time, and a DAG given
+#' coordinates in [dagify()] keeps those coordinates; see [tidy_dagitty()].
 #'
 #' @inheritParams dag_params
 #' @param ... additional arguments passed to `tidy_dagitty()`
@@ -112,7 +112,7 @@ ggdag <- function(
     )
 }
 
-#' Quickly plot a DAG in ggplot2
+#' Quickly plot a DAG in a classic style
 #'
 #' `ggdag_classic()` is a wrapper to quickly plot DAGs in a more
 #' traditional style.
@@ -125,7 +125,7 @@ ggdag <- function(
 #'   scaled relative to `size`
 #' @param text_label text variable, with a default of "name"
 #' @param text_col text color, with a default of "black"
-#' @param use_edges logical value whether to include edges
+#' @param use_edges A logical value. Include edges?
 #'
 #' @return a `ggplot`
 #' @export

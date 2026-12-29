@@ -43,7 +43,8 @@ ggdag_adjust(
 )
 }
 \arguments{
-\item{.tdy_dag}{A \code{tidy_dagitty} or \code{dagitty} object}
+\item{.tdy_dag}{A \code{tidy_dagitty} or \code{dagitty} object. A single string of
+dagitty syntax, such as \code{"dag { x -> y }"}, also works.}
 
 \item{var}{the variable(s) to adjust for. This can be a character vector of
 variable names or a list of the form \code{list(c(...))}.}
@@ -57,8 +58,8 @@ variable names or a list of the form \code{list(c(...))}.}
 \item{size}{A numeric value scaling the size of all elements in the DAG. This
 allows you to change the scale of the DAG without changing the proportions.}
 
-\item{edge_type}{The type of edge, one of "link_arc", "link", "arc",
-"diagonal". \code{edge_route} applies to \code{"link_arc"} and \code{"link"} only:
+\item{edge_type}{The type of edge, one of \code{"link_arc"}, \code{"link"}, \code{"arc"},
+or \code{"diagonal"}. \code{edge_route} applies to \code{"link_arc"} and \code{"link"} only:
 \code{"arc"} and \code{"diagonal"} bend every edge already, so they ignore it.}
 
 \item{node_size}{The size of the nodes.}
@@ -82,10 +83,11 @@ shape, so an arrowhead keeps the same distance from a large node as from
 a small one, and from the side of a square node as from a circle. A
 number fixes the cap at every end.}
 
-\item{arrow_length}{The length of arrows on edges.}
+\item{arrow_length}{The length of the arrowheads, in points, scaled by
+\code{size}.}
 
-\item{use_edges}{A logical value. Include a \verb{geom_dag_edges*()} function? If
-\code{TRUE}, which is determined by \code{edge_type}.}
+\item{use_edges}{A logical value. Include an edge layer? If \code{TRUE},
+\code{edge_type} sets which one.}
 
 \item{use_nodes}{A logical value. Include \code{geom_dag_point()}?}
 
@@ -106,9 +108,9 @@ and \code{geom_dag_text_repel2}. To change a parameter that \code{geom_dag()} se
 on the label layer itself, such as \code{size} or \code{col}, wrap the label geom
 and write your value after the dots:
 \code{label_geom = function(...) geom_dag_label_auto(..., size = 4.6)}. The
-value written last is the one the layer uses, so yours takes effect. The
-mirror shape, \code{function(...) geom_dag_label_auto(size = 4.6, ...)}, writes
-your value first and therefore loses to the value \code{geom_dag()} writes.}
+layer uses the value written last, so yours takes effect. Written the
+other way around, \code{function(...) geom_dag_label_auto(size = 4.6, ...)},
+your value comes first and the one \code{geom_dag()} sets is used instead.}
 
 \item{label_wrap}{Width in characters to wrap the label text to. Only the
 automatic label geoms, \code{\link[=geom_dag_label_auto]{geom_dag_label_auto()}} and
@@ -117,9 +119,8 @@ given it. \code{NULL}, the default, wraps nothing, and the \code{ggdag.label_wra
 option sets it for every plot.}
 
 \item{unified_legend}{A logical value. When \code{TRUE} and both \code{use_edges} and
-\code{use_nodes} are \code{TRUE}, creates a unified legend entry showing both nodes
-and edges in a single key, and hides the separate edge legend. This creates
-a single, more compact legend. Default is \code{TRUE}.}
+\code{use_nodes} are \code{TRUE}, show nodes and edges together in one legend key
+and hide the separate edge legend. Default is \code{TRUE}.}
 
 \item{key_glyph}{A function to use for drawing the legend key glyph for nodes.
 If \code{NULL} (the default), the glyph is chosen automatically based on the
@@ -131,9 +132,9 @@ selection. Common options include \code{draw_key_dag_point},
 (default) or \code{"ggarrow"}. When \code{"ggarrow"}, edges are drawn using
 \link[ggarrow:ggarrow-package]{ggarrow} geoms, which support additional
 customization via the \code{arrow_head}, \code{arrow_fins}, and \code{arrow_mid} global
-options (see \code{\link[=ggdag_options_set]{ggdag_options_set()}}). The \code{curvature} option is read by
-both engines, but each engine draws that value with its own depth and to
-its own side.}
+options (see \code{\link[=ggdag_options_set]{ggdag_options_set()}}). Both engines read the \code{curvature}
+option, but they bend the same value by different amounts and to
+opposite sides.}
 
 \item{text}{The bare name of a column to use for \code{geom_dag_text()}. If
 \code{use_text = TRUE}, the default is to use \code{name}.}
@@ -159,14 +160,13 @@ paths that adjustment activates. \code{ggdag_adjust()} returns a \code{ggplot}.
 \description{
 Adjust for variables and activate any biasing paths that result
 }
-\section{Edge layers of the composite plotters}{
+\section{Edge layers of the returned plot}{
 
-The plotters that color or fade edges by an analysis column build their edge
-layers themselves, and which layers they build is settled from the DAG they
-are called with: a DAG with no bidirected edge is given no bidirected edge
-layer. Replacing the data of the returned plot afterwards, with ggplot2's
-\verb{\%+\%}, does not bring a layer back, so a plot built for one DAG is not a
-template for another.
+Functions that color or fade edges by the result of an analysis build their
+own edge layers, and they build only the layers the DAG needs: a DAG with
+no bidirected edges gets no bidirected edge layer. Replacing the plot's
+data afterwards with ggplot2's \verb{\%+\%} doesn't add a layer back, so a plot
+built for one DAG can't be reused as a template for another.
 }
 
 \examples{

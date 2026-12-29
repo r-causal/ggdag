@@ -5,7 +5,8 @@
 #' See [dagitty::exogenousVariables()] for details.
 #'
 #' @param .dag,.tdy_dag input graph, an object of class `tidy_dagitty` or
-#'   `dagitty`
+#'   `dagitty`. A single string of dagitty syntax, such as
+#'   `"dag { x -> y }"`, also works.
 #' @param ... additional arguments passed to `tidy_dagitty()`
 #' @inheritParams edge_cap_params
 #' @inheritParams geom_dag

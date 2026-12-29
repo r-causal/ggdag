@@ -152,12 +152,11 @@ control points of the curve.}
 \item{ncp}{The number of control points used to draw the curve. More control
 points create a smoother curve.}
 
-\item{unset}{What an edge whose \code{edge_curvature} is unset (\code{NA}) is drawn
-as, once some other edge of the layer carries a value. \code{"chord"} (the
-default) draws it straight, which is what a directed layer wants:
-curving one edge does not bend the others. \code{"curvature"} draws it at the
-layer's own \code{curvature}, which is what a bidirected layer wants: curving
-one bidirected edge does not flatten the rest.}
+\item{unset}{How an edge whose \code{edge_curvature} is unset (\code{NA}) is drawn
+once another edge in the layer has a value. \code{"chord"}, the default, draws
+it straight, so curving one directed edge doesn't bend the others.
+\code{"curvature"} draws it at the layer's \code{curvature}, so curving one
+bidirected edge doesn't flatten the rest.}
 
 \item{data_directed, data_bidirected}{The data to be displayed for directed
 and bidirected edges respectively. By default, these filter the plot data
@@ -178,7 +177,7 @@ draws both directed and bidirected edges.
 }
 \details{
 Unlike the ggraph-based edge geoms, these use ggarrow's native parameter names
-(\code{resect_head}/\code{resect_fins} instead of \code{start_cap}/\code{end_cap},
+(\code{resect_head}/\code{resect_fins} instead of \code{end_cap}/\code{start_cap}, and
 \code{arrow_head}/\code{arrow_fins} instead of \code{arrow}).
 \subsection{Per-edge curvature}{
 
@@ -186,33 +185,31 @@ Unlike the ggraph-based edge geoms, these use ggarrow's native parameter names
 aesthetic. Map a numeric column to \code{aes(edge_curvature = ...)} to give each
 edge its own curvature value. Edges with \code{edge_curvature = 0} are drawn as
 straight lines; positive values curve right, negative values curve left.
-Once any edge carries a value, the edges left unset (\code{NA}) are drawn as
-straight lines too, unless \code{unset = "curvature"} asks for the layer's own
-\code{curvature} instead, as the bidirected layers of \code{\link[=geom_dag_arrows]{geom_dag_arrows()}} and
-\code{\link[=geom_dag]{geom_dag()}} do. The scalar \code{curvature} parameter is also the layer's
-value for the case where no edge carries one. This is useful in
-time-ordered DAGs where some edges need to curve around intermediate nodes
-while adjacent edges stay straight.
+Once any edge has a value, edges left unset (\code{NA}) are drawn straight too.
+Set \code{unset = "curvature"} to draw them at the layer's \code{curvature} instead,
+as the bidirected layers of \code{\link[=geom_dag_arrows]{geom_dag_arrows()}} and \code{\link[=geom_dag]{geom_dag()}} do. When
+no edge has a value, every edge is drawn at \code{curvature}. Per-edge
+curvature is useful in time-ordered DAGs, where some edges need to curve
+around the nodes between their ends while their neighbors stay straight.
 }
 
 \subsection{Auto-resection}{
 
 Edges are automatically shortened so that they do not run underneath the
-nodes. Resection is decided one end at a time: an end you set, through
-\code{resect} or through \code{resect_head}/\code{resect_fins}, as a parameter or as an
-aesthetic of the layer or of the plot, keeps the value you gave it, and
-every end you leave unset is shortened automatically. Setting only
-\code{resect_head}, for instance, leaves the fins end to the automatic value.
-Pass \code{0} to an end to draw the edge all the way to the node.
+nodes. Each end of an edge is handled on its own. An end you set keeps your
+value, whether you set it with \code{resect}, \code{resect_head}, or \code{resect_fins},
+as a parameter or as an aesthetic of the layer or the plot. Every end you
+leave unset is shortened automatically. Setting only \code{resect_head}, for
+instance, leaves the fins end automatic. Pass \code{0} to draw an end all the
+way to the node.
 
-An end left to the automatic value stops 2 mm outside the outline of the
-node drawn there, following the size and shape of that node whichever
-order the layers were added in: on the circle 2 mm wider than a circle
-node, and on the square 2 mm wider on every side than a square node,
-wherever the edge meets it. An end with no node drawn at it stops 2 mm
-beyond a circle of the plot's node size, or 8 mm from the end when the
-plot has no node layer (\code{geom_dag_point()} or \code{geom_dag_node()}) at all,
-which the \code{ggdag.edge_cap} option sets.
+An automatic end stops 2 mm outside the outline of the node drawn there,
+whatever its size and shape and whatever order the layers were added in:
+2 mm outside a circle node, and 2 mm outside every side of a square node.
+An end with no node drawn at it stops 2 mm outside a circle of the plot's
+node size. If the plot has no node layer at all (\code{geom_dag_point()} or
+\code{geom_dag_node()}), each end stops at the distance the \code{ggdag.edge_cap}
+option sets, 8 mm by default.
 }
 }
 \examples{

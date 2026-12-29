@@ -197,17 +197,18 @@ ggdag_adjacent(
 )
 }
 \arguments{
-\item{.tdy_dag}{A \code{tidy_dagitty} or \code{dagitty} object}
+\item{.tdy_dag}{A \code{tidy_dagitty} or \code{dagitty} object. A single string of
+dagitty syntax, such as \code{"dag { x -> y }"}, also works.}
 
 \item{.var}{a character vector, the variable(s) to be assessed (must be in
 the DAG). When more than one variable is given, the relation is assessed
-against the set as a whole. \code{node_parents()}, \code{node_children()}, and
-\code{node_adjacent()} label a queried variable that is also a relative of
-another queried variable with the relation rather than as a queried
-variable. \code{node_ancestors()}, \code{node_descendants()}, and
-\code{node_markov_blanket()} instead drop every queried variable from the
-relation set, so a queried variable always carries the queried-set label
-and only variables outside the queried set carry the relation label.}
+against the set as a whole. If one queried variable is a relative of
+another, \code{node_parents()}, \code{node_children()}, and \code{node_adjacent()} give
+it the relation's label, such as "parent" in \code{node_parents()}.
+\code{node_ancestors()}, \code{node_descendants()}, and \code{node_markov_blanket()}
+instead give every queried variable the label for the queried variables,
+such as "descendant" in \code{node_ancestors()}, and use the relation's label
+only for variables outside the queried set.}
 
 \item{as_factor}{Logical. Should the column be a factor?}
 
@@ -241,10 +242,11 @@ an arrowhead keeps the same distance from a large node as from a small
 one, and from the side of a square node as from a circle. A number fixes
 the cap at every end.}
 
-\item{arrow_length}{The length of arrows on edges.}
+\item{arrow_length}{The length of the arrowheads, in points, scaled by
+\code{size}.}
 
-\item{use_edges}{A logical value. Include a \verb{geom_dag_edges*()} function? If
-\code{TRUE}, which is determined by \code{edge_type}.}
+\item{use_edges}{A logical value. Include an edge layer? If \code{TRUE},
+\code{edge_type} sets which one.}
 
 \item{use_nodes}{A logical value. Include \code{geom_dag_point()}?}
 
@@ -265,9 +267,9 @@ and \code{geom_dag_text_repel2}. To change a parameter that \code{geom_dag()} se
 on the label layer itself, such as \code{size} or \code{col}, wrap the label geom
 and write your value after the dots:
 \code{label_geom = function(...) geom_dag_label_auto(..., size = 4.6)}. The
-value written last is the one the layer uses, so yours takes effect. The
-mirror shape, \code{function(...) geom_dag_label_auto(size = 4.6, ...)}, writes
-your value first and therefore loses to the value \code{geom_dag()} writes.}
+layer uses the value written last, so yours takes effect. Written the
+other way around, \code{function(...) geom_dag_label_auto(size = 4.6, ...)},
+your value comes first and the one \code{geom_dag()} sets is used instead.}
 
 \item{label_wrap}{Width in characters to wrap the label text to. Only the
 automatic label geoms, \code{\link[=geom_dag_label_auto]{geom_dag_label_auto()}} and
@@ -276,9 +278,8 @@ given it. \code{NULL}, the default, wraps nothing, and the \code{ggdag.label_wra
 option sets it for every plot.}
 
 \item{unified_legend}{A logical value. When \code{TRUE} and both \code{use_edges} and
-\code{use_nodes} are \code{TRUE}, creates a unified legend entry showing both nodes
-and edges in a single key, and hides the separate edge legend. This creates
-a single, more compact legend. Default is \code{TRUE}.}
+\code{use_nodes} are \code{TRUE}, show nodes and edges together in one legend key
+and hide the separate edge legend. Default is \code{TRUE}.}
 
 \item{text}{The bare name of a column to use for \code{geom_dag_text()}. If
 \code{use_text = TRUE}, the default is to use \code{name}.}
@@ -296,11 +297,12 @@ identifying each node's relationship to the queried variables. The
 \verb{ggdag_*()} functions return a \code{ggplot}.
 }
 \description{
-Parents and children are those nodes that either directly cause or are caused
-by the variable, respectively. Ancestors and descendants are those nodes that
-are on the path to or descend from the variable. The \verb{node_*()}
-functions label variables depending on their relationship. The
-\verb{ggdag_*()} functions plot the results. See
+Parents and children are the nodes that directly cause the variable or that
+it directly causes. Ancestors and descendants are the nodes with a directed
+path into or out of it. The Markov blanket is its parents, its children,
+and its children's other parents, and adjacent nodes are those joined to it
+by any edge. The \verb{node_*()} functions label variables by their
+relationship, and the \verb{ggdag_*()} functions plot the results. See
 \link[dagitty:children]{dagitty::children} for details.
 }
 \examples{

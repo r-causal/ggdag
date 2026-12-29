@@ -137,16 +137,15 @@ plot. Falls back to 16 if no node layer is found.}
 
 \item{n_edge_points}{Number of invisible points to interpolate along each
 edge. These "fake" points participate in ggrepel's repulsion calculation
-so that labels avoid overlapping edges. Defaults to \code{NULL}, which uses
-the \code{StatNodesRepel} default of 50. Set to 0 to disable edge-aware
-repulsion.}
+so that labels avoid overlapping edges. Defaults to \code{NULL}, which
+uses 50. Set to 0 to disable edge-aware repulsion.}
 
 \item{n_node_points}{Target number of invisible points filling the disc
 that covers each node: a center point plus four concentric rings. Each
 ring holds at least six points, so every value from 1 to 16 gives the
 same 25 points per node and the parameter only starts to take effect
-above 16. Defaults to \code{NULL}, which uses the \code{StatNodesRepel} default of
-12. Set to 0 to disable node skeleton repulsion.}
+above 16. Defaults to \code{NULL}, which uses 12. Set to 0 to disable node
+skeleton repulsion.}
 
 \item{box.padding}{Amount of padding around the label's bounding box, as a
 unit or number. Defaults to 0.5 lines, and to 0.75 in
@@ -160,12 +159,11 @@ unit or number. Defaults to 1 line; set to 0 to always draw segments.}
 
 \item{segment.color, segment.size}{See \code{\link[ggrepel:geom_text_repel]{ggrepel::geom_text_repel()}}}
 
-\item{segment.alpha}{Opacity of the line segment, from 0 to 1. The default is
-\enumerate{
-\item Set to \code{NULL} to use ggrepel's default.
-}}
+\item{segment.alpha}{Opacity of the line segment, from 0 to 1. The default
+is 1. Set to \code{NULL} to use ggrepel's default.}
 
-\item{fontface}{A character vector. Default is "bold"}
+\item{fontface}{The font face of the text in \code{geom_dag_text_repel()} and
+\code{geom_dag_text_repel2()}. Default is \code{"bold"}.}
 
 \item{arrow}{specification for arrow heads, as created by \code{\link[grid]{arrow}}}
 
@@ -183,11 +181,9 @@ the simulation. A simulation cut short by \code{max.time} stops wherever the
 clock runs out, which depends on the speed and load of the machine.}
 
 \item{max.iter}{Maximum number of iterations to try to resolve overlaps.
-Defaults to 3000, which draws a DAG of 40 labeled nodes in about 2 to
-4 seconds and one of 60 in about 5 to 9. The drawing time grows in
-proportion to \code{max.iter}, so on a large DAG a lower value draws faster,
-with labels that have had less time to settle; a higher one lets them
-settle more fully.}
+Defaults to 3000. Drawing time grows in proportion to \code{max.iter}, so on a
+large DAG you can lower it to draw faster, with labels that have had less
+time to settle, or raise it to let them settle more fully.}
 
 \item{max.overlaps}{Exclude a label when it overlaps too many other things.
 Defaults to \code{Inf}, so every label is drawn.}
@@ -243,16 +239,14 @@ These functions are minor modifications of those in the ggrepel package.
 \code{geom_dag_text_repel()} adds text directly to the plot.
 \code{geom_dag_label_repel()} draws a rectangle underneath the text, making it
 easier to read. The text labels repel away from each other and away from the
-data points. \code{geom_dag_label_repel2()} is a slightly stylized version of
-\code{geom_dag_label_repel()} that often looks better on DAGs.
-\code{geom_dag_text_repel2()} is a slightly stylized version of
-\code{geom_dag_text_repel()} that often looks better on DAGs.
+data points. \code{geom_dag_label_repel2()} and \code{geom_dag_text_repel2()} are
+slightly restyled versions of \code{geom_dag_label_repel()} and
+\code{geom_dag_text_repel()} that often look better on DAGs.
 }
 \details{
 These geoms are wrappers around \code{\link[ggrepel:geom_text_repel]{ggrepel::geom_text_repel()}} and
-\code{\link[ggrepel:geom_label_repel]{ggrepel::geom_label_repel()}} that use the custom \code{StatNodesRepel}
-for better handling of DAG data. All arguments available in ggrepel
-functions are supported.
+\code{\link[ggrepel:geom_label_repel]{ggrepel::geom_label_repel()}} that use their own stat to keep labels clear
+of the DAG's nodes and edges. Every ggrepel argument is supported.
 
 The text comes from the \code{label} aesthetic. When neither the layer nor the
 plot maps one, these geoms draw the labels the DAG carries, and fall back
@@ -264,10 +258,9 @@ aesthetic, computed from \code{node_size}, is converted by ggrepel at draw time
 and so describes the same circle at every device size. The invisible points
 along edges and the disc filling each node, on the other hand, are placed in
 data units: the disc radius is \code{node_size} times the average spread of the
-nodes divided by 400 (the same divisor sizes the debug overlay described in
-\code{\link[=ggdag_options_set]{ggdag_options_set()}}). Because the panel converts data units to
-millimeters at drawing time, that disc is congruent with the drawn node only
-on a panel about 180 mm wide. On a narrower device the disc is smaller than
+nodes divided by 400. Data units become millimeters only when the plot is
+drawn, so that disc matches the drawn node only on a panel about 180 mm
+wide. On a narrower device the disc is smaller than
 the node it stands for and a label may come to rest on the node; on a wider
 one it is larger and labels are pushed further away than they need to be.
 Set \code{n_node_points = 0} to rely on \code{point.size} alone.
@@ -280,7 +273,6 @@ ggarrow engine are traced along the straight line between their nodes.
 Additional segment parameters can be passed through \code{...}, including:
 \itemize{
 \item \code{segment.linetype}: Line style
-\item \code{segment.alpha}: Line transparency
 \item \code{segment.curvature}: Curve amount
 \item \code{segment.angle}: Curve angle
 \item \code{segment.ncp}: Number of control points

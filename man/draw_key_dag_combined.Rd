@@ -9,8 +9,8 @@ draw_key_dag_combined(data, params, size)
 \arguments{
 \item{data}{A data frame containing aesthetic information for the legend key}
 
-\item{params}{Layer parameters. Their \code{edge_engine} decides how the key
-draws the arrow.}
+\item{params}{Layer parameters. The key draws the arrow with the engine
+their \code{edge_engine} names.}
 
 \item{size}{Legend key size (not currently used)}
 }
@@ -18,9 +18,8 @@ draws the arrow.}
 A grob object for the legend key
 }
 \description{
-A custom legend key function that displays a complete DAG representation
-showing two nodes connected by an arrow. This provides a unified legend
-entry for plots that show both nodes and edges.
+A legend key that draws two nodes joined by an arrow, for plots that show
+both nodes and edges in one legend entry.
 }
 \examples{
 library(ggplot2)

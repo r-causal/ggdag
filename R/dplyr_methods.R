@@ -1,8 +1,9 @@
 ## dplyr methods:
 
-#' Dplyr verb methods for `tidy_dagitty` objects
+#' dplyr verbs for `tidy_dagitty` objects
 #'
-#' Dplyr verb methods for `tidy_dagitty` objects.
+#' These methods let you use dplyr verbs on a `tidy_dagitty`; each verb acts on
+#' the DAG's data.
 #' @param .data data object of class `tidy_dagitty`
 #' @param .dots,x,y,by,copy,suffix,.keep_all see corresponding function in
 #'   package `dplyr`

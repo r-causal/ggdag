@@ -110,8 +110,7 @@ key_point_shape <- function(shape) {
 #' DAG point legend key (25% size)
 #'
 #' A custom legend key function that draws points at 25% of their normal size
-#' with proportionally sized legend boxes. This creates much more compact
-#' legends while maintaining visual clarity.
+#' with proportionally sized legend boxes. This keeps the legend compact.
 #'
 #' @param data A data frame containing aesthetic information for the legend key
 #' @param params Additional parameters (not currently used)
@@ -156,13 +155,12 @@ draw_key_dag_point <- function(data, params, size) {
 
 #' Combined DAG legend key (horizontal node-edge-node)
 #'
-#' A custom legend key function that displays a complete DAG representation
-#' showing two nodes connected by an arrow. This provides a unified legend
-#' entry for plots that show both nodes and edges.
+#' A legend key that draws two nodes joined by an arrow, for plots that show
+#' both nodes and edges in one legend entry.
 #'
 #' @param data A data frame containing aesthetic information for the legend key
-#' @param params Layer parameters. Their `edge_engine` decides how the key
-#'   draws the arrow.
+#' @param params Layer parameters. The key draws the arrow with the engine
+#'   their `edge_engine` names.
 #' @param size Legend key size (not currently used)
 #'
 #' @return A grob object for the legend key
@@ -248,8 +246,8 @@ draw_key_dag_combined <- function(data, params, size) {
 #' visualizing collider relationships in DAGs.
 #'
 #' @param data A data frame containing aesthetic information for the legend key
-#' @param params Layer parameters. Their `edge_engine` decides how the key
-#'   draws the arrow.
+#' @param params Layer parameters. The key draws the arrow with the engine
+#'   their `edge_engine` names.
 #' @param size Legend key size (not currently used)
 #'
 #' @return A grob object for the legend key
@@ -373,8 +371,8 @@ draw_key_dag_collider <- function(data, params, size) {
 #' This is appropriate for edge-specific legends where nodes are not relevant.
 #'
 #' @param data A data frame containing aesthetic information for the legend key
-#' @param params Layer parameters. Their `edge_engine` decides how the key
-#'   draws the arrow.
+#' @param params Layer parameters. The key draws the arrow with the engine
+#'   their `edge_engine` names.
 #' @param size Legend key size (not currently used)
 #'
 #' @return A grob object for the legend key

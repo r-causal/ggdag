@@ -93,10 +93,10 @@ geom_dag_edges_fan(
 )
 }
 \arguments{
-\item{mapping}{Set of aesthetic mappings created by aes() or aes_(). If
-specified and inherit.aes = TRUE (the default), it is combined with the
-default mapping at the top level of the plot. You must supply mapping if
-there is no plot mapping.}
+\item{mapping}{Set of aesthetic mappings created by \code{\link[ggplot2:aes]{ggplot2::aes()}}. If
+specified and \code{inherit.aes = TRUE} (the default), it is combined with the
+default mapping at the top level of the plot. You must supply \code{mapping}
+if there is no plot mapping.}
 
 \item{data}{The data to be displayed in this layer.
 There are three options: If NULL, the default, the data is inherited from
@@ -106,7 +106,7 @@ produce a data frame. See fortify() for which variables will be created. A
 function will be called with a single argument, the plot data. The return
 value must be a data frame and will be used as the layer data.}
 
-\item{arrow}{specification for arrow heads, as created by arrow()}
+\item{arrow}{Arrowhead specification, as created by \code{\link[grid:arrow]{grid::arrow()}}.}
 
 \item{position}{Position adjustment, either as a string, or the result of a
 call to a position adjustment function.}
@@ -130,10 +130,8 @@ plot specification, e.g. borders().}
 
 \item{curvature}{The bend of the curve. 1 approximates a half circle while 0
 will give a straight line. A negative value reverses the direction of the
-curve. Only used if layout circular = FALSE. \code{geom_dag_edges_arc()} keeps
-its own default rather than reading the \code{curvature} option: the option
-sets the bend of the arcs the packaged plots draw, and a layer you build
-yourself takes the value you give it.}
+curve. \code{geom_dag_edges_arc()} doesn't read the \code{curvature} option; its
+default is 0.5.}
 
 \item{fold}{Logical. Should arcs appear on the same side of the nodes
 regardless of edge direction? The default is \code{FALSE}.}

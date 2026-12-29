@@ -18,8 +18,7 @@ A grob object for the legend key
 }
 \description{
 A custom legend key function that draws points at 25\% of their normal size
-with proportionally sized legend boxes. This creates much more compact
-legends while maintaining visual clarity.
+with proportionally sized legend boxes. This keeps the legend compact.
 }
 \examples{
 library(ggplot2)

@@ -101,12 +101,11 @@ strip_path_results <- function(.tdy_dag) {
 #' `ggdag_paths_fan` plot those open paths. See [dagitty::paths()] for
 #' details.
 #'
-#' `ggdag_paths_fan()` draws one copy of each edge per open path and spreads
-#' the copies apart by giving each one a curvature. Edge routing draws an edge
-#' along the path the router chooses instead, which leaves the copies on top
-#' of one another, so this plotter draws the fan and warns that an
-#' `edge_route` asked for is dropped. Use `ggdag_paths()` to draw the same
-#' paths with routed edges.
+#' `ggdag_paths_fan()` draws one copy of each edge per open path and curves the
+#' copies apart. Routed edges would follow the router's paths and lie on top of
+#' one another, so `ggdag_paths_fan()` doesn't route its edges: it ignores
+#' `edge_route` and gives a warning. Use `ggdag_paths()` to draw the same paths
+#' with routed edges.
 #'
 #' @inheritParams dag_params
 #' @inheritParams path_params
@@ -144,7 +143,7 @@ strip_path_results <- function(.tdy_dag) {
 #' butterfly_bias(x_y_associated = TRUE) |>
 #'   ggdag_paths_fan(shadow = TRUE)
 #'
-#' @inheritSection composite_edge_layers Edge layers of the composite plotters
+#' @inheritSection composite_edge_layers Edge layers of the returned plot
 #'
 #' @rdname paths
 #' @name Pathways
@@ -746,12 +745,11 @@ extract_edges_from_paths <- function(paths) {
     dplyr::distinct()
 }
 
-#' Classify DAG edges as backdoor or direct
+#' Classify DAG edges by the paths they lie on
 #'
-#' `edge_backdoor()` identifies edges as being on backdoor paths or direct
-#' causal paths between an exposure and outcome. This function adds edge-level
-#' information to the tidy DAG object, classifying each edge based on the types
-#' of paths it appears on.
+#' `edge_backdoor()` classifies each edge of a DAG by the kinds of path between
+#' the exposure and outcome it lies on: direct causal paths, backdoor paths,
+#' other paths, or more than one kind.
 #'
 #' @inheritParams dag_params
 #' @inheritParams path_params
@@ -767,10 +765,8 @@ extract_edges_from_paths <- function(paths) {
 #'   `FALSE`, includes information about closed paths as well.
 #'
 #' @return A `tidy_dagitty` object with additional columns:
-#'   * `path_type`: the kind of path each edge lies on, "direct", "backdoor",
-#'     or "other", or "both" for an edge that lies on paths of more than one
-#'     of those kinds. Each path is classified as one of the first three; an
-#'     edge shared by paths of different kinds is "both"
+#'   * `path_type`: the kind of path the edge lies on, "direct", "backdoor",
+#'     or "other", or "both" for an edge on paths of more than one kind.
 #'   * `open`: logical indicating if the edge is part of an open path
 #'
 #' @details

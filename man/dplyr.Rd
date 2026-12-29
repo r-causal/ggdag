@@ -25,7 +25,7 @@
 \alias{summarise_.tidy_dagitty}
 \alias{arrange_.tidy_dagitty}
 \alias{slice_.tidy_dagitty}
-\title{Dplyr verb methods for \code{tidy_dagitty} objects}
+\title{dplyr verbs for \code{tidy_dagitty} objects}
 \usage{
 \method{select}{tidy_dagitty}(.data, ...)
 
@@ -86,7 +86,8 @@ A \code{tidy_dagitty} object with the verb applied to its data, except
 \code{summarise()}, which returns a data frame of the summaries.
 }
 \description{
-Dplyr verb methods for \code{tidy_dagitty} objects.
+These methods let you use dplyr verbs on a \code{tidy_dagitty}; each verb acts on
+the DAG's data.
 }
 \examples{
 library(dplyr)

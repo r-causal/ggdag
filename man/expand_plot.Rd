@@ -2,7 +2,7 @@
 % Please edit documentation in R/themes.R
 \name{expand_plot}
 \alias{expand_plot}
-\title{Quickly scale the size of a ggplot}
+\title{Expand the axes of a ggplot}
 \usage{
 expand_plot(
   expand_x = expansion(c(0.1, 0.1)),
@@ -23,9 +23,8 @@ expansion of an eighth of the other axis's span on each side instead.}
 A list of continuous x and y scales with expanded ranges.
 }
 \description{
-\code{expand_plot()} is a convenience function that expands the scales of a
-ggplot, as the large node sizes in a DAG will often get clipped in themes
-that don't have DAGs in mind.
+\code{expand_plot()} adds space around the data on the x and y scales, because
+the default expansion often clips the large nodes of a DAG.
 }
 \examples{
 library(ggplot2)

@@ -334,16 +334,17 @@ query_paths_pair <- function(
 #' Query Instrumental Variables
 #'
 #' Identify instrumental variables for a given exposure-outcome pair.
+#' Instrumental variables need exactly one exposure and one outcome.
 #'
 #' @inheritParams dag_params
-#' @param exposure Character vector of exposure variable names. If NULL,
-#'   uses the exposure defined in the DAG.
-#' @param outcome Character vector of outcome variable names. If NULL,
-#'   uses the outcome defined in the DAG.
-#' @param conditioned_on Defunct. `dagitty::instrumentalVariables()` works out
-#'   the conditioning set an instrument requires on its own and reports it in
-#'   the `conditioning_set` and `conditioned_on` columns, so there is nothing
-#'   for this argument to do. Supplying a value other than `NULL` is an error.
+#' @param exposure A single exposure variable name. If `NULL`, uses the DAG's
+#'   exposure, which must then be a single variable.
+#' @param outcome A single outcome variable name. If `NULL`, uses the DAG's
+#'   outcome, which must then be a single variable.
+#' @param conditioned_on Defunct. [dagitty::instrumentalVariables()] finds the
+#'   conditioning set each instrument needs and reports it in the
+#'   `conditioning_set` and `conditioned_on` columns, so there is nothing for
+#'   this argument to do. Supplying a value other than `NULL` is an error.
 #'
 #' @return A tibble with columns:
 #'   - `instrument`: The instrumental variable
@@ -1032,7 +1033,7 @@ empty_status <- function() {
 }
 
 #' Internal helper functions
-#' @keywords internal
+#' @noRd
 .validate_query_input <- function(.tdy_dag, arg_name = ".tdy_dag") {
   assert_dag_type(.tdy_dag, arg = arg_name)
 }
@@ -1060,7 +1061,7 @@ query_nodes <- function(.tdy_dag, .var, call = rlang::caller_env()) {
   unique(as.character(.var))
 }
 
-#' @keywords internal
+#' @noRd
 create_set_string <- function(vars) {
   if (is.null(vars) || (length(vars) == 1 && is.na(vars))) {
     return(NA_character_)
@@ -1071,7 +1072,7 @@ create_set_string <- function(vars) {
   }
 }
 
-#' @keywords internal
+#' @noRd
 .dagitty_set_to_tibble <- function(set_list, set_name = "variables") {
   if (length(set_list) == 0) {
     return(tibble::tibble(

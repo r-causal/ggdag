@@ -9,11 +9,9 @@
 #' @export
 #'
 #' @inheritParams ggplot2::geom_point
-#' @param key_glyph A function to use for drawing the legend key glyph for nodes.
-#'   If `NULL` (the default), the glyph is chosen automatically based on the
-#'   `unified_legend` setting. When provided, this overrides the automatic
-#'   selection. Common options include `draw_key_dag_point`,
-#'   `draw_key_dag_combined`, and `draw_key_dag_collider`.
+#' @param key_glyph A function that draws the legend key. `NULL`, the default,
+#'   uses [draw_key_dag_point()]. Other options include
+#'   `draw_key_dag_combined` and `draw_key_dag_collider`.
 #'
 #' @section Aesthetics: `geom_dag_node` and `geom_dag_point` understand the
 #'   following aesthetics (required aesthetics are in bold):
@@ -275,14 +273,14 @@ geom_dag_label <- function(
 #' `geom_dag_text_repel()` adds text directly to the plot.
 #' `geom_dag_label_repel()` draws a rectangle underneath the text, making it
 #' easier to read. The text labels repel away from each other and away from the
-#' data points. `geom_dag_label_repel2()` is a slightly stylized version of
-#' `geom_dag_label_repel()` that often looks better on DAGs.
-#' `geom_dag_text_repel2()` is a slightly stylized version of
-#' `geom_dag_text_repel()` that often looks better on DAGs.
+#' data points. `geom_dag_label_repel2()` and `geom_dag_text_repel2()` are
+#' slightly restyled versions of `geom_dag_label_repel()` and
+#' `geom_dag_text_repel()` that often look better on DAGs.
 #'
 #' @inheritParams ggrepel::geom_text_repel
 #' @inheritParams ggrepel::geom_label_repel
-#' @param fontface A character vector. Default is "bold"
+#' @param fontface The font face of the text in `geom_dag_text_repel()` and
+#'   `geom_dag_text_repel2()`. Default is `"bold"`.
 #' @param linewidth Width of the label border in `geom_dag_label_repel2()`.
 #'   Default is 0 (no border). Set to a positive value to show borders.
 #' @param node_size The size of the DAG nodes, used to compute the
@@ -293,15 +291,14 @@ geom_dag_label <- function(
 #'   plot. Falls back to 16 if no node layer is found.
 #' @param n_edge_points Number of invisible points to interpolate along each
 #'   edge. These "fake" points participate in ggrepel's repulsion calculation
-#'   so that labels avoid overlapping edges. Defaults to `NULL`, which uses
-#'   the `StatNodesRepel` default of 50. Set to 0 to disable edge-aware
-#'   repulsion.
+#'   so that labels avoid overlapping edges. Defaults to `NULL`, which
+#'   uses 50. Set to 0 to disable edge-aware repulsion.
 #' @param n_node_points Target number of invisible points filling the disc
 #'   that covers each node: a center point plus four concentric rings. Each
 #'   ring holds at least six points, so every value from 1 to 16 gives the
 #'   same 25 points per node and the parameter only starts to take effect
-#'   above 16. Defaults to `NULL`, which uses the `StatNodesRepel` default of
-#'   12. Set to 0 to disable node skeleton repulsion.
+#'   above 16. Defaults to `NULL`, which uses 12. Set to 0 to disable node
+#'   skeleton repulsion.
 #' @param box.padding Amount of padding around the label's bounding box, as a
 #'   unit or number. Defaults to 0.5 lines, and to 0.75 in
 #'   `geom_dag_label_repel2()` and `geom_dag_text_repel2()`.
@@ -320,25 +317,22 @@ geom_dag_label <- function(
 #'   the simulation. A simulation cut short by `max.time` stops wherever the
 #'   clock runs out, which depends on the speed and load of the machine.
 #' @param max.iter Maximum number of iterations to try to resolve overlaps.
-#'   Defaults to 3000, which draws a DAG of 40 labeled nodes in about 2 to
-#'   4 seconds and one of 60 in about 5 to 9. The drawing time grows in
-#'   proportion to `max.iter`, so on a large DAG a lower value draws faster,
-#'   with labels that have had less time to settle; a higher one lets them
-#'   settle more fully.
+#'   Defaults to 3000. Drawing time grows in proportion to `max.iter`, so on a
+#'   large DAG you can lower it to draw faster, with labels that have had less
+#'   time to settle, or raise it to let them settle more fully.
 #' @param seed Random seed for the repel simulation. Defaults to 1234, so the
 #'   same plot drawn at the same size places its labels the same way in every
 #'   session, as long as `max.iter` rather than `max.time` ends the
 #'   simulation. Set to `NA` for ggrepel's default behavior, a new arrangement
 #'   on every draw.
 #' @param segment.color,segment.size See [ggrepel::geom_text_repel()]
-#' @param segment.alpha Opacity of the line segment, from 0 to 1. The default is
-#'   1. Set to `NULL` to use ggrepel's default.
+#' @param segment.alpha Opacity of the line segment, from 0 to 1. The default
+#'   is 1. Set to `NULL` to use ggrepel's default.
 #'
 #' @details
 #' These geoms are wrappers around [ggrepel::geom_text_repel()] and
-#' [ggrepel::geom_label_repel()] that use the custom `StatNodesRepel`
-#' for better handling of DAG data. All arguments available in ggrepel
-#' functions are supported.
+#' [ggrepel::geom_label_repel()] that use their own stat to keep labels clear
+#' of the DAG's nodes and edges. Every ggrepel argument is supported.
 #'
 #' The text comes from the `label` aesthetic. When neither the layer nor the
 #' plot maps one, these geoms draw the labels the DAG carries, and fall back
@@ -350,10 +344,9 @@ geom_dag_label <- function(
 #' and so describes the same circle at every device size. The invisible points
 #' along edges and the disc filling each node, on the other hand, are placed in
 #' data units: the disc radius is `node_size` times the average spread of the
-#' nodes divided by 400 (the same divisor sizes the debug overlay described in
-#' [ggdag_options_set()]). Because the panel converts data units to
-#' millimeters at drawing time, that disc is congruent with the drawn node only
-#' on a panel about 180 mm wide. On a narrower device the disc is smaller than
+#' nodes divided by 400. Data units become millimeters only when the plot is
+#' drawn, so that disc matches the drawn node only on a panel about 180 mm
+#' wide. On a narrower device the disc is smaller than
 #' the node it stands for and a label may come to rest on the node; on a wider
 #' one it is larger and labels are pushed further away than they need to be.
 #' Set `n_node_points = 0` to rely on `point.size` alone.
@@ -365,7 +358,6 @@ geom_dag_label <- function(
 #'
 #' Additional segment parameters can be passed through `...`, including:
 #' - `segment.linetype`: Line style
-#' - `segment.alpha`: Line transparency
 #' - `segment.curvature`: Curve amount
 #' - `segment.angle`: Curve angle
 #' - `segment.ncp`: Number of control points
@@ -1027,21 +1019,22 @@ expand_edge_aes <- function(mapping) {
 
 #' Directed and bidirected DAG edges
 #'
-#' @param mapping Set of aesthetic mappings created by aes() or aes_(). If
-#'   specified and inherit.aes = TRUE (the default), it is combined with the
-#'   default mapping at the top level of the plot. You must supply mapping if
-#'   there is no plot mapping.
+#' @param mapping Set of aesthetic mappings created by [ggplot2::aes()]. If
+#'   specified and `inherit.aes = TRUE` (the default), it is combined with the
+#'   default mapping at the top level of the plot. You must supply `mapping`
+#'   if there is no plot mapping.
 #' @param data_directed,data_bidirected Data for the directed and bidirected
 #'   edge layers, respectively. By default, each layer filters the plot data to
 #'   its own edge direction. Supply a data frame, or a function that takes the
 #'   plot data and returns a data frame, to replace that filter.
-#' @param curvature The bend of the bidirected arc. 1 approximates a half
-#'   circle while 0 will give a straight line. A negative value reverses the
-#'   direction of the curve. Only used if layout circular = FALSE. Defaults to
-#'   the `curvature` option, which both edge engines read, though each engine
-#'   draws that value with its own depth and to its own side.
-#' @param arrow_directed,arrow_bidirected specification for arrow heads, as
-#'   created by arrow()
+#' @param curvature The bend of the bidirected arcs: 1 approximates a half
+#'   circle, 0 gives a straight line, and a negative value bends the other
+#'   way. Defaults to the `curvature` option. The two engines draw the same
+#'   value differently: a positive value bends an edge to its left under the
+#'   ggraph engine and to its right under the ggarrow engine, by different
+#'   amounts.
+#' @param arrow_directed,arrow_bidirected Arrowhead specifications, as created
+#'   by [grid::arrow()].
 #' @param position Position adjustment, either as a string, or the result of a
 #'   call to a position adjustment function.
 #' @param na.rm If `TRUE`, the default, missing values are removed silently. A
@@ -1058,7 +1051,9 @@ expand_edge_aes <- function(mapping) {
 #'   plot specification, e.g. borders().
 #' @param fold Logical. Should arcs appear on the same side of the nodes
 #'   regardless of edge direction? The default is `FALSE`.
-#' @param ... Other arguments passed to ggraph::geom_edge_*()
+#' @param ... Other arguments passed to the edge layers: the ggraph
+#'   `geom_edge_*()` layers under the ggraph engine, and the ggarrow layers
+#'   under the ggarrow engine.
 #'
 #' @section Aesthetics:
 #' `geom_dag_edges()` understands the following aesthetics. Bold aesthetics are
@@ -1089,7 +1084,8 @@ expand_edge_aes <- function(mapping) {
 #'
 #' @section Edge engines:
 #' `geom_dag_edges()` draws with the engine `edge_engine` names, so a plot you
-#' assemble yourself gets the same edges the packaged plots draw. Under the
+#' build yourself gets the same edges that [ggdag()] and the other `ggdag_*()`
+#' functions draw. Under the
 #' `"ggraph"` engine it builds [geom_dag_edges_link()] and
 #' [geom_dag_edges_arc()]. Under the `"ggarrow"` engine it builds the ggarrow
 #' edge layers instead, routed when `edge_route` names a routing mode, and
@@ -1387,10 +1383,10 @@ mapped_cap_resect <- function(cap, arg, instead) {
 
 #' Directed DAG edges
 #'
-#' @param mapping Set of aesthetic mappings created by aes() or aes_(). If
-#'   specified and inherit.aes = TRUE (the default), it is combined with the
-#'   default mapping at the top level of the plot. You must supply mapping if
-#'   there is no plot mapping.
+#' @param mapping Set of aesthetic mappings created by [ggplot2::aes()]. If
+#'   specified and `inherit.aes = TRUE` (the default), it is combined with the
+#'   default mapping at the top level of the plot. You must supply `mapping`
+#'   if there is no plot mapping.
 #' @param data The data to be displayed in this layer.
 #'   There are three options: If NULL, the default, the data is inherited from
 #'   the plot data as specified in the call to ggplot(). A data.frame, or other
@@ -1400,11 +1396,9 @@ mapped_cap_resect <- function(cap, arg, instead) {
 #'   value must be a data frame and will be used as the layer data.
 #' @param curvature The bend of the curve. 1 approximates a half circle while 0
 #'   will give a straight line. A negative value reverses the direction of the
-#'   curve. Only used if layout circular = FALSE. `geom_dag_edges_arc()` keeps
-#'   its own default rather than reading the `curvature` option: the option
-#'   sets the bend of the arcs the packaged plots draw, and a layer you build
-#'   yourself takes the value you give it.
-#' @param arrow specification for arrow heads, as created by arrow()
+#'   curve. `geom_dag_edges_arc()` doesn't read the `curvature` option; its
+#'   default is 0.5.
+#' @param arrow Arrowhead specification, as created by [grid::arrow()].
 #' @param position Position adjustment, either as a string, or the result of a
 #'   call to a position adjustment function.
 #' @param na.rm If `TRUE`, the default, missing values are removed silently. A
@@ -2205,38 +2199,34 @@ geom_dag_ggarrow_edges <- function(
 
 #' Add common DAG layers to a ggplot
 #'
-#' `geom_dag()` is a helper function that adds common DAG layers to a ggplot.
-#' The purpose of `geom_dag()` is to simplify making custom DAGs. Most custom
-#' DAGs need the same basic layers, and so this function greatly reduces typing.
-#' It is not a true geom in that it adds many types of geoms to the plot (by
-#' default, edges, nodes, and text). While the underlying layers, all available
-#' in ggdag, are true geoms, we usually need a consistent set of layers to make
-#' a DAG. `geom_dag()` provides this. Because `geom_dag()` is not a true geom,
-#' you'll find that it is awkward for sophisticated customization. When you hit
-#' that point, you should use the underlying geoms directly.
+#' `geom_dag()` adds the layers most DAG plots need (by default, edges, nodes,
+#' and text) in one call. It isn't a true geom, since it adds several geoms at
+#' once, so it's awkward for detailed customization. When you reach that point,
+#' use the underlying geoms directly.
 #'
 #' @inheritParams ggplot2::geom_point
 #' @param size A numeric value scaling the size of all elements in the DAG. This
 #'   allows you to change the scale of the DAG without changing the proportions.
-#' @param edge_type The type of edge, one of "link_arc", "link", "arc",
-#'   "diagonal". `edge_route` applies to `"link_arc"` and `"link"` only:
+#' @param edge_type The type of edge, one of `"link_arc"`, `"link"`, `"arc"`,
+#'   or `"diagonal"`. `edge_route` applies to `"link_arc"` and `"link"` only:
 #'   `"arc"` and `"diagonal"` bend every edge already, so they ignore it.
 #' @param edge_engine The engine used to draw edges. Either `"ggraph"`
 #'   (default) or `"ggarrow"`. When `"ggarrow"`, edges are drawn using
 #'   [ggarrow][ggarrow::ggarrow-package] geoms, which support additional
 #'   customization via the `arrow_head`, `arrow_fins`, and `arrow_mid` global
-#'   options (see [ggdag_options_set()]). The `curvature` option is read by
-#'   both engines, but each engine draws that value with its own depth and to
-#'   its own side.
+#'   options (see [ggdag_options_set()]). Both engines read the `curvature`
+#'   option, but they bend the same value by different amounts and to
+#'   opposite sides.
 #' @param edge_route How the ggarrow engine draws directed edges, one of
 #'   `"straight"` (the default), `"spline"`, or `"orthogonal"`. `"spline"`
 #'   detours an edge whose path a node blocks around that node with a smooth
-#'   curve; `"orthogonal"` draws every edge as axis-aligned runs with rounded
-#'   corners. Both decide the geometry in the units of the device when the
-#'   plot is drawn. The ggraph engine cannot route and warns when asked to.
-#' @param edge_route_options An object from [edge_route_options()] carrying
-#'   the constants the router draws with, or `NULL` (the default) for the
-#'   router's own. It is read only when `edge_route` names a routing mode.
+#'   curve; `"orthogonal"` draws every edge as horizontal and vertical runs
+#'   with rounded corners. Both work out the routes in millimeters when the
+#'   plot is drawn. The ggraph engine can't route edges: asking it to gives a
+#'   warning, and the edges are drawn unrouted.
+#' @param edge_route_options An object from [edge_route_options()] with the
+#'   router's settings, or `NULL` (the default) for the router's own. It is
+#'   used only when `edge_route` names a routing mode.
 #' @param node_size The size of the nodes.
 #' @param text_size The size of the text.
 #' @param label_size The size of the labels.
@@ -2251,9 +2241,10 @@ geom_dag_ggarrow_edges <- function(
 #'   shape, so an arrowhead keeps the same distance from a large node as from
 #'   a small one, and from the side of a square node as from a circle. A
 #'   number fixes the cap at every end.
-#' @param arrow_length The length of arrows on edges.
-#' @param use_edges A logical value. Include a `geom_dag_edges*()` function? If
-#'   `TRUE`, which is determined by `edge_type`.
+#' @param arrow_length The length of the arrowheads, in points, scaled by
+#'   `size`.
+#' @param use_edges A logical value. Include an edge layer? If `TRUE`,
+#'   `edge_type` sets which one.
 #' @param use_nodes A logical value. Include `geom_dag_point()`?
 #' @param use_stylized A logical value. Include `geom_dag_node()`?
 #' @param use_text A logical value. Include `geom_dag_text()`?
@@ -2269,9 +2260,9 @@ geom_dag_ggarrow_edges <- function(
 #'   on the label layer itself, such as `size` or `col`, wrap the label geom
 #'   and write your value after the dots:
 #'   `label_geom = function(...) geom_dag_label_auto(..., size = 4.6)`. The
-#'   value written last is the one the layer uses, so yours takes effect. The
-#'   mirror shape, `function(...) geom_dag_label_auto(size = 4.6, ...)`, writes
-#'   your value first and therefore loses to the value `geom_dag()` writes.
+#'   layer uses the value written last, so yours takes effect. Written the
+#'   other way around, `function(...) geom_dag_label_auto(size = 4.6, ...)`,
+#'   your value comes first and the one `geom_dag()` sets is used instead.
 #' @param label_wrap Width in characters to wrap the label text to. Only the
 #'   automatic label geoms, [geom_dag_label_auto()] and
 #'   [geom_dag_text_auto()], wrap their text; the repel label geoms are not
@@ -2286,13 +2277,12 @@ geom_dag_ggarrow_edges <- function(
 #'   disc that covers each node for label repulsion: a center point plus four
 #'   concentric rings, each holding at least six points, so every value from 1
 #'   to 16 gives the same 25 points per node. Passed to repel label geoms.
-#'   Defaults to `NULL` (uses `StatNodesRepel` default of 12). Set to 0 to
-#'   disable. The disc is measured in data units, so it matches the drawn node
-#'   only on a panel about 180 mm wide; see [geom_dag_label_repel()].
+#'   Defaults to `NULL`, which uses 12. Set to 0 to disable. The disc is
+#'   measured in data units, so it matches the drawn node only on a panel
+#'   about 180 mm wide; see [geom_dag_label_repel()].
 #' @param unified_legend A logical value. When `TRUE` and both `use_edges` and
-#'   `use_nodes` are `TRUE`, creates a unified legend entry showing both nodes
-#'   and edges in a single key, and hides the separate edge legend. This creates
-#'   a single, more compact legend. Default is `TRUE`.
+#'   `use_nodes` are `TRUE`, show nodes and edges together in one legend key
+#'   and hide the separate edge legend. Default is `TRUE`.
 #' @param key_glyph A function to use for drawing the legend key glyph for nodes.
 #'   If `NULL` (the default), the glyph is chosen automatically based on the
 #'   `unified_legend` setting. When provided, this overrides the automatic

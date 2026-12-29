@@ -16,7 +16,8 @@ dag_saturate(
 dag_prune(.tdy_dag, edges)
 }
 \arguments{
-\item{.tdy_dag}{A \code{tidy_dagitty} or \code{dagitty} object}
+\item{.tdy_dag}{A \code{tidy_dagitty} or \code{dagitty} object. A single string of
+dagitty syntax, such as \code{"dag { x -> y }"}, also works.}
 
 \item{use_existing_coords}{Logical, indicating whether to use existing node
 coordinates.}
@@ -47,11 +48,12 @@ edges a pair of nodes holds.}
 A \code{tidy_dagitty} object
 }
 \description{
-\code{dag_saturate()} takes a tidy DAG object and, optionally using existing
-coordinates, saturates the DAG based on time ordering of the nodes. To create
-a saturated DAG from scratch, see \code{\link[=as_tidy_dagitty.list]{as_tidy_dagitty.list()}}. \code{dag_prune()}
-takes an existing DAG and removes edges. This is particularly useful for
-removing edges from a saturated DAG.
+\code{dag_saturate()} adds an edge from each node to every node later in the
+DAG's time order, which it works out from the directed edges. Set
+\code{use_existing_coords = TRUE} to lay the result out with the DAG's existing
+coordinates. To create a saturated DAG from scratch, see
+\code{\link[=as_tidy_dagitty.list]{as_tidy_dagitty.list()}}. \code{dag_prune()} removes edges from a DAG, which is
+particularly useful after saturating one.
 }
 \details{
 Bidirected edges carry no time-ordering information, so \code{dag_saturate()}
@@ -72,7 +74,6 @@ pair rather than pruning both; name the direction as well, with the data
 frame form of \code{edges}, to prune one of them.
 }
 \examples{
-# Example usage:
 dag <- dagify(y ~ x, x ~ z)
 
 # the layout keeps nodes clear of the edges as they will be drawn, so a DAG

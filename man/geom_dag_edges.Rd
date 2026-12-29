@@ -24,24 +24,25 @@ geom_dag_edges(
 )
 }
 \arguments{
-\item{mapping}{Set of aesthetic mappings created by aes() or aes_(). If
-specified and inherit.aes = TRUE (the default), it is combined with the
-default mapping at the top level of the plot. You must supply mapping if
-there is no plot mapping.}
+\item{mapping}{Set of aesthetic mappings created by \code{\link[ggplot2:aes]{ggplot2::aes()}}. If
+specified and \code{inherit.aes = TRUE} (the default), it is combined with the
+default mapping at the top level of the plot. You must supply \code{mapping}
+if there is no plot mapping.}
 
 \item{data_directed, data_bidirected}{Data for the directed and bidirected
 edge layers, respectively. By default, each layer filters the plot data to
 its own edge direction. Supply a data frame, or a function that takes the
 plot data and returns a data frame, to replace that filter.}
 
-\item{curvature}{The bend of the bidirected arc. 1 approximates a half
-circle while 0 will give a straight line. A negative value reverses the
-direction of the curve. Only used if layout circular = FALSE. Defaults to
-the \code{curvature} option, which both edge engines read, though each engine
-draws that value with its own depth and to its own side.}
+\item{curvature}{The bend of the bidirected arcs: 1 approximates a half
+circle, 0 gives a straight line, and a negative value bends the other
+way. Defaults to the \code{curvature} option. The two engines draw the same
+value differently: a positive value bends an edge to its left under the
+ggraph engine and to its right under the ggarrow engine, by different
+amounts.}
 
-\item{arrow_directed, arrow_bidirected}{specification for arrow heads, as
-created by arrow()}
+\item{arrow_directed, arrow_bidirected}{Arrowhead specifications, as created
+by \code{\link[grid:arrow]{grid::arrow()}}.}
 
 \item{position}{Position adjustment, either as a string, or the result of a
 call to a position adjustment function.}
@@ -68,22 +69,25 @@ regardless of edge direction? The default is \code{FALSE}.}
 (default) or \code{"ggarrow"}. When \code{"ggarrow"}, edges are drawn using
 \link[ggarrow:ggarrow-package]{ggarrow} geoms, which support additional
 customization via the \code{arrow_head}, \code{arrow_fins}, and \code{arrow_mid} global
-options (see \code{\link[=ggdag_options_set]{ggdag_options_set()}}). The \code{curvature} option is read by
-both engines, but each engine draws that value with its own depth and to
-its own side.}
+options (see \code{\link[=ggdag_options_set]{ggdag_options_set()}}). Both engines read the \code{curvature}
+option, but they bend the same value by different amounts and to
+opposite sides.}
 
 \item{edge_route}{How the ggarrow engine draws directed edges, one of
 \code{"straight"} (the default), \code{"spline"}, or \code{"orthogonal"}. \code{"spline"}
 detours an edge whose path a node blocks around that node with a smooth
-curve; \code{"orthogonal"} draws every edge as axis-aligned runs with rounded
-corners. Both decide the geometry in the units of the device when the
-plot is drawn. The ggraph engine cannot route and warns when asked to.}
+curve; \code{"orthogonal"} draws every edge as horizontal and vertical runs
+with rounded corners. Both work out the routes in millimeters when the
+plot is drawn. The ggraph engine can't route edges: asking it to gives a
+warning, and the edges are drawn unrouted.}
 
-\item{edge_route_options}{An object from \code{\link[=edge_route_options]{edge_route_options()}} carrying
-the constants the router draws with, or \code{NULL} (the default) for the
-router's own. It is read only when \code{edge_route} names a routing mode.}
+\item{edge_route_options}{An object from \code{\link[=edge_route_options]{edge_route_options()}} with the
+router's settings, or \code{NULL} (the default) for the router's own. It is
+used only when \code{edge_route} names a routing mode.}
 
-\item{...}{Other arguments passed to ggraph::geom_edge_*()}
+\item{...}{Other arguments passed to the edge layers: the ggraph
+\verb{geom_edge_*()} layers under the ggraph engine, and the ggarrow layers
+under the ggarrow engine.}
 }
 \value{
 A list of two layers, one for directed and one for bidirected edges.
@@ -124,7 +128,8 @@ required.
 \section{Edge engines}{
 
 \code{geom_dag_edges()} draws with the engine \code{edge_engine} names, so a plot you
-assemble yourself gets the same edges the packaged plots draw. Under the
+build yourself gets the same edges that \code{\link[=ggdag]{ggdag()}} and the other \verb{ggdag_*()}
+functions draw. Under the
 \code{"ggraph"} engine it builds \code{\link[=geom_dag_edges_link]{geom_dag_edges_link()}} and
 \code{\link[=geom_dag_edges_arc]{geom_dag_edges_arc()}}. Under the \code{"ggarrow"} engine it builds the ggarrow
 edge layers instead, routed when \code{edge_route} names a routing mode, and

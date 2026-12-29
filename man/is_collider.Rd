@@ -11,7 +11,9 @@ is_collider(.dag, .var, downstream = TRUE)
 is_downstream_collider(.dag, .var)
 }
 \arguments{
-\item{.dag}{an input graph, an object of class \code{tidy_dagitty} or \code{dagitty}}
+\item{.dag}{an input graph, an object of class \code{tidy_dagitty} or
+\code{dagitty}. A single string of dagitty syntax, such as
+\code{"dag { x -> y }"}, also works.}
 
 \item{.var}{a character vector of length 1, the potential collider to check}
 

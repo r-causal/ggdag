@@ -55,17 +55,17 @@ from a \code{formula} (e.g. \code{~ head(.x, 10)}).}
 \item{size}{A numeric value scaling the size of all elements in the DAG. This
 allows you to change the scale of the DAG without changing the proportions.}
 
-\item{edge_type}{The type of edge, one of "link_arc", "link", "arc",
-"diagonal". \code{edge_route} applies to \code{"link_arc"} and \code{"link"} only:
+\item{edge_type}{The type of edge, one of \code{"link_arc"}, \code{"link"}, \code{"arc"},
+or \code{"diagonal"}. \code{edge_route} applies to \code{"link_arc"} and \code{"link"} only:
 \code{"arc"} and \code{"diagonal"} bend every edge already, so they ignore it.}
 
 \item{edge_engine}{The engine used to draw edges. Either \code{"ggraph"}
 (default) or \code{"ggarrow"}. When \code{"ggarrow"}, edges are drawn using
 \link[ggarrow:ggarrow-package]{ggarrow} geoms, which support additional
 customization via the \code{arrow_head}, \code{arrow_fins}, and \code{arrow_mid} global
-options (see \code{\link[=ggdag_options_set]{ggdag_options_set()}}). The \code{curvature} option is read by
-both engines, but each engine draws that value with its own depth and to
-its own side.}
+options (see \code{\link[=ggdag_options_set]{ggdag_options_set()}}). Both engines read the \code{curvature}
+option, but they bend the same value by different amounts and to
+opposite sides.}
 
 \item{node_size}{The size of the nodes.}
 
@@ -88,10 +88,11 @@ shape, so an arrowhead keeps the same distance from a large node as from
 a small one, and from the side of a square node as from a circle. A
 number fixes the cap at every end.}
 
-\item{arrow_length}{The length of arrows on edges.}
+\item{arrow_length}{The length of the arrowheads, in points, scaled by
+\code{size}.}
 
-\item{use_edges}{A logical value. Include a \verb{geom_dag_edges*()} function? If
-\code{TRUE}, which is determined by \code{edge_type}.}
+\item{use_edges}{A logical value. Include an edge layer? If \code{TRUE},
+\code{edge_type} sets which one.}
 
 \item{use_nodes}{A logical value. Include \code{geom_dag_point()}?}
 
@@ -112,9 +113,9 @@ and \code{geom_dag_text_repel2}. To change a parameter that \code{geom_dag()} se
 on the label layer itself, such as \code{size} or \code{col}, wrap the label geom
 and write your value after the dots:
 \code{label_geom = function(...) geom_dag_label_auto(..., size = 4.6)}. The
-value written last is the one the layer uses, so yours takes effect. The
-mirror shape, \code{function(...) geom_dag_label_auto(size = 4.6, ...)}, writes
-your value first and therefore loses to the value \code{geom_dag()} writes.}
+layer uses the value written last, so yours takes effect. Written the
+other way around, \code{function(...) geom_dag_label_auto(size = 4.6, ...)},
+your value comes first and the one \code{geom_dag()} sets is used instead.}
 
 \item{n_edge_points}{Number of points traced along each edge for label
 placement, passed to the label geom. \code{NULL}, the default, uses the geom's
@@ -126,14 +127,13 @@ off.}
 disc that covers each node for label repulsion: a center point plus four
 concentric rings, each holding at least six points, so every value from 1
 to 16 gives the same 25 points per node. Passed to repel label geoms.
-Defaults to \code{NULL} (uses \code{StatNodesRepel} default of 12). Set to 0 to
-disable. The disc is measured in data units, so it matches the drawn node
-only on a panel about 180 mm wide; see \code{\link[=geom_dag_label_repel]{geom_dag_label_repel()}}.}
+Defaults to \code{NULL}, which uses 12. Set to 0 to disable. The disc is
+measured in data units, so it matches the drawn node only on a panel
+about 180 mm wide; see \code{\link[=geom_dag_label_repel]{geom_dag_label_repel()}}.}
 
 \item{unified_legend}{A logical value. When \code{TRUE} and both \code{use_edges} and
-\code{use_nodes} are \code{TRUE}, creates a unified legend entry showing both nodes
-and edges in a single key, and hides the separate edge legend. This creates
-a single, more compact legend. Default is \code{TRUE}.}
+\code{use_nodes} are \code{TRUE}, show nodes and edges together in one legend key
+and hide the separate edge legend. Default is \code{TRUE}.}
 
 \item{key_glyph}{A function to use for drawing the legend key glyph for nodes.
 If \code{NULL} (the default), the glyph is chosen automatically based on the
@@ -154,13 +154,14 @@ If \code{use_labels = TRUE}, the default is to use \code{label}.}
 \item{edge_route}{How the ggarrow engine draws directed edges, one of
 \code{"straight"} (the default), \code{"spline"}, or \code{"orthogonal"}. \code{"spline"}
 detours an edge whose path a node blocks around that node with a smooth
-curve; \code{"orthogonal"} draws every edge as axis-aligned runs with rounded
-corners. Both decide the geometry in the units of the device when the
-plot is drawn. The ggraph engine cannot route and warns when asked to.}
+curve; \code{"orthogonal"} draws every edge as horizontal and vertical runs
+with rounded corners. Both work out the routes in millimeters when the
+plot is drawn. The ggraph engine can't route edges: asking it to gives a
+warning, and the edges are drawn unrouted.}
 
-\item{edge_route_options}{An object from \code{\link[=edge_route_options]{edge_route_options()}} carrying
-the constants the router draws with, or \code{NULL} (the default) for the
-router's own. It is read only when \code{edge_route} names a routing mode.}
+\item{edge_route_options}{An object from \code{\link[=edge_route_options]{edge_route_options()}} with the
+router's settings, or \code{NULL} (the default) for the router's own. It is
+used only when \code{edge_route} names a routing mode.}
 
 \item{label_wrap}{Width in characters to wrap the label text to. Only the
 automatic label geoms, \code{\link[=geom_dag_label_auto]{geom_dag_label_auto()}} and
@@ -172,15 +173,10 @@ option sets it for every plot.}
 A list of ggplot2 layer elements
 }
 \description{
-\code{geom_dag()} is a helper function that adds common DAG layers to a ggplot.
-The purpose of \code{geom_dag()} is to simplify making custom DAGs. Most custom
-DAGs need the same basic layers, and so this function greatly reduces typing.
-It is not a true geom in that it adds many types of geoms to the plot (by
-default, edges, nodes, and text). While the underlying layers, all available
-in ggdag, are true geoms, we usually need a consistent set of layers to make
-a DAG. \code{geom_dag()} provides this. Because \code{geom_dag()} is not a true geom,
-you'll find that it is awkward for sophisticated customization. When you hit
-that point, you should use the underlying geoms directly.
+\code{geom_dag()} adds the layers most DAG plots need (by default, edges, nodes,
+and text) in one call. It isn't a true geom, since it adds several geoms at
+once, so it's awkward for detailed customization. When you reach that point,
+use the underlying geoms directly.
 }
 \examples{
 # Basic usage with ggdag

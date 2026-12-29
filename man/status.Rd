@@ -37,7 +37,8 @@ ggdag_status(
 }
 \arguments{
 \item{.dag, .tdy_dag}{input graph, an object of class \code{tidy_dagitty} or
-\code{dagitty}}
+\code{dagitty}. A single string of dagitty syntax, such as
+\code{"dag { x -> y }"}, also works.}
 
 \item{as_factor}{treat \code{status} variable as factor}
 
@@ -46,8 +47,8 @@ ggdag_status(
 \item{size}{A numeric value scaling the size of all elements in the DAG. This
 allows you to change the scale of the DAG without changing the proportions.}
 
-\item{edge_type}{The type of edge, one of "link_arc", "link", "arc",
-"diagonal". \code{edge_route} applies to \code{"link_arc"} and \code{"link"} only:
+\item{edge_type}{The type of edge, one of \code{"link_arc"}, \code{"link"}, \code{"arc"},
+or \code{"diagonal"}. \code{edge_route} applies to \code{"link_arc"} and \code{"link"} only:
 \code{"arc"} and \code{"diagonal"} bend every edge already, so they ignore it.}
 
 \item{node_size}{The size of the nodes.}
@@ -71,10 +72,11 @@ an arrowhead keeps the same distance from a large node as from a small
 one, and from the side of a square node as from a circle. A number fixes
 the cap at every end.}
 
-\item{arrow_length}{The length of arrows on edges.}
+\item{arrow_length}{The length of the arrowheads, in points, scaled by
+\code{size}.}
 
-\item{use_edges}{A logical value. Include a \verb{geom_dag_edges*()} function? If
-\code{TRUE}, which is determined by \code{edge_type}.}
+\item{use_edges}{A logical value. Include an edge layer? If \code{TRUE},
+\code{edge_type} sets which one.}
 
 \item{use_nodes}{A logical value. Include \code{geom_dag_point()}?}
 
@@ -95,9 +97,9 @@ and \code{geom_dag_text_repel2}. To change a parameter that \code{geom_dag()} se
 on the label layer itself, such as \code{size} or \code{col}, wrap the label geom
 and write your value after the dots:
 \code{label_geom = function(...) geom_dag_label_auto(..., size = 4.6)}. The
-value written last is the one the layer uses, so yours takes effect. The
-mirror shape, \code{function(...) geom_dag_label_auto(size = 4.6, ...)}, writes
-your value first and therefore loses to the value \code{geom_dag()} writes.}
+layer uses the value written last, so yours takes effect. Written the
+other way around, \code{function(...) geom_dag_label_auto(size = 4.6, ...)},
+your value comes first and the one \code{geom_dag()} sets is used instead.}
 
 \item{label_wrap}{Width in characters to wrap the label text to. Only the
 automatic label geoms, \code{\link[=geom_dag_label_auto]{geom_dag_label_auto()}} and
@@ -106,9 +108,8 @@ given it. \code{NULL}, the default, wraps nothing, and the \code{ggdag.label_wra
 option sets it for every plot.}
 
 \item{unified_legend}{A logical value. When \code{TRUE} and both \code{use_edges} and
-\code{use_nodes} are \code{TRUE}, creates a unified legend entry showing both nodes
-and edges in a single key, and hides the separate edge legend. This creates
-a single, more compact legend. Default is \code{TRUE}.}
+\code{use_nodes} are \code{TRUE}, show nodes and edges together in one legend key
+and hide the separate edge legend. Default is \code{TRUE}.}
 
 \item{text}{The bare name of a column to use for \code{geom_dag_text()}. If
 \code{use_text = TRUE}, the default is to use \code{name}.}

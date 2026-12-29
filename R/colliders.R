@@ -117,20 +117,20 @@ ggdag_collider <- function(
 
 #' Activate paths opened by stratifying on a collider
 #'
-#' Stratifying on colliders can open biasing pathways between variables.
-#' `activate_collider_paths` activates any such pathways given a variable
-#' or set of variables to adjust for and adds them to the `tidy_dagitty`.
-#' A pathway is added for a pair of variables upstream of an adjusted collider
-#' only when the adjustment opens a path between them that is closed without
-#' it, so variables joined only by a path that the adjustment leaves as it
-#' found it are not connected. Openness is judged under the whole of
-#' `adjust_for`, so adjusting for a collider and for a variable that blocks the
-#' path it opens leaves the pair unconnected.
+#' Stratifying on a collider can open biasing paths between variables.
+#' `activate_collider_paths()` takes the variables to adjust for and adds a
+#' row to the `tidy_dagitty` for each pair of variables that the adjustment
+#' connects through a collider. A pair upstream of an adjusted collider gets a
+#' row only if adjusting opens a path between them that is closed without it;
+#' a pair whose paths the adjustment doesn't change gets none. Openness is
+#' judged with every variable in `adjust_for` adjusted for, so if you also
+#' adjust for a variable that blocks the opened path, the pair gets no row.
 #'
 #' @inheritParams dag_params
 #' @param adjust_for a character vector, the variable(s) to adjust for.
-#' @param ... additional arguments passed to `tidy_dagitty()`. These are only
-#'   used when `.tdy_dag` is not already a `tidy_dagitty`.
+#' @param ... additional arguments passed to `tidy_dagitty()` when `.tdy_dag`
+#'   isn't already a `tidy_dagitty`. Passing any with a `tidy_dagitty` is an
+#'   error.
 #'
 #' @return a `tidy_dagitty` with additional rows for collider-activated
 #'   pathways
@@ -404,7 +404,9 @@ warn_truncated <- function(from, to, call = rlang::caller_env()) {
 #' so a variable with one directed parent and one bidirected partner is a
 #' collider, as is a variable with two bidirected partners and no parents.
 #'
-#' @param .dag an input graph, an object of class `tidy_dagitty` or `dagitty`
+#' @param .dag an input graph, an object of class `tidy_dagitty` or
+#'   `dagitty`. A single string of dagitty syntax, such as
+#'   `"dag { x -> y }"`, also works.
 #' @param .var a character vector of length 1, the potential collider to check
 #' @param downstream Logical. Check for downstream colliders? Default is `TRUE`.
 #'

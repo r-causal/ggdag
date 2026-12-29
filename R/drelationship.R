@@ -1,12 +1,11 @@
 #' D-relationship between variables
 #'
-#' D-separation is a key concept in causal structural models. Variables are
-#' d-separated if there are no open paths between them. The `node_d*()`
-#' functions label variables as d-connected or d-separated. The
-#' `ggdag_d*()` functions plot the results. The `*_dconnected()`,
-#' `*_dseparated()`, and `*_drelationship()` functions essentially
-#' produce the same output and are just different ways of thinking about the
-#' relationship. See [dagitty::dseparated()] for details.
+#' Variables are d-separated if there are no open paths between them. The
+#' `node_d*()` functions label variables as d-connected or d-separated, and
+#' the `ggdag_d*()` functions plot the results. The `*_dconnected()`,
+#' `*_dseparated()`, and `*_drelationship()` functions give the same output;
+#' the names let you write the question the way you think of it. See
+#' [dagitty::dseparated()] for details.
 #'
 #' @inheritParams dag_params
 #' @param ... additional arguments passed to `tidy_dagitty()`

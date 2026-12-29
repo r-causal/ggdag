@@ -20,7 +20,8 @@ is_descendant(.dag, .var, .node)
 is_adjacent(.dag, .var, .node)
 }
 \arguments{
-\item{.dag}{A \code{tidy_dagitty} or \code{dagitty} object}
+\item{.dag}{A \code{tidy_dagitty} or \code{dagitty} object. A single string of
+dagitty syntax, such as \code{"dag { x -> y }"}, also works.}
 
 \item{.var}{A character string specifying the variable to test}
 
@@ -32,11 +33,11 @@ A logical value indicating whether the relationship holds
 \description{
 These functions test relationships between nodes in a DAG:
 \itemize{
-\item \code{is_parent()} tests whether one node is a parent of another
-\item \code{is_child()} tests whether one node is a child of another
-\item \code{is_ancestor()} tests whether one node is an ancestor of another
-\item \code{is_descendant()} tests whether one node is a descendant of another
-\item \code{is_adjacent()} tests whether two nodes are adjacent (connected by an edge)
+\item \code{is_parent()} tests whether \code{.var} is a parent of \code{.node}
+\item \code{is_child()} tests whether \code{.var} is a child of \code{.node}
+\item \code{is_ancestor()} tests whether \code{.var} is an ancestor of \code{.node}
+\item \code{is_descendant()} tests whether \code{.var} is a descendant of \code{.node}
+\item \code{is_adjacent()} tests whether \code{.var} and \code{.node} are joined by an edge
 }
 }
 \examples{

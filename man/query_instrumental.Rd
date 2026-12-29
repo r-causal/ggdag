@@ -12,18 +12,19 @@ query_instrumental(
 )
 }
 \arguments{
-\item{.tdy_dag}{A \code{tidy_dagitty} or \code{dagitty} object}
+\item{.tdy_dag}{A \code{tidy_dagitty} or \code{dagitty} object. A single string of
+dagitty syntax, such as \code{"dag { x -> y }"}, also works.}
 
-\item{exposure}{Character vector of exposure variable names. If NULL,
-uses the exposure defined in the DAG.}
+\item{exposure}{A single exposure variable name. If \code{NULL}, uses the DAG's
+exposure, which must then be a single variable.}
 
-\item{outcome}{Character vector of outcome variable names. If NULL,
-uses the outcome defined in the DAG.}
+\item{outcome}{A single outcome variable name. If \code{NULL}, uses the DAG's
+outcome, which must then be a single variable.}
 
-\item{conditioned_on}{Defunct. \code{dagitty::instrumentalVariables()} works out
-the conditioning set an instrument requires on its own and reports it in
-the \code{conditioning_set} and \code{conditioned_on} columns, so there is nothing
-for this argument to do. Supplying a value other than \code{NULL} is an error.}
+\item{conditioned_on}{Defunct. \code{\link[dagitty:instrumentalVariables]{dagitty::instrumentalVariables()}} finds the
+conditioning set each instrument needs and reports it in the
+\code{conditioning_set} and \code{conditioned_on} columns, so there is nothing for
+this argument to do. Supplying a value other than \code{NULL} is an error.}
 }
 \value{
 A tibble with columns:
@@ -37,6 +38,7 @@ A tibble with columns:
 }
 \description{
 Identify instrumental variables for a given exposure-outcome pair.
+Instrumental variables need exactly one exposure and one outcome.
 }
 \examples{
 library(ggdag)

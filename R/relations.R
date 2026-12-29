@@ -1,10 +1,11 @@
 #' Familial relationships between variables
 #'
-#' Parents and children are those nodes that either directly cause or are caused
-#' by the variable, respectively. Ancestors and descendants are those nodes that
-#' are on the path to or descend from the variable. The `node_*()`
-#' functions label variables depending on their relationship. The
-#' `ggdag_*()` functions plot the results. See
+#' Parents and children are the nodes that directly cause the variable or that
+#' it directly causes. Ancestors and descendants are the nodes with a directed
+#' path into or out of it. The Markov blanket is its parents, its children,
+#' and its children's other parents, and adjacent nodes are those joined to it
+#' by any edge. The `node_*()` functions label variables by their
+#' relationship, and the `ggdag_*()` functions plot the results. See
 #' [dagitty::children] for details.
 #'
 #' @inheritParams dag_params
@@ -14,13 +15,13 @@
 #' @param ... additional arguments passed to `tidy_dagitty()`
 #' @param .var a character vector, the variable(s) to be assessed (must be in
 #'   the DAG). When more than one variable is given, the relation is assessed
-#'   against the set as a whole. `node_parents()`, `node_children()`, and
-#'   `node_adjacent()` label a queried variable that is also a relative of
-#'   another queried variable with the relation rather than as a queried
-#'   variable. `node_ancestors()`, `node_descendants()`, and
-#'   `node_markov_blanket()` instead drop every queried variable from the
-#'   relation set, so a queried variable always carries the queried-set label
-#'   and only variables outside the queried set carry the relation label.
+#'   against the set as a whole. If one queried variable is a relative of
+#'   another, `node_parents()`, `node_children()`, and `node_adjacent()` give
+#'   it the relation's label, such as "parent" in `node_parents()`.
+#'   `node_ancestors()`, `node_descendants()`, and `node_markov_blanket()`
+#'   instead give every queried variable the label for the queried variables,
+#'   such as "descendant" in `node_ancestors()`, and use the relation's label
+#'   only for variables outside the queried set.
 #' @inheritParams edge_cap_params
 #' @inheritParams geom_dag
 #'

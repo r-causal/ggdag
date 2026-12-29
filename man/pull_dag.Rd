@@ -58,10 +58,10 @@ updated \code{tidy_dagitty} object.
 DAG objects, e.g. \code{tidy_dagitty}, such as the \code{dagitty} object or the data
 frame associated with it. These methods are recommended over extracting
 components manually, e.g. \code{my_dag$data}, because the internal structure of
-these objects may change over time. Similarly, use \code{update_dag()} if you want
-to sync the data back to the DAG object or override it with another DAG; use
-\code{update_dag_data(x) <- value} to replace the data frame. This is useful with
-\code{pull_dag_data()}.
+these objects may change over time. Use \code{update_dag()} to rebuild the
+\code{dagitty} object from the data, or \code{update_dag(x) <- value} to replace it
+with another DAG. Use \code{update_dag_data(x) <- value} to replace the data
+frame, for example with an edited copy from \code{pull_dag_data()}.
 }
 \examples{
 

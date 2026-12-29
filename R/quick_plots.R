@@ -3,18 +3,19 @@
 #' The constructor functions return a `dagitty` object. The corresponding
 #' `ggdag_*()` functions pass that object to `ggdag()` and return a plot.
 #'
-#' The `quartet_*` functions create DAGs that represent the causal quartet,
-#' which are four example datasets with identical statistical properties but
-#' different causal structures. These are inspired by Anscombe's quartet and
-#' demonstrate that statistical summaries alone cannot determine causal
-#' relationships. See [Causal Inference in R](https://www.r-causal.org/chapters/05-not-just-a-stats-problem)
+#' The `quartet_*` functions create DAGs for the causal quartet, a set of four
+#' example datasets with identical statistical properties but different causal
+#' structures. Inspired by Anscombe's quartet, they show that statistical
+#' summaries alone can't determine causal relationships. See
+#' [Causal Inference in R](https://www.r-causal.org/chapters/05-not-just-a-stats-problem).
 #'
 #' The four structures represent different relationships between exposure (x),
 #' outcome (y), and a covariate (z):
 #' \itemize{
 #'   \item Collider: z is caused by both x and y (should not adjust for z)
 #'   \item Confounder: z causes both x and y (must adjust for z)
-#'   \item Mediator: z is on the causal path from x to y (adjust for direct effect only)
+#'   \item Mediator: z is on the causal path from x to y (adjust for z only to
+#'     estimate the direct effect)
 #'   \item M-bias: z is a collider on the path x <- u1 -> z <- u2 -> y (should
 #'     not adjust for z)
 #' }

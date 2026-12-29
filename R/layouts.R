@@ -25,9 +25,8 @@
 #'   supplying both is an error.
 #' @param direction A character string indicating the axis along which the
 #'   variables should be time-ordered. Either "x" or "y". Default is "x". The
-#'   direction travels with the coordinates, so the edge router of
-#'   [geom_dag_routed_arrows()] knows which axis a layout that runs down the
-#'   panel ordered its layers along.
+#'   coordinates record the direction, so [geom_dag_routed_arrows()] can tell
+#'   which axis the time points run along.
 #' @param auto_sort_direction When `.vars` is `NULL`, place nodes as early
 #'   (`"left"`) or as late (`"right"`) as the graph permits. The default,
 #'   `"right"`, places nodes as close as possible in time to their
@@ -40,22 +39,20 @@
 #'   satisfy, such as a time earlier than the node's own ancestors allow, is
 #'   an error.
 #' @param adjust_exposure_outcome If `TRUE` (default), automatically shift the
-#'   outcome forward by one time point when it shares a layer with the
-#'   exposure. All descendants of the outcome are also shifted. Only applies in
-#'   auto mode and when the DAG has exposure and outcome set.
+#'   outcome forward by one time point when it is at the same time point as
+#'   the exposure. All descendants of the outcome are also shifted. Only
+#'   applies in auto mode and when the DAG has exposure and outcome set.
 #' @param force_y If `TRUE` (default), run force-directed Y optimization to
 #'   minimize node-edge overlaps. If `FALSE`, nodes are evenly spaced within
-#'   each layer using barycenter ordering only. Setting to `FALSE` is useful
-#'   when edges will be curved or auto-routed, where tight Y positioning is
-#'   less important. Used whenever a layout is computed, that is, in auto mode
-#'   (`.vars = NULL`) and when `.vars` is supplied with `optimize = TRUE`. A
-#'   DAG so large that the optimization would take more than a few seconds
-#'   skips it and is spaced evenly, with a message saying so. The time is
-#'   judged from the number of nodes, the number of directed edges, the
-#'   nodes each edge passes over between its time points, and the nodes each
-#'   traced arc is checked against: every node for a bidirected edge, and,
-#'   under the `arc` and `diagonal` edge types, the nodes an edge spanning
-#'   several time points passes over.
+#'   each time point, in an order chosen to reduce edge crossings. Setting
+#'   to `FALSE` is useful when edges will be curved or auto-routed, where
+#'   tight Y positioning is less important. Used whenever a layout is computed, that is, in auto mode
+#'   (`.vars = NULL`) and when `.vars` is supplied with `optimize = TRUE`. If
+#'   the DAG is so large that the optimization would take more than a few
+#'   seconds, it is skipped, the nodes are spaced evenly, and a message says
+#'   so. The estimate counts the nodes and directed edges, the nodes each
+#'   long edge passes over, and the nodes each curved edge is checked
+#'   against.
 #' @param optimize If `FALSE` (default) and `.vars` is supplied, return a
 #'   tibble of coordinates that spreads each time period's variables evenly,
 #'   as ggdag 0.2.13 did. If `TRUE`, return a layout function that routes your

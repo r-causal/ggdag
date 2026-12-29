@@ -31,9 +31,8 @@ supplying both is an error.}
 
 \item{direction}{A character string indicating the axis along which the
 variables should be time-ordered. Either "x" or "y". Default is "x". The
-direction travels with the coordinates, so the edge router of
-\code{\link[=geom_dag_routed_arrows]{geom_dag_routed_arrows()}} knows which axis a layout that runs down the
-panel ordered its layers along.}
+coordinates record the direction, so \code{\link[=geom_dag_routed_arrows]{geom_dag_routed_arrows()}} can tell
+which axis the time points run along.}
 
 \item{auto_sort_direction}{When \code{.vars} is \code{NULL}, place nodes as early
 (\code{"left"}) or as late (\code{"right"}) as the graph permits. The default,
@@ -48,23 +47,21 @@ satisfy, such as a time earlier than the node's own ancestors allow, is
 an error.}
 
 \item{adjust_exposure_outcome}{If \code{TRUE} (default), automatically shift the
-outcome forward by one time point when it shares a layer with the
-exposure. All descendants of the outcome are also shifted. Only applies in
-auto mode and when the DAG has exposure and outcome set.}
+outcome forward by one time point when it is at the same time point as
+the exposure. All descendants of the outcome are also shifted. Only
+applies in auto mode and when the DAG has exposure and outcome set.}
 
 \item{force_y}{If \code{TRUE} (default), run force-directed Y optimization to
 minimize node-edge overlaps. If \code{FALSE}, nodes are evenly spaced within
-each layer using barycenter ordering only. Setting to \code{FALSE} is useful
-when edges will be curved or auto-routed, where tight Y positioning is
-less important. Used whenever a layout is computed, that is, in auto mode
-(\code{.vars = NULL}) and when \code{.vars} is supplied with \code{optimize = TRUE}. A
-DAG so large that the optimization would take more than a few seconds
-skips it and is spaced evenly, with a message saying so. The time is
-judged from the number of nodes, the number of directed edges, the
-nodes each edge passes over between its time points, and the nodes each
-traced arc is checked against: every node for a bidirected edge, and,
-under the \code{arc} and \code{diagonal} edge types, the nodes an edge spanning
-several time points passes over.}
+each time point, in an order chosen to reduce edge crossings. Setting
+to \code{FALSE} is useful when edges will be curved or auto-routed, where
+tight Y positioning is less important. Used whenever a layout is computed, that is, in auto mode
+(\code{.vars = NULL}) and when \code{.vars} is supplied with \code{optimize = TRUE}. If
+the DAG is so large that the optimization would take more than a few
+seconds, it is skipped, the nodes are spaced evenly, and a message says
+so. The estimate counts the nodes and directed edges, the nodes each
+long edge passes over, and the nodes each curved edge is checked
+against.}
 
 \item{optimize}{If \code{FALSE} (default) and \code{.vars} is supplied, return a
 tibble of coordinates that spreads each time period's variables evenly,

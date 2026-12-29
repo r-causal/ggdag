@@ -48,11 +48,9 @@ dagitty_from_edges <- function(...) {
 
 #' Create a dagitty DAG using R-like syntax
 #'
-#' `dagify()` creates dagitty DAGs using a more R-like syntax. It currently
-#' accepts formulas in the usual R style, e.g. `y ~ x + z`, which gets
-#' translated to `y <- {x z}`, as well as using a double tilde (`~~`) to
-#' graph bidirected variables, e.g. `x1 ~~ x2` is translated to `x1
-#' <-> x2`.
+#' `dagify()` creates dagitty DAGs from R formulas. A formula such as
+#' `y ~ x + z` becomes `y <- {x z}`, and a double tilde (`~~`) marks a
+#' bidirected edge: `x1 ~~ x2` becomes `x1 <-> x2`.
 #'
 #' A single formula can mix the two: `y ~ x + ~z` gives `x -> y` and `y <-> z`.
 #' R's parser lets a unary `~` take in the rest of the right-hand side, so
@@ -375,33 +373,32 @@ validate_dag_inputs <- function(
 #'   in one direction, negative in the other. Default is `0.3`.
 #'
 #' @section Curvature sign convention:
-#' Per-edge curvature is drawn by the **ggarrow** edge engine only. Set it with
-#' `edge_engine = "ggarrow"` on [geom_dag()], [ggdag()], and the quick plots
-#' that take `edge_engine`, or globally, for every quick plot, with
-#' `ggdag_options_set(edge_engine = "ggarrow")`; the default
-#' **ggraph** engine draws every edge with the curvature of its own edge type
-#' and warns when it is handed a per-edge value it cannot draw.
+#' Only the **ggarrow** edge engine draws per-edge curvature. Choose it with
+#' `edge_engine = "ggarrow"` in [geom_dag()], [ggdag()], and the quick plots
+#' that take `edge_engine`, or for every quick plot with
+#' `ggdag_options_set(edge_engine = "ggarrow")`. The default **ggraph** engine
+#' draws every edge with the curvature of its edge type, and gives a warning
+#' when the data has per-edge values it can't draw.
 #'
 #' ggarrow follows the `grid::curveGrob()` convention, so positive curvature
 #' curves *below* (to the right of) a left-to-right edge and negative curvature
-#' curves *above* it. ggdag passes the value through untouched.
+#' curves *above* it. ggdag passes the value to ggarrow unchanged, with one
+#' exception. A bidirected edge has no direction of its own, so ggdag draws it
+#' from the endpoint dagitty stores first. If you name its endpoints in the
+#' other order, as in `curve_edge(dag, "y", "x", 0.5)` for an edge stored as
+#' `x <-> y`, ggdag flips the sign, so the edge bends to the side that `0.5`
+#' gives an edge drawn from `y` to `x`.
 #'
-#' A bidirected edge has no direction of its own, so ggdag draws it from the
-#' endpoint dagitty stores first. Naming its endpoints the other way round,
-#' as in `curve_edge(dag, "y", "x", 0.5)` for an edge stored as `x <-> y`,
-#' curves the edge to the same side of the page: the sign is flipped to match
-#' the direction the edge is drawn in.
+#' Curving one edge doesn't change the others. An edge you don't curve has an
+#' unset (`NA`) curvature rather than `0`. A directed layer draws such an edge
+#' straight, and a bidirected layer draws it at the layer's own curvature, so
+#' bidirected edges keep their arcs. With edge routing, only an edge with
+#' unset curvature can detour around a node in its way; an explicit `0` keeps
+#' an edge straight even through a node. See the `edge_route` option in
+#' [ggdag_options_set()].
 #'
-#' Curving one edge leaves the others alone. An edge you do not curve keeps an
-#' unset (`NA`) curvature rather than a zero, and each layer decides what that
-#' means: a directed layer draws it as a chord, and a bidirected layer draws
-#' it at the layer's own curvature, so it keeps the arc a bidirected edge is
-#' read by. An unset curvature is also the one a routed edge is free to detour
-#' around a node in its way; an explicit `0` pins an edge straight through
-#' whatever sits on it. See the `edge_route` option in [ggdag_options_set()].
-#'
-#' @return This function is not intended to be called directly. It is detected
-#'   in the formula AST by [dagify()].
+#' @return Nothing: calling `curved()` directly is an error. [dagify()] finds
+#'   it when it reads the formula.
 #'
 #' @examples
 #' # Curve the edge from m to y

@@ -29,7 +29,8 @@ has_labels(.tdy_dag)
 DAG (a name that matches no node is an error), or \code{NULL} to remove
 labels}
 
-\item{.tdy_dag}{A \code{tidy_dagitty} or \code{dagitty} object}
+\item{.tdy_dag}{A \code{tidy_dagitty} or \code{dagitty} object. A single string of
+dagitty syntax, such as \code{"dag { x -> y }"}, also works.}
 
 \item{labels}{a named character vector, where the names are node names, or
 \code{NULL} to reuse the labels already attached to the DAG}
@@ -40,8 +41,7 @@ labels}
 \code{tidy_dagitty} object, and \verb{label<-} returns \code{x} with its labels updated.
 }
 \description{
-Label or otherwise retrieve labels from objects of either class
-\code{tidy_dagitty} or \code{dagitty}
+Set or retrieve the labels of a \code{tidy_dagitty} or \code{dagitty} object.
 }
 \examples{
 labelled_dag <- dagify(y ~ z, x ~ z) |>

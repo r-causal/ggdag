@@ -21,30 +21,29 @@ single edge.
 }
 \section{Curvature sign convention}{
 
-Per-edge curvature is drawn by the \strong{ggarrow} edge engine only. Set it with
-\code{edge_engine = "ggarrow"} on \code{\link[=geom_dag]{geom_dag()}}, \code{\link[=ggdag]{ggdag()}}, and the quick plots
-that take \code{edge_engine}, or globally, for every quick plot, with
-\code{ggdag_options_set(edge_engine = "ggarrow")}; the default
-\strong{ggraph} engine draws every edge with the curvature of its own edge type
-and warns when it is handed a per-edge value it cannot draw.
+Only the \strong{ggarrow} edge engine draws per-edge curvature. Choose it with
+\code{edge_engine = "ggarrow"} in \code{\link[=geom_dag]{geom_dag()}}, \code{\link[=ggdag]{ggdag()}}, and the quick plots
+that take \code{edge_engine}, or for every quick plot with
+\code{ggdag_options_set(edge_engine = "ggarrow")}. The default \strong{ggraph} engine
+draws every edge with the curvature of its edge type, and gives a warning
+when the data has per-edge values it can't draw.
 
 ggarrow follows the \code{grid::curveGrob()} convention, so positive curvature
 curves \emph{below} (to the right of) a left-to-right edge and negative curvature
-curves \emph{above} it. ggdag passes the value through untouched.
+curves \emph{above} it. ggdag passes the value to ggarrow unchanged, with one
+exception. A bidirected edge has no direction of its own, so ggdag draws it
+from the endpoint dagitty stores first. If you name its endpoints in the
+other order, as in \code{curve_edge(dag, "y", "x", 0.5)} for an edge stored as
+\verb{x <-> y}, ggdag flips the sign, so the edge bends to the side that \code{0.5}
+gives an edge drawn from \code{y} to \code{x}.
 
-A bidirected edge has no direction of its own, so ggdag draws it from the
-endpoint dagitty stores first. Naming its endpoints the other way round,
-as in \code{curve_edge(dag, "y", "x", 0.5)} for an edge stored as \verb{x <-> y},
-curves the edge to the same side of the page: the sign is flipped to match
-the direction the edge is drawn in.
-
-Curving one edge leaves the others alone. An edge you do not curve keeps an
-unset (\code{NA}) curvature rather than a zero, and each layer decides what that
-means: a directed layer draws it as a chord, and a bidirected layer draws
-it at the layer's own curvature, so it keeps the arc a bidirected edge is
-read by. An unset curvature is also the one a routed edge is free to detour
-around a node in its way; an explicit \code{0} pins an edge straight through
-whatever sits on it. See the \code{edge_route} option in \code{\link[=ggdag_options_set]{ggdag_options_set()}}.
+Curving one edge doesn't change the others. An edge you don't curve has an
+unset (\code{NA}) curvature rather than \code{0}. A directed layer draws such an edge
+straight, and a bidirected layer draws it at the layer's own curvature, so
+bidirected edges keep their arcs. With edge routing, only an edge with
+unset curvature can detour around a node in its way; an explicit \code{0} keeps
+an edge straight even through a node. See the \code{edge_route} option in
+\code{\link[=ggdag_options_set]{ggdag_options_set()}}.
 }
 
 \examples{

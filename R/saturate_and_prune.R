@@ -1,10 +1,11 @@
 #' Saturate or prune an existing DAG
 #'
-#' `dag_saturate()` takes a tidy DAG object and, optionally using existing
-#' coordinates, saturates the DAG based on time ordering of the nodes. To create
-#' a saturated DAG from scratch, see [`as_tidy_dagitty.list()`]. `dag_prune()`
-#' takes an existing DAG and removes edges. This is particularly useful for
-#' removing edges from a saturated DAG.
+#' `dag_saturate()` adds an edge from each node to every node later in the
+#' DAG's time order, which it works out from the directed edges. Set
+#' `use_existing_coords = TRUE` to lay the result out with the DAG's existing
+#' coordinates. To create a saturated DAG from scratch, see
+#' [`as_tidy_dagitty.list()`]. `dag_prune()` removes edges from a DAG, which is
+#' particularly useful after saturating one.
 #'
 #' @details
 #' Bidirected edges carry no time-ordering information, so `dag_saturate()`
@@ -43,7 +44,6 @@
 #'
 #' @export
 #' @examples
-#' # Example usage:
 #' dag <- dagify(y ~ x, x ~ z)
 #'
 #' # the layout keeps nodes clear of the edges as they will be drawn, so a DAG

@@ -20,15 +20,15 @@ is_outcome(.dag, .var)
 is_latent(.dag, .var)
 }
 \arguments{
-\item{.dag}{A \code{tidy_dagitty} or \code{dagitty} object}
+\item{.dag}{A \code{tidy_dagitty} or \code{dagitty} object. A single string of
+dagitty syntax, such as \code{"dag { x -> y }"}, also works.}
 
 \item{.var}{A character string specifying the variable to test}
 
-\item{exposure}{A character vector, the exposure variable. Default is
-\code{NULL}, in which case it will be determined from the DAG.}
-
-\item{outcome}{A character vector, the outcome variable. Default is \code{NULL},
-in which case it will be determined from the DAG.}
+\item{exposure, outcome}{For \code{is_instrumental()}, a single exposure and a
+single outcome variable name. Instrumental variables need exactly one of
+each. If \code{NULL}, the default, the DAG's exposure or outcome is used, which
+must then be a single variable.}
 }
 \value{
 A logical value indicating whether the tested property holds

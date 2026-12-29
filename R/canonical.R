@@ -6,7 +6,8 @@
 #' are not currently supported in `ggdag`.
 #'
 #' @param .dag,.tdy_dag input graph, an object of class `tidy_dagitty` or
-#'   `dagitty`
+#'   `dagitty`. A single string of dagitty syntax, such as
+#'   `"dag { x -> y }"`, also works.
 #' @param ... additional arguments passed to `tidy_dagitty()`, which lays out
 #'   the canonical DAG. `use_existing_coords` is not among them: the latent
 #'   variables that the canonical form introduces have no coordinates to reuse.

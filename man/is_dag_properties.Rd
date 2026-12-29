@@ -17,10 +17,11 @@ is_d_separated(.dag, from = NULL, to = NULL, controlling_for = NULL)
 is_d_connected(.dag, from = NULL, to = NULL, controlling_for = NULL)
 }
 \arguments{
-\item{.dag}{A \code{tidy_dagitty} or \code{dagitty} object}
+\item{.dag}{A \code{tidy_dagitty} or \code{dagitty} object. A single string of
+dagitty syntax, such as \code{"dag { x -> y }"}, also works.}
 
-\item{Z}{A set of variables to test or condition on. This can be a character
-vector of variable names, a list of the form \code{list(c(...))}, or \code{NULL}.}
+\item{Z}{The set of variables \code{is_adjustment_set()} tests, as a character
+vector of variable names, or \code{NULL} for the empty set.}
 
 \item{exposure}{A character vector, the exposure variable. Default is
 \code{NULL}, in which case it will be determined from the DAG.}

@@ -7,27 +7,28 @@
 activate_collider_paths(.tdy_dag, adjust_for, ...)
 }
 \arguments{
-\item{.tdy_dag}{A \code{tidy_dagitty} or \code{dagitty} object}
+\item{.tdy_dag}{A \code{tidy_dagitty} or \code{dagitty} object. A single string of
+dagitty syntax, such as \code{"dag { x -> y }"}, also works.}
 
 \item{adjust_for}{a character vector, the variable(s) to adjust for.}
 
-\item{...}{additional arguments passed to \code{tidy_dagitty()}. These are only
-used when \code{.tdy_dag} is not already a \code{tidy_dagitty}.}
+\item{...}{additional arguments passed to \code{tidy_dagitty()} when \code{.tdy_dag}
+isn't already a \code{tidy_dagitty}. Passing any with a \code{tidy_dagitty} is an
+error.}
 }
 \value{
 a \code{tidy_dagitty} with additional rows for collider-activated
 pathways
 }
 \description{
-Stratifying on colliders can open biasing pathways between variables.
-\code{activate_collider_paths} activates any such pathways given a variable
-or set of variables to adjust for and adds them to the \code{tidy_dagitty}.
-A pathway is added for a pair of variables upstream of an adjusted collider
-only when the adjustment opens a path between them that is closed without
-it, so variables joined only by a path that the adjustment leaves as it
-found it are not connected. Openness is judged under the whole of
-\code{adjust_for}, so adjusting for a collider and for a variable that blocks the
-path it opens leaves the pair unconnected.
+Stratifying on a collider can open biasing paths between variables.
+\code{activate_collider_paths()} takes the variables to adjust for and adds a
+row to the \code{tidy_dagitty} for each pair of variables that the adjustment
+connects through a collider. A pair upstream of an adjusted collider gets a
+row only if adjusting opens a path between them that is closed without it;
+a pair whose paths the adjustment doesn't change gets none. Openness is
+judged with every variable in \code{adjust_for} adjusted for, so if you also
+adjust for a variable that blocks the opened path, the pair gets no row.
 }
 \examples{
 dag <- dagify(m ~ x + y, x ~ y)

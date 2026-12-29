@@ -7,14 +7,15 @@
 is_confounder(.tdy_dag, z, x, y, direct = FALSE)
 }
 \arguments{
-\item{.tdy_dag}{A \code{tidy_dagitty} or \code{dagitty} object}
+\item{.tdy_dag}{A \code{tidy_dagitty} or \code{dagitty} object. A single string of
+dagitty syntax, such as \code{"dag { x -> y }"}, also works.}
 
 \item{z}{a character vector, the potential confounder}
 
 \item{x, y}{a character vector, the variables z may confound.}
 
-\item{direct}{logical. Only consider direct confounding? Default is
-\code{FALSE}}
+\item{direct}{Logical. If \code{TRUE}, \code{z} counts as a confounder only if it is
+a parent of both \code{x} and \code{y}. Default is \code{FALSE}.}
 }
 \value{
 Logical. Is the variable a confounder?
@@ -25,10 +26,10 @@ Assess if a variable confounds a relationship
 \details{
 A confounder is a common cause of \code{x} and \code{y}. \code{z} therefore has to reach
 \code{x} by a directed path that does not run through \code{y}, and reach \code{y} by a
-directed path that does not run through \code{x}. Being a descendant of \code{z} is
-not enough: descent is transitive through \code{x}, so every upstream cause of the
-exposure, such as an instrument, would qualify even though it opens no
-backdoor path.
+directed path that does not run through \code{x}. It isn't enough for \code{x} and
+\code{y} to be descendants of \code{z}: descent passes through \code{x}, so every cause of
+\code{x}, such as an instrument, would qualify even though it opens no backdoor
+path.
 }
 \examples{
 dag <- dagify(y ~ z, x ~ z)

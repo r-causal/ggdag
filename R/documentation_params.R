@@ -5,8 +5,10 @@
 
 #' Common DAG parameters
 #'
-#' @param .tdy_dag A `tidy_dagitty` or `dagitty` object
-#' @param .dag A `tidy_dagitty` or `dagitty` object
+#' @param .tdy_dag A `tidy_dagitty` or `dagitty` object. A single string of
+#'   dagitty syntax, such as `"dag { x -> y }"`, also works.
+#' @param .dag A `tidy_dagitty` or `dagitty` object. A single string of
+#'   dagitty syntax, such as `"dag { x -> y }"`, also works.
 #' @param exposure A character vector, the exposure variable. Default is
 #'   `NULL`, in which case it will be determined from the DAG.
 #' @param outcome A character vector, the outcome variable. Default is `NULL`,
@@ -50,15 +52,14 @@ NULL
 #' @keywords internal
 NULL
 
-#' Edge layers of the composite plotters
+#' Edge layers of the returned plot
 #'
-#' @section Edge layers of the composite plotters:
-#' The plotters that color or fade edges by an analysis column build their edge
-#' layers themselves, and which layers they build is settled from the DAG they
-#' are called with: a DAG with no bidirected edge is given no bidirected edge
-#' layer. Replacing the data of the returned plot afterwards, with ggplot2's
-#' `%+%`, does not bring a layer back, so a plot built for one DAG is not a
-#' template for another.
+#' @section Edge layers of the returned plot:
+#' Functions that color or fade edges by the result of an analysis build their
+#' own edge layers, and they build only the layers the DAG needs: a DAG with
+#' no bidirected edges gets no bidirected edge layer. Replacing the plot's
+#' data afterwards with ggplot2's `%+%` doesn't add a layer back, so a plot
+#' built for one DAG can't be reused as a template for another.
 #'
 #' @name composite_edge_layers
 #' @keywords internal

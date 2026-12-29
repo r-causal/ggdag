@@ -11,12 +11,14 @@
 #' @details
 #' `node_equivalent_dags()` restores columns that the input `tidy_dagitty`
 #' carries beyond the standard ones, such as `label` or `status`, by joining
-#' them back on node name. Only node-level columns survive: a column whose
-#' value varies across the edges of a node cannot be matched to the edges of
-#' the equivalent DAGs, so the value of its first edge is used for every row of
-#' that node.
+#' them back on node name. Columns are restored node by node: if a column's
+#' value varies across a node's edges, it can't be matched to the edges of the
+#' equivalent DAGs, so the value from the node's first edge is used for every
+#' row of that node.
 #'
-#' @param .dag input graph, an object of class `tidy_dagitty` or `dagitty`
+#' @param .dag input graph, an object of class `tidy_dagitty` or `dagitty`.
+#'   A single string of dagitty syntax, such as `"dag { x -> y }"`, also
+#'   works.
 #' @param n maximal number of returned graphs.
 #' @inheritParams dag_params
 #' @inheritParams geom_dag
@@ -35,7 +37,7 @@
 #'
 #' g_ex |> ggdag_equivalent_dags()
 #'
-#' @inheritSection composite_edge_layers Edge layers of the composite plotters
+#' @inheritSection composite_edge_layers Edge layers of the returned plot
 #'
 #' @rdname equivalent
 #' @name Equivalent DAGs and Classes

@@ -1,7 +1,6 @@
 #' DAG labels
 #'
-#' Label or otherwise retrieve labels from objects of either class
-#' `tidy_dagitty` or `dagitty`
+#' Set or retrieve the labels of a `tidy_dagitty` or `dagitty` object.
 #'
 #' @param x an object of either class `tidy_dagitty` or `dagitty`
 #' @param value a named character vector, where the names are nodes in the

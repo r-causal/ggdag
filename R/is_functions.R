@@ -9,8 +9,8 @@
 #'
 #' @inheritParams dag_params
 #' @inheritParams path_params
-#' @param Z A set of variables to test or condition on. This can be a character
-#'   vector of variable names, a list of the form `list(c(...))`, or `NULL`.
+#' @param Z The set of variables `is_adjustment_set()` tests, as a character
+#'   vector of variable names, or `NULL` for the empty set.
 #'
 #' @return A logical value indicating whether the tested property holds
 #'
@@ -189,6 +189,10 @@ is_d_connected <- function(
 #'
 #' @inheritParams dag_params
 #' @param .var A character string specifying the variable to test
+#' @param exposure,outcome For `is_instrumental()`, a single exposure and a
+#'   single outcome variable name. Instrumental variables need exactly one of
+#'   each. If `NULL`, the default, the DAG's exposure or outcome is used, which
+#'   must then be a single variable.
 #'
 #' @return A logical value indicating whether the tested property holds
 #'
@@ -268,11 +272,11 @@ is_latent <- function(.dag, .var) {
 #'
 #' @description
 #' These functions test relationships between nodes in a DAG:
-#' - `is_parent()` tests whether one node is a parent of another
-#' - `is_child()` tests whether one node is a child of another
-#' - `is_ancestor()` tests whether one node is an ancestor of another
-#' - `is_descendant()` tests whether one node is a descendant of another
-#' - `is_adjacent()` tests whether two nodes are adjacent (connected by an edge)
+#' - `is_parent()` tests whether `.var` is a parent of `.node`
+#' - `is_child()` tests whether `.var` is a child of `.node`
+#' - `is_ancestor()` tests whether `.var` is an ancestor of `.node`
+#' - `is_descendant()` tests whether `.var` is a descendant of `.node`
+#' - `is_adjacent()` tests whether `.var` and `.node` are joined by an edge
 #'
 #' @inheritParams dag_params
 #' @param .var A character string specifying the variable to test

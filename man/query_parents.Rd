@@ -7,7 +7,8 @@
 query_parents(.tdy_dag, .var = NULL)
 }
 \arguments{
-\item{.tdy_dag}{A \code{tidy_dagitty} or \code{dagitty} object}
+\item{.tdy_dag}{A \code{tidy_dagitty} or \code{dagitty} object. A single string of
+dagitty syntax, such as \code{"dag { x -> y }"}, also works.}
 
 \item{.var}{Character vector of variables to query. If NULL, returns
 results for all nodes.}

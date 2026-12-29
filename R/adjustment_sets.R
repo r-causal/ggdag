@@ -8,7 +8,7 @@
 #' @param collider_lines Logical or `NULL`. Should the plot show the paths that
 #'   adjusting for a collider activates? `NULL`, the default, shows them only
 #'   when such paths exist and no adjustment set closes the backdoor paths,
-#'   which is the case where they explain why. `TRUE` shows them whenever they
+#'   since then they help show why no set works. `TRUE` shows them whenever they
 #'   exist, and `FALSE` never shows them. These paths are drawn as dashed
 #'   ggplot2 curves whatever `edge_engine` is in use: they mark an association
 #'   rather than an edge of the DAG, so they stay visibly apart from the arrows
@@ -43,7 +43,7 @@
 #'   outcome = "x5"
 #' )
 #'
-#' @inheritSection composite_edge_layers Edge layers of the composite plotters
+#' @inheritSection composite_edge_layers Edge layers of the returned plot
 #'
 #' @rdname adjustment_sets
 #' @name Covariate Adjustment Sets
@@ -393,16 +393,16 @@ check_collider_lines <- function(collider_lines, call = rlang::caller_env()) {
 #' @inheritParams dag_params
 #' @param z a character vector, the potential confounder
 #' @param x,y a character vector, the variables z may confound.
-#' @param direct logical. Only consider direct confounding? Default is
-#'   `FALSE`
+#' @param direct Logical. If `TRUE`, `z` counts as a confounder only if it is
+#'   a parent of both `x` and `y`. Default is `FALSE`.
 #'
 #' @details
 #' A confounder is a common cause of `x` and `y`. `z` therefore has to reach
 #' `x` by a directed path that does not run through `y`, and reach `y` by a
-#' directed path that does not run through `x`. Being a descendant of `z` is
-#' not enough: descent is transitive through `x`, so every upstream cause of the
-#' exposure, such as an instrument, would qualify even though it opens no
-#' backdoor path.
+#' directed path that does not run through `x`. It isn't enough for `x` and
+#' `y` to be descendants of `z`: descent passes through `x`, so every cause of
+#' `x`, such as an instrument, would qualify even though it opens no backdoor
+#' path.
 #'
 #' @return Logical. Is the variable a confounder?
 #' @export
@@ -483,7 +483,7 @@ reaches_avoiding <- function(.dag, .from, .targets, .avoid) {
 #' control_for(dag, var = "m")
 #' ggdag_adjust(dag, var = "m")
 #'
-#' @inheritSection composite_edge_layers Edge layers of the composite plotters
+#' @inheritSection composite_edge_layers Edge layers of the returned plot
 #'
 #' @rdname control_for
 #' @name Adjust for variables

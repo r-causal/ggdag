@@ -4,10 +4,10 @@
 #' DAG objects, e.g. `tidy_dagitty`, such as the `dagitty` object or the data
 #' frame associated with it. These methods are recommended over extracting
 #' components manually, e.g. `my_dag$data`, because the internal structure of
-#' these objects may change over time. Similarly, use `update_dag()` if you want
-#' to sync the data back to the DAG object or override it with another DAG; use
-#' `update_dag_data(x) <- value` to replace the data frame. This is useful with
-#' `pull_dag_data()`.
+#' these objects may change over time. Use `update_dag()` to rebuild the
+#' `dagitty` object from the data, or `update_dag(x) <- value` to replace it
+#' with another DAG. Use `update_dag_data(x) <- value` to replace the data
+#' frame, for example with an edited copy from `pull_dag_data()`.
 #'
 #' @param x a `tidy_dagitty` or `dagitty` object.
 #' @param value a value to set, either a `dagitty` or `data.frame` object,
