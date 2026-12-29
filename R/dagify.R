@@ -580,7 +580,7 @@ set_curve_edges.dagitty <- function(.dag, edges) {
     abort(
       c(
         "Invalid node names in {.arg from}.",
-        "x" = "{.val {invalid_from}} not in the DAG."
+        "x" = "Not in the DAG: {.val {invalid_from}}."
       ),
       error_class = "ggdag_dag_error"
     )
@@ -590,7 +590,7 @@ set_curve_edges.dagitty <- function(.dag, edges) {
     abort(
       c(
         "Invalid node names in {.arg to}.",
-        "x" = "{.val {invalid_to}} not in the DAG."
+        "x" = "Not in the DAG: {.val {invalid_to}}."
       ),
       error_class = "ggdag_dag_error"
     )
@@ -828,7 +828,7 @@ validate_edges_distinct <- function(
       "{length(repeated)} edge{?s} named more than once in {.arg edges}.",
       "x" = "Repeated: {.val {repeated}}",
       "i" = "An edge takes one curvature, and a bidirected edge is the same \\
-             edge whichever way round it is named."
+             edge in either order."
     ),
     error_class = "ggdag_dag_error",
     call = call

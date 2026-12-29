@@ -15,8 +15,8 @@
     Condition <ggdag_path_limit_warning>
       Warning in `adjustment_opens_path()`:
       Only the first 1000 paths between "x1" and "x8" were checked.
-      ! A pathway opened by the adjustment may be missing from the plot.
-      i Consider a smaller DAG or a sparser set of variables to adjust for.
+      ! A path opened by the adjustment may be missing from the result.
+      i Try a smaller DAG or fewer variables to adjust for.
     Output
       [1] TRUE
 

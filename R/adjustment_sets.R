@@ -65,11 +65,11 @@ dag_adjustment_sets <- function(
   if (is_empty_set) {
     warn(
       c(
-        "Failed to close all backdoor paths.",
+        "No adjustment set closes every backdoor path.",
         "!" = "Common reasons include:",
-        "*" = "Graph is not acyclic",
-        "*" = "Backdoor paths are not closeable with given set of variables",
-        "*" = "Necessary variables are unmeasured (latent)"
+        "*" = "The graph has a cycle.",
+        "*" = "The backdoor paths can't be closed with the variables in the DAG.",
+        "*" = "Variables needed to close them are latent (unmeasured)."
       ),
       warning_class = "ggdag_failed_to_close_backdoor_warning"
     )
@@ -111,10 +111,21 @@ dag_adjustment_sets <- function(
 
 # The `set` label `dag_adjustment_sets()` writes for a DAG whose backdoor paths
 # no adjustment set closes.
-no_adjustment_set_label <- "(No Way to Block Backdoor Paths)"
+no_adjustment_set_label <- "No adjustment set closes every backdoor path"
+
+# The `set` label for the empty adjustment set, which a DAG whose backdoor
+# paths are all closed already has.
+empty_adjustment_set_label <- "{} (no adjustment needed)"
 
 # How the `set` column names one adjustment set: its variables inside braces.
+# The two labels above are already in their final form.
 format_adjustment_set <- function(.x) {
+  if (
+    identical(.x, no_adjustment_set_label) ||
+      identical(.x, empty_adjustment_set_label)
+  ) {
+    return(.x)
+  }
   paste0("{", paste(.x, collapse = ", "), "}")
 }
 
@@ -123,7 +134,7 @@ extract_sets <- function(sets) {
   sets <- purrr::map_if(
     sets,
     purrr::is_empty,
-    ~"(Backdoor Paths Unconditionally Closed)"
+    ~empty_adjustment_set_label
   )
 }
 
@@ -557,8 +568,8 @@ ggdag_adjust <- function(
     if (is_empty_or_null(var)) {
       abort(
         c(
-          "An adjusting variable needs to be set.",
-          "i" = "Use {.arg var} or {.fun control_for} to specify adjusting variables."
+          "Choose at least one variable to adjust for.",
+          "i" = "Pass it as {.arg var}, or adjust for it first with {.fun control_for}."
         ),
         error_class = "ggdag_missing_error"
       )

@@ -132,7 +132,7 @@
     Condition <lifecycle_warning_deprecated>
       Warning:
       Passing a logical to `text` was deprecated in ggdag 0.3.0.
-      i Set `use_text = FALSE`. To use a variable other than node names, set `text = variable_name`
+      i Set `use_text = FALSE`. To use a variable other than node names, set `text = variable_name`.
 
 ---
 
@@ -141,5 +141,5 @@
     Condition <lifecycle_warning_deprecated>
       Warning:
       Passing a column name to `use_labels` was deprecated in ggdag 0.3.0.
-      i Set `use_labels = TRUE` and `label = label`
+      i Set `use_labels = TRUE` and `label = label`.
 

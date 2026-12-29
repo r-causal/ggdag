@@ -38,7 +38,7 @@ edge_route_option_fields <- list(
   max_bow = list(
     router = "sagitta_max",
     check = "fraction",
-    unit = "of the chord",
+    unit = "of the edge's length",
     constructor_argument = TRUE
   ),
   bend_penalty = list(
@@ -328,7 +328,7 @@ check_edge_sep_floor <- function(
   abort(
     c(
       "{.arg edge_sep_min} must not be greater than {.arg edge_sep}.",
-      "x" = "You provided {.val {edge_sep_min}} and {.val {edge_sep}}."
+      "x" = "{.arg edge_sep_min} is {.val {edge_sep_min}}, but {.arg edge_sep} is {.val {edge_sep}}."
     ),
     error_class = "ggdag_type_error",
     call = call
@@ -417,14 +417,14 @@ check_edge_route_field <- function(
   if (!in_range) {
     rule <- switch(
       kind,
-      mm = "{.arg {arg}} must be a single positive number of millimetres.",
+      mm = "{.arg {arg}} must be a single positive number of millimeters.",
       corner_radius = paste0(
-        "{.arg {arg}} must be a single number of millimetres of at least ",
-        "{.val {edge_route_rc_min}}, the radius the orthogonal ladder can ",
-        "shrink a corner to."
+        "{.arg {arg}} must be a single number of millimeters of at least ",
+        "{.val {edge_route_rc_min}}, the smallest radius the router shrinks a ",
+        "corner to."
       ),
       price = "{.arg {arg}} must be a single number of at least {.val {0}}.",
-      fraction = "{.arg {arg}} must be a single number between {.val {0}} and {.val {1}}, a fraction of the chord it caps.",
+      fraction = "{.arg {arg}} must be a single number between {.val {0}} and {.val {1}}, the fraction of an edge's length it may bow.",
       angle = "{.arg {arg}} must be a single number of degrees greater than {.val {0}} and at most {.val {90}}."
     )
     abort(
@@ -462,7 +462,7 @@ print.ggdag_edge_route_options <- function(x, ...) {
   unset <- length(x) - length(set)
   if (unset > 0) {
     cli::cli_bullets(c(
-      "i" = "{unset} field{?s} left to the router; the size-dependent ones are derived when the plot is drawn."
+      "i" = "{unset} field{?s} use{?s/} the router's defaults; those that depend on node size are worked out when the plot is drawn."
     ))
   }
 

@@ -570,9 +570,8 @@ longest_path_layers <- function(
       if (length(grp_pinned) >= 2 && length(unique(pin_values)) > 1) {
         abort(
           c(
-            "Conflicting {.arg fixed_time} values in bidirected group.",
-            "x" = "Nodes {.val {grp_pinned}} are connected by bidirected edges and must share the same layer,
-but are pinned to different times: {.val {pin_values + 1L}}."
+            "Nodes joined by bidirected edges must have the same {.arg fixed_time}.",
+            "x" = "{.val {grp_pinned}} are pinned to different times: {.val {pin_values + 1L}}."
           ),
           error_class = "ggdag_dag_error"
         )
@@ -2649,7 +2648,7 @@ compute_time_ordered_layout <- function(
             if (out_node %in% pinned) {
               cli::cli_inform(
                 c(
-                  "Outcome {.val {out_node}} shares a layer with exposure
+                  "Outcome {.val {out_node}} is at the same time point as exposure
 {.val {exp_node}}, but was not shifted because it has a
 {.arg fixed_time} pin.",
                   "i" = "Remove the pin or adjust it manually to separate them."
@@ -2671,8 +2670,9 @@ compute_time_ordered_layout <- function(
             if (exp_node %in% shift_nodes) {
               cli::cli_inform(
                 c(
-                  "Outcome {.val {out_node}} shares a layer with exposure
-{.val {exp_node}}, but was not shifted because the two move together.",
+                  "Outcome {.val {out_node}} is at the same time point as exposure
+{.val {exp_node}}, but was not shifted because moving the outcome would move
+the exposure with it.",
                   "i" = "Separate them with {.arg fixed_time}, or set
 {.code adjust_exposure_outcome = FALSE}."
                 ),
@@ -2705,7 +2705,7 @@ compute_time_ordered_layout <- function(
               # same time point
               cli::cli_inform(
                 c(
-                  "Outcome {.val {out_node}} shares a layer with exposure
+                  "Outcome {.val {out_node}} is at the same time point as exposure
 {.val {exp_node}}, but was not shifted because {.val {blocked}} {?has/have} a
 {.arg fixed_time} pin.",
                   "i" = "Remove the pin or adjust it manually to separate them."

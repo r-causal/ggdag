@@ -45,9 +45,9 @@
       expr
     Condition <ggdag_missing_nodes_error>
       Error in `is_d_separated()`:
-      ! `from` and `to` not found in DAG.
-      x Missing: "nope"
-      i Available nodes: "m", "x", and "y"
+      ! Every node in `from` and `to` must be in the DAG.
+      x Not in the DAG: "nope".
+      i Nodes in the DAG: "m", "x", and "y".
 
 ---
 
@@ -55,9 +55,9 @@
       expr
     Condition <ggdag_missing_nodes_error>
       Error in `is_d_connected()`:
-      ! `from` and `to` not found in DAG.
-      x Missing: "nope"
-      i Available nodes: "m", "x", and "y"
+      ! Every node in `from` and `to` must be in the DAG.
+      x Not in the DAG: "nope".
+      i Nodes in the DAG: "m", "x", and "y".
 
 ---
 
@@ -65,7 +65,7 @@
       expr
     Condition <ggdag_missing_nodes_error>
       Error in `is_d_separated()`:
-      ! `controlling_for` not found in DAG.
-      x Missing: "nope"
-      i Available nodes: "m", "x", and "y"
+      ! Every node in `controlling_for` must be in the DAG.
+      x Not in the DAG: "nope".
+      i Nodes in the DAG: "m", "x", and "y".
 

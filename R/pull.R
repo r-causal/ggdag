@@ -487,7 +487,7 @@ update_dag <- function(x, ...) {
       c(
         "{.fun update_dag} takes no other arguments.",
         "x" = "It rebuilds the {.cls dagitty} component from {.arg x}'s own data.",
-        "i" = "To install a different DAG, use {.code update_dag(x) <- value}."
+        "i" = "To replace the DAG, use {.code update_dag(x) <- value}."
       ),
       error_class = "ggdag_type_error"
     )
@@ -562,7 +562,7 @@ compile_dag_from_df <- function(.df, call = rlang::caller_env()) {
     abort(
       c(
         "Can't compile a {.cls dagitty} object from an empty data frame.",
-        "i" = "{.arg .df} needs at least one row naming a node."
+        "i" = "The data frame needs at least one row naming a node."
       ),
       error_class = "ggdag_dag_error",
       call = call

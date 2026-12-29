@@ -5,8 +5,7 @@
     Condition <ggdag_missing_error>
       Error in `node_dconnected()`:
       ! Both `from` and `to` must be set.
-      i Set `from` to specify the starting variable.
-      i Set `to` to specify the ending variable.
+      i Pass them directly, or set an exposure and an outcome on the DAG for them to default to.
 
 # node_dseparated identifies d-separated nodes correctly
 
@@ -15,8 +14,7 @@
     Condition <ggdag_missing_error>
       Error in `node_dseparated()`:
       ! Both `from` and `to` must be set.
-      i Set `from` to specify the starting variable.
-      i Set `to` to specify the ending variable.
+      i Pass them directly, or set an exposure and an outcome on the DAG for them to default to.
 
 # d-relationship functions handle edge cases
 

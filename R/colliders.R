@@ -388,8 +388,8 @@ warn_truncated <- function(from, to, call = rlang::caller_env()) {
   warn(
     c(
       header,
-      "!" = "A pathway opened by the adjustment may be missing from the plot.",
-      "i" = "Consider a smaller DAG or a sparser set of variables to adjust for."
+      "!" = "A path opened by the adjustment may be missing from the result.",
+      "i" = "Try a smaller DAG or fewer variables to adjust for."
     ),
     warning_class = "ggdag_path_limit_warning",
     call = call

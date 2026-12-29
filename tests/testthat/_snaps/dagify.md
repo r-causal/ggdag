@@ -179,7 +179,7 @@
       Error in `set_curve_edges()`:
       ! 1 edge named more than once in `edges`.
       x Repeated: "x <-> y"
-      i An edge takes one curvature, and a bidirected edge is the same edge whichever way round it is named.
+      i An edge takes one curvature, and a bidirected edge is the same edge in either order.
 
 # dagify() reports a node name ending in a backslash
 

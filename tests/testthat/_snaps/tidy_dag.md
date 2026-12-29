@@ -53,7 +53,7 @@
       Graph contains a cycle and is not a valid DAG.
       ! Cycle detected: A -> B -> A
       i Causal diagram algorithms require acyclic graphs.
-      i Consider revising your DAG specification.
+      i Remove or reverse an edge on the cycle.
     Output
       # DAG:
       # A `dagitty` DAG with: 2 nodes and 2 edges
@@ -65,7 +65,7 @@
       1 A      0.398  1.37e-19 ->        B     -0.398 -1.37e-19
       2 B     -0.398 -1.37e-19 ->        A      0.398  1.37e-19
       #
-      # i Use `pull_dag() (`?pull_dag`)` to retrieve the DAG object and `pull_dag_data() (`?pull_dag_data`)` for the data frame
+      # i Use `pull_dag()` to retrieve the DAG object and `pull_dag_data()` for the data frame
 
 # as_tidy_dagitty() empty list error message
 

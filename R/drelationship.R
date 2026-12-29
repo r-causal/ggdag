@@ -145,8 +145,7 @@ prepare_d_relationship <- function(
     abort(
       c(
         "Both {.arg from} and {.arg to} must be set.",
-        "i" = "Set {.arg from} to specify the starting variable.",
-        "i" = "Set {.arg to} to specify the ending variable."
+        "i" = "Pass them directly, or set an exposure and an outcome on the DAG for them to default to."
       ),
       error_class = "ggdag_missing_error",
       call = call

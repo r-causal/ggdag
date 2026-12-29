@@ -14,7 +14,7 @@
       expr
     Condition <ggdag_missing_nodes_error>
       Error in `node_children()`:
-      ! `.var` not found in DAG.
-      x Missing: "z"
-      i Available nodes: "x" and "y"
+      ! Every node in `.var` must be in the DAG.
+      x Not in the DAG: "z".
+      i Nodes in the DAG: "x" and "y".
 

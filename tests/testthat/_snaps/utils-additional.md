@@ -42,5 +42,5 @@
       Error in `update_dag()`:
       ! `update_dag()` takes no other arguments.
       x It rebuilds the <dagitty> component from `x`'s own data.
-      i To install a different DAG, use `update_dag(x) <- value`.
+      i To replace the DAG, use `update_dag(x) <- value`.
 

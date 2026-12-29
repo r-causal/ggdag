@@ -84,7 +84,7 @@ test_that("print method works correctly", {
   tidy_dag3 <- tidy_dagitty(dag3)
 
   output3 <- capture.output(print(tidy_dag3))
-  expect_true(any(grepl("Latent Variable: u", output3)))
+  expect_true(any(grepl("Latent: u", output3)))
 
   # DAG with collider paths
   dag4 <- dagify(m ~ x + y, y ~ x)

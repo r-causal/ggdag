@@ -86,9 +86,9 @@
       expr
     Condition <ggdag_missing_nodes_error>
       Error in `query_parents()`:
-      ! `.var` not found in DAG.
-      x Missing: "yy"
-      i Available nodes: "x" and "y"
+      ! Every node in `.var` must be in the DAG.
+      x Not in the DAG: "yy".
+      i Nodes in the DAG: "x" and "y".
 
 ---
 
@@ -96,9 +96,9 @@
       expr
     Condition <ggdag_missing_nodes_error>
       Error in `query_markov_blanket()`:
-      ! `.var` not found in DAG.
-      x Missing: "yy"
-      i Available nodes: "x" and "y"
+      ! Every node in `.var` must be in the DAG.
+      x Not in the DAG: "yy".
+      i Nodes in the DAG: "x" and "y".
 
 ---
 
@@ -106,7 +106,7 @@
       expr
     Condition <ggdag_missing_nodes_error>
       Error in `query_status()`:
-      ! `.var` not found in DAG.
-      x Missing: "exposre"
-      i Available nodes: "x" and "y"
+      ! Every node in `.var` must be in the DAG.
+      x Not in the DAG: "exposre".
+      i Nodes in the DAG: "x" and "y".
 

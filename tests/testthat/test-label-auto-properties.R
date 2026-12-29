@@ -410,7 +410,7 @@ test_that("a label left out under one name is not taken for every label of it", 
   # the numbers count labels, the list names their texts once
   expect_match(
     message,
-    "2 labels could not be placed clear of the drawing: \"Alcohol\".",
+    "2 labels could not be placed in a clear spot: \"Alcohol\".",
     fixed = TRUE
   )
   expect_match(message, "1 of them was left out", fixed = TRUE)
@@ -434,7 +434,7 @@ test_that("a label left out under one name is not taken for every label of it", 
   )
   expect_match(
     message,
-    "13 labels could not be placed clear of the drawing: \"Alcohol\" and \"Diet\".",
+    "13 labels could not be placed in a clear spot: \"Alcohol\" and \"Diet\".",
     fixed = TRUE
   )
   expect_match(message, "12 of them were left out", fixed = TRUE)
@@ -459,7 +459,7 @@ test_that("a label left out under one name is not taken for every label of it", 
   )
   expect_match(
     gsub("\\s+", " ", conditionMessage(cnd)),
-    "2 labels could not be placed clear of the drawing: \"Alcohol\". x 1 of them was left out",
+    "2 labels could not be placed in a clear spot: \"Alcohol\". x 1 of them was left out",
     fixed = TRUE
   )
 })

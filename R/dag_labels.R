@@ -148,7 +148,7 @@ dag_label <- function(.tdy_dag, labels = NULL) {
     labels <- label(pull_dag(.tdy_dag))
   }
   if (is.null(labels)) {
-    warn("No labels provided")
+    warn("No labels were given, and the DAG has none to reuse.")
     return(.tdy_dag)
   }
 

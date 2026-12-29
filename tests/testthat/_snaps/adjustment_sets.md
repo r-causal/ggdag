@@ -4,11 +4,11 @@
       expr
     Condition <ggdag_failed_to_close_backdoor_warning>
       Warning in `dag_adjustment_sets()`:
-      Failed to close all backdoor paths.
+      No adjustment set closes every backdoor path.
       ! Common reasons include:
-      * Graph is not acyclic
-      * Backdoor paths are not closeable with given set of variables
-      * Necessary variables are unmeasured (latent)
+      * The graph has a cycle.
+      * The backdoor paths can't be closed with the variables in the DAG.
+      * Variables needed to close them are latent (unmeasured).
 
 # adjustment set guards are informative
 
@@ -36,8 +36,8 @@
       expr
     Condition <ggdag_missing_error>
       Error in `ggdag_adjust()`:
-      ! An adjusting variable needs to be set.
-      i Use `var` or `control_for()` to specify adjusting variables.
+      ! Choose at least one variable to adjust for.
+      i Pass it as `var`, or adjust for it first with `control_for()`.
 
 ---
 
@@ -45,8 +45,8 @@
       expr
     Condition <ggdag_missing_error>
       Error in `ggdag_adjust()`:
-      ! An adjusting variable needs to be set.
-      i Use `var` or `control_for()` to specify adjusting variables.
+      ! Choose at least one variable to adjust for.
+      i Pass it as `var`, or adjust for it first with `control_for()`.
 
 # control_for handles var with no matches
 
@@ -54,9 +54,9 @@
       expr
     Condition <ggdag_missing_nodes_error>
       Error in `control_for()`:
-      ! `var` not found in DAG.
-      x Missing: "z"
-      i Available nodes: "x" and "y"
+      ! Every node in `var` must be in the DAG.
+      x Not in the DAG: "z".
+      i Nodes in the DAG: "x" and "y".
 
 # ggdag_adjust handles node styling
 
@@ -65,7 +65,7 @@
     Condition <lifecycle_warning_deprecated>
       Warning:
       Passing a column name to `use_labels` was deprecated in ggdag 0.3.0.
-      i Set `use_labels = TRUE` and `label = label`
+      i Set `use_labels = TRUE` and `label = label`.
 
 ---
 
@@ -74,5 +74,5 @@
     Condition <lifecycle_warning_deprecated>
       Warning:
       Passing a logical to `text` was deprecated in ggdag 0.3.0.
-      i Set `use_text = FALSE`. To use a variable other than node names, set `text = variable_name`
+      i Set `use_text = FALSE`. To use a variable other than node names, set `text = variable_name`.
 

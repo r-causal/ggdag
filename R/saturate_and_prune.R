@@ -563,8 +563,8 @@ validate_pruned_edges_exist <- function(
       c(
         "{.arg edges} must name edges that are in the DAG.",
         "x" = "Not in the DAG: {.val {missing_edges}}.",
-        "i" = "The name of an element of {.arg edges} is the starting node and
-               its value is the end node."
+        "i" = "Each edge runs from its starting node to its end node, as in
+               {.code c(\"x\" = \"y\")} for {.code x -> y}."
       ),
       error_class = "ggdag_missing_edges_error",
       call = call

@@ -173,7 +173,7 @@ dag_paths <- function(
     abort(
       c(
         "Both {.arg from} (exposure) and {.arg to} (outcome) must be set.",
-        "i" = "Use {.code dag_paths(dag, from = \"x\", to = \"y\")} to specify paths."
+        "i" = "Set them with {.code dag_paths(dag, from = \"x\", to = \"y\")}, or set an exposure and an outcome on the DAG."
       ),
       error_class = "ggdag_missing_error"
     )
@@ -823,7 +823,7 @@ edge_backdoor <- function(
     abort(
       c(
         "Both {.arg from} (exposure) and {.arg to} (outcome) must be set.",
-        "i" = "Use {.code edge_backdoor(dag, from = \"x\", to = \"y\")} to specify paths."
+        "i" = "Set them with {.code edge_backdoor(dag, from = \"x\", to = \"y\")}, or set an exposure and an outcome on the DAG."
       ),
       error_class = "ggdag_missing_error"
     )

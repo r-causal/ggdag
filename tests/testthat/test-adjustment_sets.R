@@ -306,7 +306,7 @@ test_that("dag_adjustment_sets handles no valid adjustment sets with warning", {
 
   dag_data <- pull_dag_data(adj_sets)
   # Should have special marker for no adjustment sets
-  expect_true(any(grepl("No Way to Block", dag_data$set)))
+  expect_true(any(grepl("No adjustment set closes", dag_data$set)))
 })
 
 test_that("dag_adjustment_sets handles unconditionally closed paths", {
@@ -323,7 +323,7 @@ test_that("dag_adjustment_sets handles unconditionally closed paths", {
   dag_data <- pull_dag_data(adj_sets)
 
   # Should indicate paths are unconditionally closed
-  expect_true(any(grepl("Unconditionally Closed", dag_data$set)))
+  expect_true(any(grepl("no adjustment needed", dag_data$set)))
 })
 
 test_that("dag_adjustment_sets works without specified exposure/outcome", {
@@ -587,7 +587,7 @@ test_that("extract_sets processes adjustment sets correctly", {
   expect_length(extracted, 3)
   expect_equal(extracted[[1]], c("a", "b"))
   expect_equal(extracted[[2]], "c")
-  expect_equal(extracted[[3]], "(Backdoor Paths Unconditionally Closed)")
+  expect_equal(extracted[[3]], "{} (no adjustment needed)")
 })
 
 test_that("ggdag_adjustment_set() sizes the edge layers it builds itself", {

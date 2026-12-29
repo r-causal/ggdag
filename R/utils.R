@@ -516,9 +516,9 @@ validate_nodes_exist <- function(
   if (length(missing_nodes) > 0) {
     abort(
       c(
-        "{.arg {arg}} not found in DAG.",
-        "x" = "Missing: {.val {missing_nodes}}",
-        "i" = "Available nodes: {.val {all_nodes}}"
+        "Every node in {.arg {arg}} must be in the DAG.",
+        "x" = "Not in the DAG: {.val {missing_nodes}}.",
+        "i" = "Nodes in the DAG: {.val {all_nodes}}."
       ),
       error_class = "ggdag_missing_nodes_error",
       call = call
@@ -681,7 +681,7 @@ check_acyclic <- function(.dag, call = rlang::caller_env()) {
         "Graph contains a cycle and is not a valid DAG.",
         "!" = "Cycle detected: {cycle_str}",
         "i" = "Causal diagram algorithms require acyclic graphs.",
-        "i" = "Consider revising your DAG specification."
+        "i" = "Remove or reverse an edge on the cycle."
       ),
       warning_class = "ggdag_cyclic_warning",
       call = call

@@ -893,7 +893,7 @@ test_that("the automatic label geoms name the function called in their errors", 
 test_that("the unresolved warning names every label it leaves out", {
   expect_warning(
     warn_unresolved_labels(character(0), "Exposure"),
-    "1 label could not be placed clear of the drawing: .*Exposure",
+    "1 label could not be placed in a clear spot: .*Exposure",
     class = "ggdag_label_unresolved_warning"
   )
 })

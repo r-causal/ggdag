@@ -170,7 +170,7 @@ tidy_dagitty <- function(
             rlang::cnd_signal(e)
           }
           inform(c(
-            "!" = "Could not compute time-ordered layout; falling back to default layout.",
+            "!" = "Could not compute the time-ordered layout; using the {.val nicely} layout instead.",
             "i" = "Reason: {conditionMessage(e)}"
           ))
           NULL
@@ -185,7 +185,7 @@ tidy_dagitty <- function(
         computed_coords <- TRUE
       } else if (!is.null(time_ordered_coords)) {
         inform(c(
-          "!" = "Time-ordered layout did not cover all nodes; falling back to default layout.",
+          "!" = "The time-ordered layout did not cover every node; using the {.val nicely} layout instead.",
           "i" = "Nodes without layout: {paste(setdiff(all_nodes, names(time_ordered_coords$x)), collapse = ', ')}"
         ))
       }
@@ -915,7 +915,7 @@ tbl_sum.tidy_dagitty <- function(x, ...) {
   if (has_latent(x)) {
     summary_info <- c(
       summary_info,
-      "Latent Variable" = coll(dagitty::latents(dag))
+      "Latent" = coll(dagitty::latents(dag))
     )
   }
 
@@ -934,11 +934,11 @@ tbl_sum.tidy_dagitty <- function(x, ...) {
     unique_sets <- unique(data$set)
     n_sets <- length(unique_sets)
 
-    # Check if it's the special case of unconditionally closed paths
-    if (n_sets == 1 && grepl("Backdoor.*Closed", unique_sets[1])) {
+    # A DAG with no adjustment set carries a label in place of a set
+    if (identical(unique_sets, no_adjustment_set_label)) {
       summary_info <- c(
         summary_info,
-        "Adjustment sets" = "0 (Backdoor paths unconditionally closed)"
+        "Adjustment sets" = "none (no set closes every backdoor path)"
       )
     } else {
       set_text <- if (n_sets == 1) "set" else "sets"
@@ -1053,7 +1053,7 @@ format.tidy_dagitty <- function(
 tbl_format_footer.tidy_dagitty <- function(x, setup, ...) {
   # Add our custom footer
   info_line <- subtle_inline(
-    "# {cli::symbol$info} Use `{.topic [pull_dag()](pull_dag)}` to retrieve the DAG object and `{.topic [pull_dag_data()](pull_dag_data)}` for the data frame"
+    "# {cli::symbol$info} Use {.fn pull_dag} to retrieve the DAG object and {.fn pull_dag_data} for the data frame"
   )
 
   info_line

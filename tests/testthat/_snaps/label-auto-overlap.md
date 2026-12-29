@@ -4,6 +4,6 @@
       expr
     Condition <ggdag_label_unresolved_warning>
       Warning in `warn_unresolved_labels()`:
-      4 labels could not be placed clear of the drawing: "Weight", "Blood pressure", "Cholesterol", and "Medication".
-      i Draw the plot on a larger device, shorten the labels or wrap them with `wrap`, or leave them out with `max.overlaps = 0`.
+      4 labels could not be placed in a clear spot: "Weight", "Blood pressure", "Cholesterol", and "Medication".
+      i Draw the plot on a larger device, shorten the labels, wrap them with `label_wrap` in `ggdag()` or `geom_dag()` (or `wrap` in `geom_dag_label_auto()` and `geom_dag_text_auto()`), or leave them out with `max.overlaps = 0`.
 

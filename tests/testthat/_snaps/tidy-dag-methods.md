@@ -13,7 +13,7 @@
       1 x         1     0 ->        y         2     0
       2 y         2     0 <NA>      <NA>     NA    NA
       #
-      # i Use `pull_dag() (`?pull_dag`)` to retrieve the DAG object and `pull_dag_data() (`?pull_dag_data`)` for the data frame
+      # i Use `pull_dag()` to retrieve the DAG object and `pull_dag_data()` for the data frame
 
 ---
 
@@ -34,7 +34,7 @@
       3 z         1 -0.121 ->        x         2  0.242
       4 z         1 -0.121 ->        y         3 -0.121
       #
-      # i Use `pull_dag() (`?pull_dag`)` to retrieve the DAG object and `pull_dag_data() (`?pull_dag_data`)` for the data frame
+      # i Use `pull_dag()` to retrieve the DAG object and `pull_dag_data()` for the data frame
 
 ---
 
@@ -43,7 +43,7 @@
     Output
       # DAG:
       # A `dagitty` DAG with: 3 nodes and 3 edges
-      # Latent Variable: u
+      # Latent: u
       #
       # Data:
       # A tibble: 4 x 7
@@ -54,7 +54,7 @@
       3 x         2  0.242 ->        y         3 -0.121
       4 y         3 -0.121 <NA>      <NA>     NA NA    
       #
-      # i Use `pull_dag() (`?pull_dag`)` to retrieve the DAG object and `pull_dag_data() (`?pull_dag_data`)` for the data frame
+      # i Use `pull_dag()` to retrieve the DAG object and `pull_dag_data()` for the data frame
 
 ---
 
@@ -75,7 +75,7 @@
       4 y         2  0.242 ->        m         3 -0.121 FALSE        
       5 x         1 -0.121 <->       y         2  0.242 TRUE         
       #
-      # i Use `pull_dag() (`?pull_dag`)` to retrieve the DAG object and `pull_dag_data() (`?pull_dag_data`)` for the data frame
+      # i Use `pull_dag()` to retrieve the DAG object and `pull_dag_data()` for the data frame
 
 ---
 
@@ -86,7 +86,7 @@
       # A `dagitty` DAG with: 6 nodes and 8 edges
       # Exposure: x
       # Outcome: y
-      # Latent Variable: u
+      # Latent: u
       #
       # Data:
       # A tibble: 9 x 8
@@ -102,7 +102,7 @@
       8 z         2 -0.103 ->        x         3  0.296 Z    
       9 z         2 -0.103 ->        y         4 -0.143 Z    
       #
-      # i Use `pull_dag() (`?pull_dag`)` to retrieve the DAG object and `pull_dag_data() (`?pull_dag_data`)` for the data frame
+      # i Use `pull_dag()` to retrieve the DAG object and `pull_dag_data()` for the data frame
 
 # dag_adjustment_sets print output snapshots
 
@@ -124,7 +124,7 @@
       3 z         1 -0.121 ->        x         2  0.242 adjusted   {z}  
       4 z         1 -0.121 ->        y         3 -0.121 adjusted   {z}  
       #
-      # i Use `pull_dag() (`?pull_dag`)` to retrieve the DAG object and `pull_dag_data() (`?pull_dag_data`)` for the data frame
+      # i Use `pull_dag()` to retrieve the DAG object and `pull_dag_data()` for the data frame
 
 ---
 
@@ -153,7 +153,7 @@
       10 y         4  0.396 <NA>      <NA>     NA NA     unadjusted {w1, w2, z2}
       # i 26 more rows
       #
-      # i Use `pull_dag() (`?pull_dag`)` to retrieve the DAG object and `pull_dag_data() (`?pull_dag_data`)` for the data frame
+      # i Use `pull_dag()` to retrieve the DAG object and `pull_dag_data()` for the data frame
 
 ---
 
@@ -164,16 +164,16 @@
       # A `dagitty` DAG with: 2 nodes and 1 edge
       # Exposure: x
       # Outcome: y
-      # Adjustment sets: 0 (Backdoor paths unconditionally closed)
+      # Adjustment sets: 1 set: {} (no adjustment needed)
       #
       # Data:
       # A tibble: 2 x 9
         name      x     y direction to     xend  yend adjusted   set                  
         <chr> <int> <int> <fct>     <chr> <int> <int> <chr>      <chr>                
-      1 x         1     0 ->        y         2     0 unadjusted {(Backdoor Paths Unc~
-      2 y         2     0 <NA>      <NA>     NA    NA unadjusted {(Backdoor Paths Unc~
+      1 x         1     0 ->        y         2     0 unadjusted {} (no adjustment ne~
+      2 y         2     0 <NA>      <NA>     NA    NA unadjusted {} (no adjustment ne~
       #
-      # i Use `pull_dag() (`?pull_dag`)` to retrieve the DAG object and `pull_dag_data() (`?pull_dag_data`)` for the data frame
+      # i Use `pull_dag()` to retrieve the DAG object and `pull_dag_data()` for the data frame
 
 # dag_paths print output snapshots
 
@@ -200,7 +200,7 @@
       8 2     z         1 -0.121 ->        y         3 -0.121 open path backdoor 
       9 2     x         2  0.242 <NA>      <NA>     NA NA     open path backdoor 
       #
-      # i Use `pull_dag() (`?pull_dag`)` to retrieve the DAG object and `pull_dag_data() (`?pull_dag_data`)` for the data frame
+      # i Use `pull_dag()` to retrieve the DAG object and `pull_dag_data()` for the data frame
 
 ---
 
@@ -238,7 +238,7 @@
       19 3     z         2 -0.129 ->        y         4  0.2   <NA>      <NA>     
       20 3     x         3 -0.334 <NA>      <NA>     NA NA     open path backdoor 
       #
-      # i Use `pull_dag() (`?pull_dag`)` to retrieve the DAG object and `pull_dag_data() (`?pull_dag_data`)` for the data frame
+      # i Use `pull_dag()` to retrieve the DAG object and `pull_dag_data()` for the data frame
 
 ---
 
@@ -258,5 +258,5 @@
       1 1     x         1     0 ->        y         2     0 open path direct   
       2 1     y         2     0 <NA>      <NA>     NA    NA open path direct   
       #
-      # i Use `pull_dag() (`?pull_dag`)` to retrieve the DAG object and `pull_dag_data() (`?pull_dag_data`)` for the data frame
+      # i Use `pull_dag()` to retrieve the DAG object and `pull_dag_data()` for the data frame
 

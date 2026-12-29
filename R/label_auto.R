@@ -4281,7 +4281,7 @@ check_min_segment_length <- function(value, call = rlang::caller_env()) {
       c(
         paste0(
           "{.arg min.segment.length} must be a single positive number of ",
-          "millimetres, {.code Inf}, or a {.fn grid::unit}."
+          "millimeters, {.code Inf}, or a {.fn grid::unit}."
         ),
         "x" = "You provided {.obj_type_friendly {value}}."
       ),
@@ -4341,7 +4341,7 @@ check_label_gap <- function(value, call = rlang::caller_env()) {
   if (!ok) {
     abort(
       c(
-        "{.arg gap} must be a single finite number of millimetres, at least 0.",
+        "{.arg gap} must be a single finite number of millimeters, at least 0.",
         "x" = "You provided {.obj_type_friendly {value}}."
       ),
       error_class = "ggdag_type_error",
@@ -4497,11 +4497,11 @@ warn_unresolved_labels <- function(
   hint <- if (kept_any && parse) {
     "Draw the plot on a larger device or shorten the labels, or leave {cli::qty(n_unresolved)}{?it/them} out with {.code max.overlaps = 0}."
   } else if (kept_any) {
-    "Draw the plot on a larger device, shorten the labels or wrap them with {.arg wrap}, or leave {cli::qty(n_unresolved)}{?it/them} out with {.code max.overlaps = 0}."
+    "Draw the plot on a larger device, shorten the labels, wrap them with {.arg label_wrap} in {.fn ggdag} or {.fn geom_dag} (or {.arg wrap} in {.fn geom_dag_label_auto} and {.fn geom_dag_text_auto}), or leave {cli::qty(n_unresolved)}{?it/them} out with {.code max.overlaps = 0}."
   } else if (parse) {
     "Draw the plot on a larger device, or shorten the labels, to make room for {cli::qty(n_unresolved)}{?it/them}."
   } else {
-    "Draw the plot on a larger device, or shorten the labels or wrap them with {.arg wrap}, to make room for {cli::qty(n_unresolved)}{?it/them}."
+    "Draw the plot on a larger device, shorten the labels, or wrap them with {.arg label_wrap} in {.fn ggdag} or {.fn geom_dag} (or {.arg wrap} in {.fn geom_dag_label_auto} and {.fn geom_dag_text_auto}) to make room for {cli::qty(n_unresolved)}{?it/them}."
   }
   # A plot that ran out of work rather than room is not helped by a larger
   # device so much as by fewer labels to place, or by the repelled labels,
@@ -4514,13 +4514,13 @@ warn_unresolved_labels <- function(
   }
   if (n_dropped > 0) {
     detail <- if (kept_any) {
-      "{n_dropped} of them {?was/were} left out for hitting more than {.arg max.overlaps} allows: {.val {dropped_names}}."
+      "{n_dropped} of them {?was/were} left out for overlapping more things than {.arg max.overlaps} allows: {.val {dropped_names}}."
     } else {
-      "{cli::qty(n_dropped)}{?It/They} {?was/were} left out for hitting more than {.arg max.overlaps} allows."
+      "{cli::qty(n_dropped)}{?It/They} {?was/were} left out for overlapping more things than {.arg max.overlaps} allows."
     }
     warn(
       c(
-        "{n_unresolved} label{?s} could not be placed clear of the drawing: {.val {unresolved_names}}.",
+        "{n_unresolved} label{?s} could not be placed in a clear spot: {.val {unresolved_names}}.",
         "x" = detail,
         stopped,
         "i" = hint
@@ -4531,7 +4531,7 @@ warn_unresolved_labels <- function(
   }
   warn(
     c(
-      "{n_unresolved} label{?s} could not be placed clear of the drawing: {.val {unresolved_names}}.",
+      "{n_unresolved} label{?s} could not be placed in a clear spot: {.val {unresolved_names}}.",
       stopped,
       "i" = hint
     ),

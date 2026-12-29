@@ -5,5 +5,5 @@
     Condition <ggdag_missing_error>
       Error in `dag_paths()`:
       ! Both `from` (exposure) and `to` (outcome) must be set.
-      i Use `dag_paths(dag, from = "x", to = "y")` to specify paths.
+      i Set them with `dag_paths(dag, from = "x", to = "y")`, or set an exposure and an outcome on the DAG.
 

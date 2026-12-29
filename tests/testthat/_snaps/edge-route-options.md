@@ -4,7 +4,7 @@
       expr
     Condition <ggdag_type_error>
       Error in `edge_route_options()`:
-      ! `clearance` must be a single positive number of millimetres.
+      ! `clearance` must be a single positive number of millimeters.
       x You provided a string.
 
 ---
@@ -13,7 +13,7 @@
       expr
     Condition <ggdag_type_error>
       Error in `edge_route_options()`:
-      ! `edge_sep` must be a single positive number of millimetres.
+      ! `edge_sep` must be a single positive number of millimeters.
       x You provided a double vector.
 
 ---
@@ -22,7 +22,7 @@
       expr
     Condition <ggdag_type_error>
       Error in `edge_route_options()`:
-      ! `parallel_sep` must be a single positive number of millimetres.
+      ! `parallel_sep` must be a single positive number of millimeters.
       x You provided a numeric `NA`.
 
 ---
@@ -31,7 +31,7 @@
       expr
     Condition <ggdag_type_error>
       Error in `edge_route_options()`:
-      ! `clearance` must be a single positive number of millimetres.
+      ! `clearance` must be a single positive number of millimeters.
       x You provided a number.
 
 ---
@@ -40,7 +40,7 @@
       expr
     Condition <ggdag_type_error>
       Error in `edge_route_options()`:
-      ! `edge_sep_min` must be a single positive number of millimetres.
+      ! `edge_sep_min` must be a single positive number of millimeters.
       x You provided a number.
 
 # edge_route_options() rejects a corner radius below the radius the ladder can reach
@@ -49,7 +49,7 @@
       expr
     Condition <ggdag_type_error>
       Error in `edge_route_options()`:
-      ! `corner_radius` must be a single number of millimetres of at least 0.8, the radius the orthogonal ladder can shrink a corner to.
+      ! `corner_radius` must be a single number of millimeters of at least 0.8, the smallest radius the router shrinks a corner to.
       x You provided a number.
 
 # edge_route_options() rejects a bow, a price, or an angle out of range
@@ -58,7 +58,7 @@
       expr
     Condition <ggdag_type_error>
       Error in `edge_route_options()`:
-      ! `max_bow` must be a single number between 0 and 1, a fraction of the chord it caps.
+      ! `max_bow` must be a single number between 0 and 1, the fraction of an edge's length it may bow.
       x You provided a number.
 
 ---
@@ -67,7 +67,7 @@
       expr
     Condition <ggdag_type_error>
       Error in `edge_route_options()`:
-      ! `max_bow` must be a single number between 0 and 1, a fraction of the chord it caps.
+      ! `max_bow` must be a single number between 0 and 1, the fraction of an edge's length it may bow.
       x You provided a number.
 
 ---
@@ -103,7 +103,7 @@
       expr
     Condition <ggdag_type_error>
       Error in `edge_route_options()`:
-      ! `clearance` must be a single positive number of millimetres.
+      ! `clearance` must be a single positive number of millimeters.
       x You provided a number.
 
 ---
@@ -140,7 +140,7 @@
     Condition <ggdag_type_error>
       Error in `edge_route_options()`:
       ! `edge_sep_min` must not be greater than `edge_sep`.
-      x You provided 5 and 2.
+      x `edge_sep_min` is 5, but `edge_sep` is 2.
 
 # printing an edge_route_options object names what was set and what was not
 
@@ -150,9 +150,9 @@
       <ggdag_edge_route_options>
       * clearance: 4 mm
       * corners: "sharp"
-      * max_bow: 0.12 of the chord
-      i 12 fields left to the router; the size-dependent ones are derived when the
-        plot is drawn.
+      * max_bow: 0.12 of the edge's length
+      i 12 fields use the router's defaults; those that depend on node size are
+        worked out when the plot is drawn.
 
 ---
 
@@ -160,6 +160,6 @@
       edge_route_options()
     Message
       <ggdag_edge_route_options>
-      i 15 fields left to the router; the size-dependent ones are derived when the
-        plot is drawn.
+      i 15 fields use the router's defaults; those that depend on node size are
+        worked out when the plot is drawn.
 

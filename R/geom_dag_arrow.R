@@ -357,8 +357,8 @@ geom_dag_routed_arrow_geom <- function() {
         if (!coord$is_linear()) {
           warn(
             c(
-              "Routed edges are drawn in linear coordinates only.",
-              "x" = "This coordinate system bends the panel, so the detours it draws would mean nothing.",
+              "Edge routing assumes linear coordinates.",
+              "x" = "This coordinate system bends the panel, so the routed edges may not avoid the nodes.",
               "i" = "Use {.fn ggplot2::coord_cartesian} or {.fn ggplot2::coord_fixed} to route these edges."
             ),
             warning_class = "ggdag_routed_coord_warning"

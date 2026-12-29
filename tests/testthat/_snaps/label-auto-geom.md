@@ -22,7 +22,7 @@
       expr
     Condition <ggdag_type_error>
       Error in `geom_dag_label_auto()`:
-      ! `min.segment.length` must be a single positive number of millimetres, `Inf`, or a `grid::unit()`.
+      ! `min.segment.length` must be a single positive number of millimeters, `Inf`, or a `grid::unit()`.
       x You provided a number.
 
 ---
@@ -31,7 +31,7 @@
       expr
     Condition <ggdag_type_error>
       Error in `geom_dag_text_auto()`:
-      ! `min.segment.length` must be a single positive number of millimetres, `Inf`, or a `grid::unit()`.
+      ! `min.segment.length` must be a single positive number of millimeters, `Inf`, or a `grid::unit()`.
       x You provided a number.
 
 # geom_dag_label_auto() reports a missing x aesthetic

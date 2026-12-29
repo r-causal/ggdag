@@ -24,7 +24,7 @@
       expr
     Condition <ggdag_missing_nodes_error>
       Error in `label<-`:
-      ! `labels` not found in DAG.
-      x Missing: "nope"
-      i Available nodes: "x" and "y"
+      ! Every node in `labels` must be in the DAG.
+      x Not in the DAG: "nope".
+      i Nodes in the DAG: "x" and "y".
 

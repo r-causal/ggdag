@@ -4,7 +4,7 @@
       expr
     Condition <ggdag_warning>
       Warning in `dag_label()`:
-      No labels provided
+      No labels were given, and the DAG has none to reuse.
     Output
       # DAG:
       # A `dagitty` DAG with: 2 nodes and 1 edge
@@ -16,7 +16,7 @@
       1 x         1     0 ->        y         2     0
       2 y         2     0 <NA>      <NA>     NA    NA
       #
-      # i Use `pull_dag() (`?pull_dag`)` to retrieve the DAG object and `pull_dag_data() (`?pull_dag_data`)` for the data frame
+      # i Use `pull_dag()` to retrieve the DAG object and `pull_dag_data()` for the data frame
 
 # pull functions edge cases
 

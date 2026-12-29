@@ -301,7 +301,7 @@ test_that("a layout engine failure still falls back to the default layout", {
       layout = "time_ordered",
       seed = 1234
     ),
-    "falling back to default layout"
+    "using the \"nicely\" layout instead"
   )
   expect_setequal(unique(pull_dag_data(tidy_dag)$name), c("x", "y", "q"))
 })

@@ -175,7 +175,7 @@ ggdag_instrumental <- function(
   if (has_instrumental) {
     p <- p + ggplot2::facet_wrap(~instrumental_name)
   } else {
-    p <- p + ggplot2::facet_wrap(~"{No instrumental variables present}")
+    p <- p + ggplot2::facet_wrap(~"No instrumental variables")
   }
   p
 }

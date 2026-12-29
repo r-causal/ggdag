@@ -4,9 +4,9 @@
       expr
     Condition <ggdag_missing_nodes_error>
       Error in `control_for()`:
-      ! `var` not found in DAG.
-      x Missing: "non_existent"
-      i Available nodes: "x", "y", and "z"
+      ! Every node in `var` must be in the DAG.
+      x Not in the DAG: "non_existent".
+      i Nodes in the DAG: "x", "y", and "z".
 
 ---
 
@@ -14,9 +14,9 @@
       expr
     Condition <ggdag_missing_nodes_error>
       Error in `control_for()`:
-      ! `var` not found in DAG.
-      x Missing: "non_existent"
-      i Available nodes: "x", "y", and "z"
+      ! Every node in `var` must be in the DAG.
+      x Not in the DAG: "non_existent".
+      i Nodes in the DAG: "x", "y", and "z".
 
 # dag_adjustment_sets handles edge cases
 
@@ -24,11 +24,11 @@
       expr
     Condition <ggdag_failed_to_close_backdoor_warning>
       Warning in `dag_adjustment_sets()`:
-      Failed to close all backdoor paths.
+      No adjustment set closes every backdoor path.
       ! Common reasons include:
-      * Graph is not acyclic
-      * Backdoor paths are not closeable with given set of variables
-      * Necessary variables are unmeasured (latent)
+      * The graph has a cycle.
+      * The backdoor paths can't be closed with the variables in the DAG.
+      * Variables needed to close them are latent (unmeasured).
 
 # is_collider and is_downstream_collider work correctly
 
@@ -36,9 +36,9 @@
       expr
     Condition <ggdag_missing_nodes_error>
       Error in `is_collider()`:
-      ! `.var` not found in DAG.
-      x Missing: "non_existent"
-      i Available nodes: "m", "w", "x", "y", and "z"
+      ! Every node in `.var` must be in the DAG.
+      x Not in the DAG: "non_existent".
+      i Nodes in the DAG: "m", "w", "x", "y", and "z".
 
 ---
 
@@ -46,7 +46,7 @@
       expr
     Condition <ggdag_missing_nodes_error>
       Error in `is_downstream_collider()`:
-      ! `.var` not found in DAG.
-      x Missing: "non_existent"
-      i Available nodes: "m", "w", "x", "y", and "z"
+      ! Every node in `.var` must be in the DAG.
+      x Not in the DAG: "non_existent".
+      i Nodes in the DAG: "m", "w", "x", "y", and "z".
 

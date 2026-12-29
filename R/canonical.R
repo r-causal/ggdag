@@ -36,7 +36,7 @@ node_canonical <- function(.dag, ...) {
         "{.arg use_existing_coords} cannot be set here.",
         "x" = "The canonical form adds latent variables that have no \\
                coordinates of their own.",
-        "i" = "Lay the canonical DAG out with {.arg layout} or {.arg coords}."
+        "i" = "Choose a layout for the canonical DAG with {.arg layout}."
       ),
       error_class = "ggdag_dots_error"
     )

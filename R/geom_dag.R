@@ -1296,7 +1296,7 @@ cap_as_resect <- function(cap, arg, instead, call) {
     abort(
       c(
         "{.arg {arg}} must be a single {.fn ggraph::circle} in absolute units, such as {.code ggraph::circle(5, \"mm\")}, under the ggarrow edge engine.",
-        "i" = "ggarrow stops an edge a distance from its end. Set {.arg {instead}} in millimetres for any other cap."
+        "i" = "ggarrow stops an edge a distance from its end. Set {.arg {instead}} in millimeters for any other cap."
       ),
       error_class = "ggdag_type_error",
       call = call
@@ -1376,7 +1376,7 @@ mapped_cap_resect <- function(cap, arg, instead) {
     abort(
       c(
         "The {.field {arg}} aesthetic must map to {.fn ggraph::circle} caps in absolute units, such as {.code ggraph::circle(5, \"mm\")}, under the ggarrow edge engine.",
-        "i" = "ggarrow stops an edge a distance from its end. Map {.field {instead}} in millimetres for any other cap."
+        "i" = "ggarrow stops an edge a distance from its end. Map {.field {instead}} in millimeters for any other cap."
       ),
       error_class = "ggdag_type_error",
       call = NULL
@@ -2505,7 +2505,7 @@ geom_dag <- function(
         "Set `use_text = ",
         rlang::quo_text(text),
         "`. ",
-        "To use a variable other than node names, set `text = variable_name`"
+        "To use a variable other than node names, set `text = variable_name`."
       ),
       user_env = user_call_env()
     )
@@ -2540,7 +2540,7 @@ geom_dag <- function(
         "Set `use_labels = TRUE` ",
         "and `label = ",
         use_labels,
-        "`"
+        "`."
       ),
       user_env = user_call_env()
     )
@@ -2902,8 +2902,8 @@ warn_dropped_fan_edge_route <- function() {
 
   warn(
     c(
-      "The fan is drawn rather than the edge routing.",
-      "x" = "{.fun ggdag_paths_fan} spreads one copy of each edge per open path by curvature, which a routed edge cannot carry, so the {.field edge_route} value {.val {edge_route}} is dropped.",
+      "{.fun ggdag_paths_fan} can't route its edges.",
+      "x" = "It draws one curved copy of each edge per open path, so the {.field edge_route} value {.val {edge_route}} is ignored.",
       "i" = "Use {.fun ggdag_paths} to draw the same paths with routed edges."
     ),
     warning_class = "ggdag_edge_route_warning"
