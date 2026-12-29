@@ -16,7 +16,7 @@ downloads](https://cranlogs.r-pkg.org/badges/grand-total/ggdag)](https://cran.r-
 version](https://r-causal.r-universe.dev/ggdag/badges/version)](https://r-causal.r-universe.dev/ggdag)
 <!-- badges: end -->
 
-# ggdag: An R Package for visualizing and analyzing causal directed acyclic graphs <a href="https://r-causal.github.io/ggdag/"><img src="man/figures/logo.png" align="right" height="138" /></a>
+# ggdag: an R package for visualizing and analyzing causal directed acyclic graphs <a href="https://r-causal.github.io/ggdag/"><img src="man/figures/logo.png" align="right" height="138" /></a>
 
 Tidy, analyze, and plot causal directed acyclic graphs (DAGs). `ggdag`
 uses the powerful `dagitty` package to create and analyze structural
@@ -96,7 +96,7 @@ tidy_dag
 #> 12 z1        2 -0.54  ->        x         3 -0.3  
 #> 13 z2        3  0.1   ->        y         4  0.413
 #> #
-#> # ℹ Use `pull_dag() (`?pull_dag`)` to retrieve the DAG object and `pull_dag_data() (`?pull_dag_data`)` for the data frame
+#> # ℹ Use `pull_dag()` to retrieve the DAG object and `pull_dag_data()` for the data frame
 
 #  using more R-like syntax to create the same DAG
 tidy_ggdag <- dagify(
@@ -135,25 +135,25 @@ tidy_ggdag
 #> 12 z1        2 -0.54  ->        x         3 -0.3  
 #> 13 z2        3  0.1   ->        y         4  0.413
 #> #
-#> # ℹ Use `pull_dag() (`?pull_dag`)` to retrieve the DAG object and `pull_dag_data() (`?pull_dag_data`)` for the data frame
+#> # ℹ Use `pull_dag()` to retrieve the DAG object and `pull_dag_data()` for the data frame
 ```
 
-`ggdag` also provides functionality for analyzing DAGs and plotting them
-in `ggplot2`:
+`ggdag` also has functions for analyzing DAGs and plotting them with
+`ggplot2`:
 
 ``` r
 ggdag(tidy_ggdag) +
   theme_dag()
 ```
 
-<img src="man/figures/ggdag-1.png" alt="" width="100%" />
+<img src="man/figures/ggdag-1.png" alt="A DAG laid out in time order, from v, w1, and w2 on the left to y on the right, with a curved double-headed arrow between w1 and w2." width="100%" />
 
 ``` r
 ggdag_adjustment_set(tidy_ggdag, node_size = 14) +
   theme(legend.position = "bottom")
 ```
 
-<img src="man/figures/ggdag-2.png" alt="" width="100%" />
+<img src="man/figures/ggdag-2.png" alt="Three panels, one for each minimally sufficient adjustment set: {v, w1, w2}, {w1, w2, z1}, and {w1, w2, z2}. Adjusted nodes are drawn as red squares, and the edges the adjustment blocks are light gray." width="100%" />
 
 As well as geoms and other functions for plotting them directly in
 `ggplot2`:
@@ -184,7 +184,7 @@ dagify(m ~ x + y) |>
   )
 ```
 
-<img src="man/figures/ggdag_geoms-1.png" alt="" width="100%" />
+<img src="man/figures/ggdag_geoms-1.png" alt="A DAG in which x and y both point to m. m is drawn as a gray square because it is adjusted for, and a dashed curve joins x and y, which are d-connected." width="100%" />
 
 And common structures of bias:
 
@@ -192,11 +192,11 @@ And common structures of bias:
 ggdag_equivalent_dags(confounder_triangle())
 ```
 
-<img src="man/figures/ggdag_common-1.png" alt="" width="100%" />
+<img src="man/figures/ggdag_common-1.png" alt="Three panels showing the DAGs equivalent to the confounder triangle: z causes both x and y; y causes z, which causes x; and x causes z, which causes y." width="100%" />
 
 ``` r
 
 ggdag_butterfly_bias(edge_type = "diagonal")
 ```
 
-<img src="man/figures/ggdag_common-2.png" alt="" width="100%" />
+<img src="man/figures/ggdag_common-2.png" alt="The butterfly bias DAG: a and b both point to m, m points to x and y, a points to x, and b points to y." width="100%" />
