@@ -98,17 +98,16 @@ value, these functions scale it by \code{10/8}.
 \code{"straight"}, the default, draws straight edges. \code{"spline"} routes each
 directed edge whose path a node blocks around that node with a smooth curve.
 \code{"orthogonal"} draws directed edges as horizontal and vertical runs, with
-rounded corners by default, passing the columns of nodes in between
-through the gaps between nodes or around the outside. Routes are worked out in
+rounded corners by default, passing the columns of nodes in between through
+the gaps between nodes or around the outside. Routes are worked out in
 millimeters when the plot is drawn, so they're redone when you resize the
-plot. Curvature you set yourself,
-through \code{\link[=curved]{curved()}}, \code{\link[=curve_edge]{curve_edge()}}, or DAGitty control points, is never
-rerouted, and bidirected edges are never routed: under a routing mode they
-are drawn as arcs beside the routed layer, under \code{edge_type = "link"} as
-well as \code{"link_arc"}, although \code{"link"} draws them straight when
-\code{edge_route = "straight"}. The option applies to the ggarrow engine with
-\code{edge_type = "link_arc"} or \code{"link"}; it has no effect with \code{"arc"} or
-\code{"diagonal"}, which already bend every edge.
+plot. Curvature you set yourself, through \code{\link[=curved]{curved()}}, \code{\link[=curve_edge]{curve_edge()}}, or
+DAGitty control points, is never rerouted, and bidirected edges are never
+routed: under a routing mode they are drawn as arcs beside the routed layer,
+under \code{edge_type = "link"} as well as \code{"link_arc"}, although \code{"link"} draws
+them straight when \code{edge_route = "straight"}. The option applies to the
+ggarrow engine with \code{edge_type = "link_arc"} or \code{"link"}; it has no effect
+with \code{"arc"} or \code{"diagonal"}, which already bend every edge.
 
 \code{edge_route_options} holds the router's settings, built by
 \code{\link[=edge_route_options]{edge_route_options()}}. It is used only when \code{edge_route} names a routing

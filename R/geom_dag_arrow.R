@@ -2254,9 +2254,9 @@ dag_routed_arrow_layer <- function(
 #'
 #' `geom_dag_routed_arrows()` draws DAG edges with the ggarrow engine and
 #' routes each directed edge that runs through a node around that node.
-#' Routes are worked out in millimeters when the plot is drawn, so the
-#' router plans detours around the nodes as they are drawn, whatever the
-#' shape of the panel, and works the routes out again when you resize the
+#' The router works out routes in millimeters when the plot is drawn, so it
+#' plans detours around the nodes at their drawn size and position whatever
+#' the shape of the panel, and routes the edges again when you resize the
 #' plot. Bidirected edges are drawn as arcs by the same geom
 #' [geom_dag_arrows()] uses. Routing is deterministic: the same DAG drawn at
 #' the same size always gets the same routes. In spline mode, unblocked edges

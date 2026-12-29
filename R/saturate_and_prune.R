@@ -1,10 +1,9 @@
 #' Saturate or prune an existing DAG
 #'
-#' `dag_saturate()` adds an edge from each node to every node later in the
-#' DAG's time order, which it works out from the directed edges. Nodes with
-#' no edges are left out of the saturation. Set
-#' `use_existing_coords = TRUE` to lay the result out with the DAG's existing
-#' coordinates. To create a saturated DAG from scratch, see
+#' `dag_saturate()` adds an edge from each node that has at least one edge to
+#' every such node later in the DAG's time order, which it works out from the
+#' directed edges. Set `use_existing_coords = TRUE` to lay the result out with
+#' the DAG's existing coordinates. To create a saturated DAG from scratch, see
 #' [`as_tidy_dagitty.list()`]. `dag_prune()` removes edges from a DAG, which is
 #' particularly useful after saturating one.
 #'

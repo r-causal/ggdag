@@ -40,11 +40,12 @@
 #'   an error.
 #' @param adjust_exposure_outcome If `TRUE` (default), automatically shift the
 #'   outcome forward by one time point when it is at the same time point as
-#'   the exposure. All descendants of the outcome are also shifted. The shift
-#'   is skipped, with a message, when a `fixed_time` pin holds the outcome or
-#'   one of its descendants in place, or when the exposure would have to move
-#'   with the outcome. Only applies in auto mode and when the DAG has exposure
-#'   and outcome set.
+#'   the exposure. The outcome's descendants, and nodes joined to them by a
+#'   bidirected edge, move with it, except those with a `fixed_time` pin. The
+#'   shift is skipped, with a message, when the outcome has a pin, when a
+#'   pinned descendant would end up at the same time point as one of its
+#'   causes, or when the exposure would have to move with the outcome. Only
+#'   applies in auto mode and when the DAG has exposure and outcome set.
 #' @param force_y If `TRUE` (default), run force-directed Y optimization to
 #'   minimize node-edge overlaps. If `FALSE`, nodes are evenly spaced within
 #'   each time point, in an order chosen to reduce edge crossings. Setting

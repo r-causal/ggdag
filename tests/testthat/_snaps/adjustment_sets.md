@@ -7,8 +7,8 @@
       No adjustment set closes every backdoor path.
       ! Common reasons include:
       * The graph has a cycle.
-      * A bidirected edge, an unmeasured common cause, joins the exposure and the outcome.
-      * Variables needed to close them are latent (unmeasured).
+      * A bidirected edge, which marks an unmeasured common cause, joins the exposure and the outcome.
+      * Variables needed to close the backdoor paths are latent (unmeasured).
 
 # adjustment set guards are informative
 

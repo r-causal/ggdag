@@ -35,8 +35,9 @@ behavior back.
   - orders the nodes within each time point to reduce edge crossings;
   - moves nodes off edges that would pass through them (`force_y = TRUE`);
   - moves the outcome one time point later when it shares a time point with
-    the exposure (`adjust_exposure_outcome = TRUE`), unless a `fixed_time`
-    pin holds it back or the exposure would have to move with it;
+    the exposure (`adjust_exposure_outcome = TRUE`), unless the outcome has
+    a `fixed_time` pin, a pinned descendant would end up at the same time
+    point as one of its causes, or the exposure would have to move with it;
   - keeps nodes joined by a bidirected edge on one time point, rather than
     treating the edge as directed;
   - places each node that has children as close as possible to its

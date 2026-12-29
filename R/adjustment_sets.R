@@ -68,8 +68,8 @@ dag_adjustment_sets <- function(
         "No adjustment set closes every backdoor path.",
         "!" = "Common reasons include:",
         "*" = "The graph has a cycle.",
-        "*" = "A bidirected edge, an unmeasured common cause, joins the exposure and the outcome.",
-        "*" = "Variables needed to close them are latent (unmeasured)."
+        "*" = "A bidirected edge, which marks an unmeasured common cause, joins the exposure and the outcome.",
+        "*" = "Variables needed to close the backdoor paths are latent (unmeasured)."
       ),
       warning_class = "ggdag_failed_to_close_backdoor_warning"
     )
@@ -400,9 +400,8 @@ check_collider_lines <- function(collider_lines, call = rlang::caller_env()) {
 #' A confounder is a common cause of `x` and `y`. `z` therefore has to reach
 #' `x` by a directed path that does not run through `y`, and reach `y` by a
 #' directed path that does not run through `x`. It isn't enough for `x` and
-#' `y` to be descendants of `z`: when `x` causes `y`, every cause of `x`, such
-#' as an instrument, is an ancestor of both, even though it opens no backdoor
-#' path.
+#' `y` to be descendants of `z`: when `x` causes `y`, every cause of `x` is an
+#' ancestor of both, including an instrument, which opens no backdoor path.
 #'
 #' @return Logical. Is the variable a confounder?
 #' @export

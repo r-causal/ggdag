@@ -182,8 +182,8 @@ clock runs out, which depends on the speed and load of the machine.}
 
 \item{max.iter}{Maximum number of iterations to try to resolve overlaps.
 Defaults to 3000. A higher value gives labels more time to settle and
-can make a large DAG slower to draw; a lower value can draw it faster,
-with labels that have had less time to settle.}
+can make a large DAG slower to draw. Lowering it can make a large DAG
+faster to draw, with labels that have had less time to settle.}
 
 \item{max.overlaps}{Exclude a label when it overlaps too many other things.
 Defaults to \code{Inf}, so every label is drawn.}

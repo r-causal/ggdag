@@ -39,17 +39,16 @@
 #' `"straight"`, the default, draws straight edges. `"spline"` routes each
 #' directed edge whose path a node blocks around that node with a smooth curve.
 #' `"orthogonal"` draws directed edges as horizontal and vertical runs, with
-#' rounded corners by default, passing the columns of nodes in between
-#' through the gaps between nodes or around the outside. Routes are worked out in
+#' rounded corners by default, passing the columns of nodes in between through
+#' the gaps between nodes or around the outside. Routes are worked out in
 #' millimeters when the plot is drawn, so they're redone when you resize the
-#' plot. Curvature you set yourself,
-#' through [curved()], [curve_edge()], or DAGitty control points, is never
-#' rerouted, and bidirected edges are never routed: under a routing mode they
-#' are drawn as arcs beside the routed layer, under `edge_type = "link"` as
-#' well as `"link_arc"`, although `"link"` draws them straight when
-#' `edge_route = "straight"`. The option applies to the ggarrow engine with
-#' `edge_type = "link_arc"` or `"link"`; it has no effect with `"arc"` or
-#' `"diagonal"`, which already bend every edge.
+#' plot. Curvature you set yourself, through [curved()], [curve_edge()], or
+#' DAGitty control points, is never rerouted, and bidirected edges are never
+#' routed: under a routing mode they are drawn as arcs beside the routed layer,
+#' under `edge_type = "link"` as well as `"link_arc"`, although `"link"` draws
+#' them straight when `edge_route = "straight"`. The option applies to the
+#' ggarrow engine with `edge_type = "link_arc"` or `"link"`; it has no effect
+#' with `"arc"` or `"diagonal"`, which already bend every edge.
 #'
 #' `edge_route_options` holds the router's settings, built by
 #' [edge_route_options()]. It is used only when `edge_route` names a routing
