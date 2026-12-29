@@ -24,24 +24,26 @@ behavior back.
   by a fixed amount in data units may need new values. To get the 0.2.13
   layout back, pass `layout = "nicely"` or set it once with
   `ggdag_options_set(layout = "nicely")`; with a `seed` this reproduces the
-  coordinates ggdag 0.2.13 gave. `node_equivalent_dags()` and
-  `node_equivalent_class()` defaulted to `layout = "auto"` in ggdag 0.2.13,
-  so pass `layout = "auto"` to them for their 0.2.13 layout.
+  coordinates ggdag 0.2.13 gave. For their 0.2.13 layout, pass
+  `layout = "auto"` to `node_equivalent_dags()` and `node_equivalent_class()`.
 
 * The automatic time-ordered layout, `time_ordered_coords()` with no `.vars`
   (also reached through `layout = "time_ordered"`), is a new layout engine.
   In ggdag 0.2.13 it assigned each node a time point and spaced the nodes of
-  each time point evenly in name order. It now orders the nodes within each
-  time point to reduce edge crossings, moves nodes off the edges that would
-  pass through them (`force_y = TRUE`), shifts an outcome that shares a time
-  point with the exposure one time point later
-  (`adjust_exposure_outcome = TRUE`), keeps nodes joined by a bidirected edge
-  on one time point rather than treating the edge as directed, and places
-  every node one time point before its earliest child under the default
-  `auto_sort_direction = "right"`, as documented (0.2.13 could leave a node
-  several time points before its only child). Use
-  `time_ordered_coords(force_y = FALSE, adjust_exposure_outcome = FALSE)` for
-  evenly spaced time points closest to the 0.2.13 picture.
+  each time point evenly in name order. It now:
+
+  - orders the nodes within each time point to reduce edge crossings;
+  - moves nodes off edges that would pass through them (`force_y = TRUE`);
+  - moves the outcome one time point later when it shares a time point with
+    the exposure (`adjust_exposure_outcome = TRUE`);
+  - keeps nodes joined by a bidirected edge on one time point, rather than
+    treating the edge as directed;
+  - places every node one time point before its earliest child under the
+    default `auto_sort_direction = "right"`, as documented (0.2.13 could
+    leave a node several time points before its only child).
+
+  Use `time_ordered_coords(force_y = FALSE, adjust_exposure_outcome = FALSE)`
+  for evenly spaced time points closest to the 0.2.13 picture.
 
 * `time_ordered_coords(.vars)`, with the time periods given, still returns
   the evenly spread tibble of coordinates ggdag 0.2.13 returned. It now
@@ -70,8 +72,8 @@ behavior back.
   the input DAG carried are not kept.
 
 * The `"dendrogram"` layout is now rejected, as the `"dendogram"`
-  misspelling already was. It places a node once per branch, which
-  duplicated every node reachable by more than one path.
+  misspelling already was. The dendrogram layout places each node once per
+  branch, so a node reachable by more than one path was drawn more than once.
 
 ### Labels and text
 
@@ -185,6 +187,15 @@ behavior back.
 
 * `dag_paths()` and `ggdag_paths()` add a `path_type` column (#137).
 
+* `dag_adjustment_sets()` writes new labels in the `set` column, which
+  `ggdag_adjustment_set()` uses for its panel titles, for the two cases that
+  have no set of variables to list. A DAG whose backdoor paths no adjustment
+  set closes is now labeled "No adjustment set closes every backdoor path"
+  (was "{(No Way to Block Backdoor Paths)}"), and the empty adjustment set is
+  labeled "{} (no adjustment needed)" (was
+  "{(Backdoor Paths Unconditionally Closed)}"). Code that matches on these
+  labels needs updating.
+
 * `node_equivalent_dags()` now identifies each equivalent DAG with an
   integer rather than a string, so `ggdag_equivalent_dags()` orders its
   panels 1, 2, ..., 10 rather than 1, 10, 2, ....
@@ -204,7 +215,7 @@ behavior back.
   `ggdag_collider()` count the arrowheads that bidirected edges contribute,
   so a variable with a directed parent and a bidirected partner, or two
   bidirected partners, is now a collider. `control_for()`, `ggdag_adjust()`,
-  and `activate_collider_paths()` draw the pathway conditioning on such a
+  and `activate_collider_paths()` draw the path that conditioning on such a
   collider opens.
 
 * A `dagify()` formula that mixes arrow types now keeps each term's arrow:
@@ -215,9 +226,9 @@ behavior back.
 
 * `activate_collider_paths()`, and with it `control_for()` and
   `ggdag_adjust()`, connects a pair of variables only when adjusting for the
-  collider opens a path between them that is closed without the adjustment,
-  judges that under the whole of `adjust_for`, and adds one row per
-  activated pair. It previously connected every pair of the collider's
+  collider opens a path between them that is otherwise closed, taking all of
+  `adjust_for` into account. It adds one row per activated pair. It
+  previously connected every pair of the collider's
   ancestors, including a cause and its own descendant, and duplicated rows.
 
 * `as_tidy_dagitty()` on a data frame and `update_dag()` now build the
@@ -254,8 +265,6 @@ behavior back.
   `tbl_df.tidy_dagitty()`, and the `as.tbl()` and `as_tibble()` methods are
   registered for the `tidy_dagitty` class rather than the misspelled one.
 
-* ggdag now requires R 4.1.0 or later.
-
 ## Deprecations
 
 * `dag()` is deprecated in favor of `dagitty::dagitty()` or `dagify()`. It
@@ -280,7 +289,8 @@ behavior back.
   nodes, text, labels, and edges together, plus `edge_width`, `edge_cap`,
   `arrow_length`, `use_edges`, `use_nodes`, `use_stylized`, `use_text`,
   `use_labels`, `label_geom` (#133), `label_wrap`, `unified_legend`, and
-  `key_glyph`. `geom_dag()` names any DAG aesthetic a plot fails to map.
+  `key_glyph`. `geom_dag()` gives an error naming any DAG aesthetic the plot
+  doesn't map.
   `ggdag_classic()` gains `use_edges`.
 
 * New options API: `ggdag_options_set()`, `ggdag_options_get()`,
@@ -291,9 +301,10 @@ behavior back.
   `edge_type`, `edge_engine`, `edge_route`, `edge_route_options`,
   `curvature`, and the ggarrow ornaments `arrow_head`, `arrow_fins`, and
   `arrow_mid`. `ggdag_defaults` lists them and their built-in values.
-  `ggdag_option_proportional()` reads a numeric option scaled for a function
-  whose own default differs from the built-in one, as the plots that draw
-  adjusted nodes as squares do for `edge_cap`.
+  `ggdag_option_proportional()` returns a numeric option rescaled for a
+  function whose own default differs from the built-in one. For example, the
+  plots that draw adjusted nodes as squares multiply an `edge_cap` option you
+  set by 10/8.
 
 * New legend key functions `draw_key_dag_point()`, `draw_key_dag_edge()`,
   `draw_key_dag_collider()`, and `draw_key_dag_combined()` draw compact
@@ -337,10 +348,11 @@ behavior back.
   when a label has to move away from its node. They take `wrap`,
   `max.overlaps`, `min.segment.length`, `gap`, and `parse`, warn when a label
   could not be placed clear, and fall back to the node names when nothing
-  maps `label`. Their innermost geometry is compiled C++.
+  maps `label`.
 
-* New `geom_dag_label_repel2()` and `geom_dag_text_repel2()` give more
-  spaced repelled labels that often look better on DAGs (#132).
+* New `geom_dag_label_repel2()` and `geom_dag_text_repel2()` leave more room
+  around each label (`box.padding = 0.75`), and the label version draws no
+  border (#132).
 
 * `geom_dag_text_repel()` and `geom_dag_label_repel()` support all current
   ggrepel parameters (#172): `stat`, `position`, `min.segment.length`,
@@ -349,8 +361,9 @@ behavior back.
   and `ggrepel::position_nudge_repel()` as well as `nudge_x` and `nudge_y`.
   They also take `node_size`, `n_edge_points`, and `n_node_points`.
 
-* A plot with labels reserves room in the panel for them, so a label next to
-  a node at the edge of the panel is not pushed far out or onto the drawing.
+* Plots drawn with the automatic label geoms now leave room in the panel for
+  the labels, so a label for a node at the edge of the panel is no longer
+  pushed far from its node or drawn on top of other nodes and edges.
 
 ### Edges
 
@@ -362,9 +375,9 @@ behavior back.
 * New edge routing under the ggarrow engine: `geom_dag_routed_arrows()`,
   the `edge_route` argument and option (`"straight"`, the default,
   `"spline"`, or `"orthogonal"`), and `edge_route_options()` for the
-  router's settings. Routed edges detour around nodes on their paths,
-  computed when the plot is drawn, and the automatic label geoms keep clear
-  of the routes.
+  routing parameters. Edges are routed around the nodes in their way when the
+  plot is drawn, and the automatic label geoms keep labels clear of the
+  routes.
 
 * Per-edge curvature under the ggarrow engine: `curved()` in a `dagify()`
   formula, `curve_edge()`, and `set_curve_edges()`.
@@ -378,7 +391,8 @@ behavior back.
 
 * `ggdag_adjustment_set()` gains `collider_lines`, which draws the paths that
   adjusting for a collider activates. By default they are drawn only when no
-  adjustment set closes the backdoor paths, where they explain why.
+  adjustment set closes the backdoor paths, since then they help show why no
+  set works.
   `ggdag_adjust()` and `ggdag_equivalent_dags()` gain `edge_engine`.
 
 ### DAG tools and analysis
@@ -471,9 +485,10 @@ behavior back.
   `tidy_dagitty()` as documented. `node_dseparated()`,
   `node_drelationship()`, and `node_equivalent_class()` gain `...`.
 
-* `node_canonical()` and `ggdag_canonical()` lay out only the canonical DAG
-  and keep the input's labels, and `ggdag_canonical()` draws labels in black
-  like the other plotting functions.
+* `node_canonical()` and `ggdag_canonical()` no longer lay out the input DAG
+  before laying out its canonical form, and they keep the input's labels.
+  `ggdag_canonical()` draws labels in black like the other plotting
+  functions.
 
 * `node_parents()`, `node_children()`, `node_ancestors()`,
   `node_descendants()`, `node_markov_blanket()`, and `node_adjacent()` handle

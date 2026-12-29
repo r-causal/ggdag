@@ -46,7 +46,7 @@ tidy_dagitty(dag)
 
 Note that, while `dagitty` supports a number of graph types, `ggdag` currently only supports DAGs. 
 
-`dagitty` uses a syntax similar to the [DOT language of Graphviz](https://graphviz.gitlab.io/doc/info/lang.html). This syntax has the advantage of being compact, but `ggdag` also provides the ability to create a `dagitty` object using a more R-like formula syntax through the `dagify()` function. `dagify()` accepts any number of formulas to create a DAG. It also has options for declaring which variables are exposures, outcomes, or latent, as well as coordinates and labels for each node.
+`dagitty` uses a syntax similar to the [DOT language of Graphviz](https://graphviz.gitlab.io/doc/info/lang.html). This syntax is compact, but `ggdag` also has `dagify()`, which creates a `dagitty` object from R formulas. `dagify()` accepts any number of formulas to create a DAG. It also has options for declaring which variables are exposures, outcomes, or latent, as well as coordinates and labels for each node.
 
 ```{r dagify}
 dagified <- dagify(
@@ -77,7 +77,7 @@ str(tidy_dag)
 
 #  Working with DAGs
 
-Most of the analytic functions in `dagitty` have extensions in `ggdag` and are named `dag_*()` or `node_*()`, depending on if they are working with specific nodes or the entire DAG. A simple example is `node_parents()`, which adds a `parent` column identifying the parents of a given variable:
+Most of the analytic functions in `dagitty` have extensions in `ggdag` and are named `node_*()` when they work on specific nodes and `dag_*()` when they work on the entire DAG. A simple example is `node_parents()`, which adds a `parent` column identifying the parents of a given variable:
 
 ```{r parents}
 node_parents(tidy_dag, "x")
@@ -97,7 +97,7 @@ bigger_dag <- dagify(
 dag_paths(bigger_dag)
 ```
 
-`ggdag` also supports [piping](https://r4ds.had.co.nz/pipes.html) of functions and includes the pipe internally (so you don't need to load `dplyr` or `magrittr`). Basic `dplyr` verbs are also supported (and anything more complex can be done directly on the `data` object).
+`ggdag` functions work with the [pipe](https://r4ds.had.co.nz/pipes.html), and `ggdag` re-exports the magrittr pipe, `%>%`, so you don't need to load `dplyr` or `magrittr` to use it. The examples here use R's native pipe, `|>`. Basic `dplyr` verbs are also supported (and anything more complex can be done directly on the `data` object).
 
 ```{r}
 library(dplyr)
@@ -112,7 +112,7 @@ bigger_dag |>
 
 #  Plotting DAGs
 
-Most `dag_*()` and `node_*()` functions have corresponding `ggdag_*()` for quickly plotting the results. They call the corresponding `dag_*()` or `node_*()` function internally and plot the results in `ggplot2`.
+Most `dag_*()` and `node_*()` functions have a corresponding `ggdag_*()` function for quickly plotting the results. They call the corresponding `dag_*()` or `node_*()` function internally and plot the results in `ggplot2`.
 
 ```{r ggdag_path, fig.width = 9, fig.height = 4.5}
 ggdag_paths(bigger_dag)
@@ -133,7 +133,7 @@ ggdag_adjustment_set(bigger_dag)
 
 #  Plotting directly in `ggplot2`
 
-`ggdag()` and friends are, by and large, fairly thin wrappers around included `ggplot2` geoms for plotting nodes, text, and edges to and from variables. For example, `ggdag_parents()` can be made directly in `ggplot2` like this:
+`ggdag()` and friends are mostly thin wrappers around the `ggplot2` geoms included in `ggdag` for plotting nodes, text, and edges to and from variables. For example, `ggdag_parents()` can be made directly in `ggplot2` like this:
 
 ```{r}
 bigger_dag |>
@@ -146,11 +146,11 @@ bigger_dag |>
   scale_color_hue(breaks = c("parent", "child")) #  ignores NA in legend
 ```
 
-The heavy lifters in `ggdag` are `geom_dag_node()`/`geom_dag_point()`, `geom_dag_edges()`, `geom_dag_text()`, `theme_dag()`, and `scale_adjusted()`. `geom_dag_node()` and `geom_dag_text()` plot the nodes and text, respectively, and are only modifications of `geom_point()` and `geom_text()`. `geom_dag_node()` is slightly stylized (it has an internal white circle), while `geom_dag_point()` looks more like `geom_point()` with a larger size. `theme_dag()` removes all axes and ticks, since those have little meaning in a causal model, and also makes a few other changes. `expand_plot()` is a convenience function that makes modifications to the scale of the plot to make them more amenable to nodes with large points and text. `scale_adjusted()` provides defaults that are common in analyses of DAGs, e.g. setting the shape of adjusted variables to a square.
+The heavy lifters in `ggdag` are `geom_dag_node()`/`geom_dag_point()`, `geom_dag_edges()`, `geom_dag_text()`, `theme_dag()`, and `scale_adjusted()`. `geom_dag_node()` and `geom_dag_text()` plot the nodes and text, respectively, and are only modifications of `geom_point()` and `geom_text()`. `geom_dag_node()` is slightly stylized (it has an internal white circle), while `geom_dag_point()` looks more like `geom_point()` with a larger size. `theme_dag()` removes the axis text, axis titles, and grid lines, since those have little meaning in a causal model, and sets the facet labels in bold. `expand_plot()` adds space around the data on the x and y scales, so that large nodes and their text aren't clipped. `scale_adjusted()` sets scales that are common in analyses of DAGs, e.g. drawing adjusted variables as squares.
 
-`geom_dag_edges()` is also a convenience function that plots directed and bidirected edges with different geoms and arrows. Directed edges are straight lines with a single arrowhead, while bidirected lines, which are a shorthand for a latent parent variable between the two bidirected variables (e.g. a <- L -> b), are plotted as an arc with arrowheads on either side. 
+`geom_dag_edges()` is also a convenience function that plots directed and bidirected edges with different geoms and arrows. Directed edges are straight lines with a single arrowhead, while bidirected edges, which are shorthand for a latent common parent of the two variables (e.g. a <- L -> b), are drawn as an arc with an arrowhead at each end. 
 
-You can also call edge functions directly, particularly if you only have directed edges. Much of `ggdag`'s edge functionality comes from `ggraph`, with defaults (e.g. arrowheads, truncated lines) set with DAGs in mind. With the default `ggraph` edge engine, `ggdag` has four types of edge geoms: `geom_dag_edges_link()`, which plots straight lines, `geom_dag_edges_arc()`, `geom_dag_edges_diagonal()`, and `geom_dag_edges_fan()`. The `ggarrow` engine (`edge_engine = "ggarrow"`) draws edges with `geom_dag_arrow()`, `geom_dag_arrow_arc()`, `geom_dag_arrows()`, and `geom_dag_routed_arrows()`.
+You can also call edge functions directly, particularly if you only have directed edges. Much of `ggdag`'s edge functionality comes from `ggraph`, with defaults (e.g. arrowheads, truncated lines) set with DAGs in mind. With the default `ggraph` edge engine, `ggdag` has four types of edge geoms: `geom_dag_edges_link()` (straight lines), `geom_dag_edges_arc()`, `geom_dag_edges_diagonal()`, and `geom_dag_edges_fan()`. The `ggarrow` engine (`edge_engine = "ggarrow"`) draws edges with `geom_dag_arrow()`, `geom_dag_arrow_arc()`, `geom_dag_arrows()`, and `geom_dag_routed_arrows()`.
 
 ```{r}
 dagify(
@@ -180,9 +180,9 @@ dagify(
   theme_dag()
 ```
 
-There are also geoms for inserting text and labels: `geom_dag_label_auto()` and `geom_dag_text_auto()` try to place each label clear of the nodes and edges, the same way every time at a given plot size, and are what `ggdag()` and the other quick plotting functions use when `use_labels = TRUE`, while `geom_dag_label_repel()` and `geom_dag_text_repel()` are based on those in `ggrepel`. There is also a special geom called `geom_dag_collider_edges()` that highlights any biasing pathways opened by adjusting for collider nodes. See the [vignette introducing DAGs](intro-to-dags.html) for more info.
+There are also geoms for adding text and labels. `geom_dag_label_auto()` and `geom_dag_text_auto()` try to place each label clear of the nodes and edges, the same way every time at a given plot size. `ggdag()` and the other quick plotting functions use `geom_dag_label_auto()` when `use_labels = TRUE`. `geom_dag_label_repel()` and `geom_dag_text_repel()` are based on the geoms in `ggrepel`. There is also a special geom called `geom_dag_collider_edges()` that highlights any biasing pathways opened by adjusting for collider nodes. See the [vignette introducing DAGs](intro-to-dags.html) for more information.
 
-The `ggarrow` edge engine can also route an edge around a node that sits on its path, either as a smooth curve (`edge_route = "spline"`) or as axis-aligned runs (`edge_route = "orthogonal"`). Routing happens when the plot is drawn, in the millimeters of the device, and `edge_route_options()` carries the constants the router draws with. The distances in millimeters that you leave unset are derived from the drawn node size, so one object holds at every plot size.
+The `ggarrow` edge engine can also route edges around nodes. With `edge_route = "spline"`, an edge that passes through a node curves smoothly around it; with `edge_route = "orthogonal"`, every directed edge is drawn as horizontal and vertical runs. Routes are computed in millimeters when the plot is drawn, and `edge_route_options()` sets the routing parameters. Any distance you leave unset is derived from the drawn node size, so the same options work at every plot size.
 
 ```{r routing}
 routed_dag <- dagify(
@@ -194,7 +194,8 @@ routed_dag <- dagify(
   )
 )
 
-# x -> y is blocked by m, so it detours; this one keeps twice the default clearance
+# m sits on the straight line from x to y, so that edge curves around it;
+# clearance = 6 is twice the default
 ggdag(
   routed_dag,
   edge_engine = "ggarrow",
