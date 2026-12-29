@@ -46,11 +46,11 @@
 #'   minimize node-edge overlaps. If `FALSE`, nodes are evenly spaced within
 #'   each time point, in an order chosen to reduce edge crossings. Setting
 #'   to `FALSE` is useful when edges will be curved or auto-routed, where
-#'   tight Y positioning is less important. Used whenever a layout is computed, that is, in auto mode
-#'   (`.vars = NULL`) and when `.vars` is supplied with `optimize = TRUE`. If
-#'   the DAG is so large that the optimization would take more than a few
-#'   seconds, it is skipped, the nodes are spaced evenly, and a message says
-#'   so. The estimate counts the nodes and directed edges, the nodes each
+#'   tight Y positioning is less important. Used whenever a layout is
+#'   computed, that is, in auto mode (`.vars = NULL`) and when `.vars` is
+#'   supplied with `optimize = TRUE`. If the DAG is so large that the
+#'   optimization would take more than a few seconds, it is skipped, the nodes
+#'   are spaced evenly, and a message says so. The estimate counts the nodes and directed edges, the nodes each
 #'   long edge passes over, and the nodes each curved edge is checked
 #'   against.
 #' @param optimize If `FALSE` (default) and `.vars` is supplied, return a

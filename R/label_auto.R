@@ -4497,11 +4497,11 @@ warn_unresolved_labels <- function(
   hint <- if (kept_any && parse) {
     "Draw the plot on a larger device or shorten the labels, or leave {cli::qty(n_unresolved)}{?it/them} out with {.code max.overlaps = 0}."
   } else if (kept_any) {
-    "Draw the plot on a larger device, shorten the labels, wrap them with {.arg label_wrap} in {.fn ggdag} or {.fn geom_dag} (or {.arg wrap} in {.fn geom_dag_label_auto} and {.fn geom_dag_text_auto}), or leave {cli::qty(n_unresolved)}{?it/them} out with {.code max.overlaps = 0}."
+    "Draw the plot on a larger device, shorten the labels, wrap them with {.arg label_wrap} in {.fn ggdag}, the other {.code ggdag_*()} functions, or {.fn geom_dag} (or {.arg wrap} in {.fn geom_dag_label_auto} and {.fn geom_dag_text_auto}), or leave {cli::qty(n_unresolved)}{?it/them} out with {.code max.overlaps = 0}."
   } else if (parse) {
     "Draw the plot on a larger device, or shorten the labels, to make room for {cli::qty(n_unresolved)}{?it/them}."
   } else {
-    "Draw the plot on a larger device, shorten the labels, or wrap them with {.arg label_wrap} in {.fn ggdag} or {.fn geom_dag} (or {.arg wrap} in {.fn geom_dag_label_auto} and {.fn geom_dag_text_auto}) to make room for {cli::qty(n_unresolved)}{?it/them}."
+    "Draw the plot on a larger device, shorten the labels, or wrap them with {.arg label_wrap} in {.fn ggdag}, the other {.code ggdag_*()} functions, or {.fn geom_dag} (or {.arg wrap} in {.fn geom_dag_label_auto} and {.fn geom_dag_text_auto}) to make room for {cli::qty(n_unresolved)}{?it/them}."
   }
   # A plot that ran out of work rather than room is not helped by a larger
   # device so much as by fewer labels to place, or by the repelled labels,
@@ -5620,9 +5620,9 @@ densify_polyline <- function(px, py, spacing) {
 #' even one that needs a leader line, over a spot beside the wrong node that
 #' doesn't. A leader line is a fallback: a label is placed farther than
 #' `min.segment.length` from its disc, with a leader from the disc to the
-#' box, only when there is no admissible spot within that distance. A label
-#' with no admissible spot within one and a half node radii is searched for
-#' on a fine grid around its node before farther spots are tried. A leader's
+#' box, only when there is no admissible spot within that distance. If a
+#' label has no admissible spot within one and a half node radii, placement
+#' searches a fine grid around its node before trying farther spots. A leader's
 #' cost grows with its length and with every edge or node it crosses, so a
 #' longer leader over open space is preferred to a shorter one across edges
 #' or nodes. A leader that runs through another node or under another label's
@@ -5687,9 +5687,9 @@ densify_polyline <- function(px, py, spacing) {
 #' @param gap The space, in millimeters, that placement tries to leave between
 #'   a node and its label box, as a single number of at least 0. Defaults
 #'   to 2. A box can sit closer when it has to, for instance when it's moved
-#'   back inside the panel, but no placement comes within 0.5 mm of a node.
-#'   A label with no such position is drawn at its least-bad spot and named
-#'   in the warning. That spot covers a node only
+#'   back inside the panel, but every position placement accepts keeps at
+#'   least 0.5 mm from every node. A label with no such position is drawn at
+#'   its least-bad spot and named in the warning. That spot covers a node only
 #'   when every spot clear of the nodes and inside the panel would disturb a
 #'   placed label, or when the work budget (see Placement rules) was spent
 #'   before such a spot was looked for.

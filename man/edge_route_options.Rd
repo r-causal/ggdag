@@ -82,10 +82,10 @@ any bend that makes a route shorter. Orthogonal mode only.}
 \code{NULL} uses 16. Both modes use it.}
 
 \item{crossing_saturation}{Whether each further crossing costs less than
-the one before. With \code{TRUE}, the router's default, a route's first
-crossing costs \code{crossing_penalty} and each further one half as much as
-the one before, so in a tangle of edges a route isn't pushed into a deep
-arch just to cross fewer edges. \code{FALSE} charges every crossing in full.
+the one before. \code{NULL} uses \code{TRUE}: a route's first crossing costs
+\code{crossing_penalty} and each further one half as much as the one before,
+so in a tangle of edges a route isn't pushed into a deep arch just to
+cross fewer edges. \code{FALSE} charges every crossing in full.
 Spline mode only; orthogonal mode always charges every crossing in full.}
 
 \item{congestion_penalty}{The cost, in node radii, of a detour going to the

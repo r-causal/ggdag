@@ -547,6 +547,16 @@ behavior back.
   `time_ordered_coords()`, the Colliders, Variable Status, and Equivalent
   DAGs and Classes help pages, and the `pull_dag()` example.
 
+* The summary printed above a `tidy_dagitty` labels latent variables
+  "Latent" (was "Latent Variable"). After `dag_adjustment_sets()`, it also
+  lists the adjustment sets, as in "1 set: {} (no adjustment needed)", or
+  says "none (no set closes every backdoor path)" when no set closes every
+  backdoor path.
+
+* `ggdag_instrumental()` titles its panel "No instrumental variables" (was
+  "{No instrumental variables present}") when the DAG has no instrumental
+  variable.
+
 ## Dependencies
 
 * ggdag now contains compiled code: the label placement engine of the

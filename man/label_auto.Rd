@@ -97,9 +97,9 @@ circle node of the plot's node size, 8 mm at the default size.}
 \item{gap}{The space, in millimeters, that placement tries to leave between
 a node and its label box, as a single number of at least 0. Defaults
 to 2. A box can sit closer when it has to, for instance when it's moved
-back inside the panel, but no placement comes within 0.5 mm of a node.
-A label with no such position is drawn at its least-bad spot and named
-in the warning. That spot covers a node only
+back inside the panel, but every position placement accepts keeps at
+least 0.5 mm from every node. A label with no such position is drawn at
+its least-bad spot and named in the warning. That spot covers a node only
 when every spot clear of the nodes and inside the panel would disturb a
 placed label, or when the work budget (see Placement rules) was spent
 before such a spot was looked for.}
@@ -213,9 +213,9 @@ label stays with its own node: a spot beside its own node is preferred,
 even one that needs a leader line, over a spot beside the wrong node that
 doesn't. A leader line is a fallback: a label is placed farther than
 \code{min.segment.length} from its disc, with a leader from the disc to the
-box, only when there is no admissible spot within that distance. A label
-with no admissible spot within one and a half node radii is searched for
-on a fine grid around its node before farther spots are tried. A leader's
+box, only when there is no admissible spot within that distance. If a
+label has no admissible spot within one and a half node radii, placement
+searches a fine grid around its node before trying farther spots. A leader's
 cost grows with its length and with every edge or node it crosses, so a
 longer leader over open space is preferred to a shorter one across edges
 or nodes. A leader that runs through another node or under another label's

@@ -175,6 +175,18 @@
       #
       # i Use `pull_dag()` to retrieve the DAG object and `pull_dag_data()` for the data frame
 
+# print says when no adjustment set closes the backdoor paths
+
+    Code
+      expr
+    Condition <ggdag_failed_to_close_backdoor_warning>
+      Warning in `dag_adjustment_sets()`:
+      No adjustment set closes every backdoor path.
+      ! Common reasons include:
+      * The graph has a cycle.
+      * The backdoor paths can't be closed with the variables in the DAG.
+      * Variables needed to close them are latent (unmeasured).
+
 # dag_paths print output snapshots
 
     Code

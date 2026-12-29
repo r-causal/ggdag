@@ -175,10 +175,10 @@ edge_route_rc_min <- 0.8
 #' @param crossing_penalty The cost of one edge crossing, in node radii.
 #'   `NULL` uses 16. Both modes use it.
 #' @param crossing_saturation Whether each further crossing costs less than
-#'   the one before. With `TRUE`, the router's default, a route's first
-#'   crossing costs `crossing_penalty` and each further one half as much as
-#'   the one before, so in a tangle of edges a route isn't pushed into a deep
-#'   arch just to cross fewer edges. `FALSE` charges every crossing in full.
+#'   the one before. `NULL` uses `TRUE`: a route's first crossing costs
+#'   `crossing_penalty` and each further one half as much as the one before,
+#'   so in a tangle of edges a route isn't pushed into a deep arch just to
+#'   cross fewer edges. `FALSE` charges every crossing in full.
 #'   Spline mode only; orthogonal mode always charges every crossing in full.
 #' @param congestion_penalty The cost, in node radii, of a detour going to the
 #'   side where another edge of the same node ends, for each such edge. `NULL`

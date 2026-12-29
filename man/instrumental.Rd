@@ -42,11 +42,11 @@ ggdag_instrumental(
 dagitty syntax, such as \code{"dag { x -> y }"}, also works.}
 
 \item{exposure}{A single exposure variable name. Instrumental variables
-need exactly one exposure and one outcome. If \code{NULL}, the default, uses
-the DAG's exposure, which must then be a single variable.}
+need exactly one exposure and one outcome. If \code{NULL}, the default, the
+DAG's exposure is used, which must then be a single variable.}
 
-\item{outcome}{A single outcome variable name. If \code{NULL}, the default, uses
-the DAG's outcome, which must then be a single variable.}
+\item{outcome}{A single outcome variable name. If \code{NULL}, the default, the
+DAG's outcome is used, which must then be a single variable.}
 
 \item{...}{additional arguments passed to \code{tidy_dagitty()}}
 

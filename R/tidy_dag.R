@@ -1050,9 +1050,17 @@ format.tidy_dagitty <- function(
 #' @importFrom pillar tbl_format_footer
 tbl_format_footer.tidy_dagitty <- function(x, setup, ...) {
   # Add our custom footer
-  info_line <- subtle_inline(
-    "# {cli::symbol$info} Use {.fn pull_dag} to retrieve the DAG object and {.fn pull_dag_data} for the data frame"
-  )
+  # `{.help}` adds the topic name in parentheses when the console can't show
+  # links, so the plain console gets the bare function names instead.
+  info_line <- if (isTRUE(cli::ansi_hyperlink_types()$help)) {
+    subtle_inline(
+      "# {cli::symbol$info} Use {.help [{.fn pull_dag}](ggdag::pull_dag)} to retrieve the DAG object and {.help [{.fn pull_dag_data}](ggdag::pull_dag_data)} for the data frame"
+    )
+  } else {
+    subtle_inline(
+      "# {cli::symbol$info} Use {.fn pull_dag} to retrieve the DAG object and {.fn pull_dag_data} for the data frame"
+    )
+  }
 
   info_line
 }

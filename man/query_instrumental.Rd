@@ -15,11 +15,11 @@ query_instrumental(
 \item{.tdy_dag}{A \code{tidy_dagitty} or \code{dagitty} object. A single string of
 dagitty syntax, such as \code{"dag { x -> y }"}, also works.}
 
-\item{exposure}{A single exposure variable name. If \code{NULL}, uses the DAG's
-exposure, which must then be a single variable.}
+\item{exposure}{A single exposure variable name. If \code{NULL}, the DAG's
+exposure is used, which must then be a single variable.}
 
-\item{outcome}{A single outcome variable name. If \code{NULL}, uses the DAG's
-outcome, which must then be a single variable.}
+\item{outcome}{A single outcome variable name. If \code{NULL}, the DAG's
+outcome is used, which must then be a single variable.}
 
 \item{conditioned_on}{Defunct. \code{\link[dagitty:instrumentalVariables]{dagitty::instrumentalVariables()}} finds the
 conditioning set each instrument needs and reports it in the

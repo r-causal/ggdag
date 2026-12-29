@@ -317,6 +317,26 @@ test_that("dag_adjustment_sets print output snapshots", {
   expect_snapshot(adj_sets3)
 })
 
+test_that("print says when no adjustment set closes the backdoor paths", {
+  dag <- dagify(
+    y ~ x + u,
+    x ~ u,
+    exposure = "x",
+    outcome = "y",
+    latent = "u"
+  )
+  expect_ggdag_warning(
+    adj_sets <- dag_adjustment_sets(dag)
+  )
+
+  output <- capture.output(print(adj_sets))
+  expect_true(any(grepl(
+    "Adjustment sets: none (no set closes every backdoor path)",
+    output,
+    fixed = TRUE
+  )))
+})
+
 test_that("dag_paths print output snapshots", {
   # Skip on CI due to platform-dependent RNG differences in layout coordinates
   skip_on_ci()

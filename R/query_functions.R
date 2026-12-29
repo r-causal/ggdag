@@ -337,10 +337,10 @@ query_paths_pair <- function(
 #' Instrumental variables need exactly one exposure and one outcome.
 #'
 #' @inheritParams dag_params
-#' @param exposure A single exposure variable name. If `NULL`, uses the DAG's
-#'   exposure, which must then be a single variable.
-#' @param outcome A single outcome variable name. If `NULL`, uses the DAG's
-#'   outcome, which must then be a single variable.
+#' @param exposure A single exposure variable name. If `NULL`, the DAG's
+#'   exposure is used, which must then be a single variable.
+#' @param outcome A single outcome variable name. If `NULL`, the DAG's
+#'   outcome is used, which must then be a single variable.
 #' @param conditioned_on Defunct. [dagitty::instrumentalVariables()] finds the
 #'   conditioning set each instrument needs and reports it in the
 #'   `conditioning_set` and `conditioned_on` columns, so there is nothing for

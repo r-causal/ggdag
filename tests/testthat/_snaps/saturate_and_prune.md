@@ -6,7 +6,7 @@
       Error in `dag_prune()`:
       ! `edges` must name edges that are in the DAG.
       x Not in the DAG: "y -> x".
-      i Each edge runs from its starting node to its end node, as in `c("x" = "y")` for `x -> y`.
+      i Name each element of `edges` for its starting node and give its end node as the value, as in `c(x = "y")` for `x -> y`.
 
 # unnamed edges produce an informative message
 
