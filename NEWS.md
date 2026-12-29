@@ -548,12 +548,14 @@ behavior back.
   DAGs and Classes help pages, and the `pull_dag()` example.
 
 * When a `tidy_dagitty` is printed, the summary above its rows labels latent
-  variables "Latent" (was "Latent Variable"), and its first line now reads
-  "A `dagitty` DAG with" (was "A DAG with"). After `dag_adjustment_sets()`,
-  the summary also lists the adjustment sets, as in "1 set: {} (no adjustment
-  needed)", or prints "none (no set closes every backdoor path)" when there
-  is no such set. After `dag_paths()`, it lists the open paths, as in "1 open
-  path: {x -> y}", or prints "0 open paths".
+  variables "Latent" (was "Latent Variable"), and its header line now reads
+  `` A `dagitty` DAG with: 2 nodes and 1 edge `` (was "A DAG with 2 nodes and
+  1 edges"). After `dag_adjustment_sets()`, the summary also lists the
+  adjustment sets, as in "1 set: {} (no adjustment needed)", or prints "none
+  (no set closes every backdoor path)" when there is no such set. After
+  `dag_paths()` on a DAG with an exposure and an outcome, it lists the open
+  paths between them, as in "1 open path: {x -> y}", or prints "0 open paths"
+  when every path between them is closed.
 
 * `ggdag_instrumental()` titles its panel "No instrumental variables" (was
   "{No instrumental variables present}") when the DAG has no instrumental
