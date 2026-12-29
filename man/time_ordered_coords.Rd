@@ -59,9 +59,9 @@ tight Y positioning is less important. Used whenever a layout is
 computed, that is, in auto mode (\code{.vars = NULL}) and when \code{.vars} is
 supplied with \code{optimize = TRUE}. If the DAG is so large that the
 optimization would take more than a few seconds, it is skipped, the nodes
-are spaced evenly, and a message says so. The estimate counts the nodes and directed edges, the nodes each
-long edge passes over, and the nodes each curved edge is checked
-against.}
+are spaced evenly, and a message says so. The estimate counts the nodes
+and directed edges, the nodes each long edge passes over, and the nodes
+each curved edge is checked against.}
 
 \item{optimize}{If \code{FALSE} (default) and \code{.vars} is supplied, return a
 tibble of coordinates that spreads each time period's variables evenly,

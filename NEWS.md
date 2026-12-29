@@ -547,11 +547,13 @@ behavior back.
   `time_ordered_coords()`, the Colliders, Variable Status, and Equivalent
   DAGs and Classes help pages, and the `pull_dag()` example.
 
-* The summary printed above a `tidy_dagitty` labels latent variables
-  "Latent" (was "Latent Variable"). After `dag_adjustment_sets()`, it also
-  lists the adjustment sets, as in "1 set: {} (no adjustment needed)", or
-  says "none (no set closes every backdoor path)" when no set closes every
-  backdoor path.
+* When a `tidy_dagitty` is printed, the summary above its rows labels latent
+  variables "Latent" (was "Latent Variable"), and its first line now reads
+  "A `dagitty` DAG with" (was "A DAG with"). After `dag_adjustment_sets()`,
+  the summary also lists the adjustment sets, as in "1 set: {} (no adjustment
+  needed)", or prints "none (no set closes every backdoor path)" when there
+  is no such set. After `dag_paths()`, it lists the open paths, as in "1 open
+  path: {x -> y}", or prints "0 open paths".
 
 * `ggdag_instrumental()` titles its panel "No instrumental variables" (was
   "{No instrumental variables present}") when the DAG has no instrumental

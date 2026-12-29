@@ -5636,8 +5636,7 @@ densify_polyline <- function(px, py, spacing) {
 #' spot within it. Among such spots, the one that covers the least of the
 #' drawing and sits nearest its node is chosen, with a leader line if it is
 #' past `min.segment.length`. Such a label is still reported as unresolved.
-#' When
-#' no admissible box exists at all, the label is drawn at the least-bad
+#' When no admissible box exists at all, the label is drawn at the least-bad
 #' position, and one that would cover a node or spill the panel there is
 #' moved to its best spot that does neither, over an edge or another
 #' unplaced label if need be, as long as that spot leaves every placed
@@ -5687,7 +5686,7 @@ densify_polyline <- function(px, py, spacing) {
 #' @param gap The space, in millimeters, that placement tries to leave between
 #'   a node and its label box, as a single number of at least 0. Defaults
 #'   to 2. A box can sit closer when it has to, for instance when it's moved
-#'   back inside the panel, but every position placement accepts keeps at
+#'   back inside the panel, but every position that placement accepts is at
 #'   least 0.5 mm from every node. A label with no such position is drawn at
 #'   its least-bad spot and named in the warning. That spot covers a node only
 #'   when every spot clear of the nodes and inside the panel would disturb a
@@ -5712,8 +5711,7 @@ densify_polyline <- function(px, py, spacing) {
 #'   runs through. A single number of at least 0. The default, `Inf`, draws
 #'   every label. A finite value leaves out every label whose box hits more
 #'   than that many things, after placement and without placing the labels
-#'   again, so
-#'   `max.overlaps = 0` leaves out exactly the labels reported as
+#'   again, so `max.overlaps = 0` leaves out exactly the labels reported as
 #'   `unresolved`. The labels that stay do not move.
 #' @param wrap Width in characters to wrap the label text to, through
 #'   [base::strwrap()], as a single positive whole number. The wrapped text is

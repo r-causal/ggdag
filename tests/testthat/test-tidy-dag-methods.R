@@ -337,6 +337,14 @@ test_that("print says when no adjustment set closes the backdoor paths", {
   )))
 })
 
+test_that("print footer links the help topics when the console supports help links", {
+  withr::local_options(cli.hyperlink = TRUE, cli.hyperlink_help = TRUE)
+  footer <- pillar::tbl_format_footer(tidy_dagitty(dagify(y ~ x)), setup = NULL)
+  expect_match(footer, "x-r-help:ggdag::pull_dag\a", fixed = TRUE)
+  expect_match(footer, "x-r-help:ggdag::pull_dag_data\a", fixed = TRUE)
+  expect_no_match(footer, "?ggdag::", fixed = TRUE)
+})
+
 test_that("dag_paths print output snapshots", {
   # Skip on CI due to platform-dependent RNG differences in layout coordinates
   skip_on_ci()
