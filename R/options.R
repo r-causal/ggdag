@@ -38,9 +38,9 @@
 #' `edge_route` chooses how the ggarrow engine draws directed edges.
 #' `"straight"`, the default, draws straight edges. `"spline"` routes each
 #' directed edge whose path a node blocks around that node with a smooth curve.
-#' `"orthogonal"` draws every directed edge as horizontal and vertical runs
-#' with rounded corners, passing the columns of nodes in between through the
-#' gaps between nodes or around the outside. Routes are worked out in
+#' `"orthogonal"` draws directed edges as horizontal and vertical runs, with
+#' rounded corners by default, passing the columns of nodes in between
+#' through the gaps between nodes or around the outside. Routes are worked out in
 #' millimeters when the plot is drawn, so they're redone when you resize the
 #' plot. Curvature you set yourself,
 #' through [curved()], [curve_edge()], or DAGitty control points, is never

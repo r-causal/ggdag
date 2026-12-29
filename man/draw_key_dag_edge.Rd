@@ -10,7 +10,7 @@ draw_key_dag_edge(data, params, size)
 \item{data}{A data frame containing aesthetic information for the legend key}
 
 \item{params}{Layer parameters. The key draws the arrow with the engine
-their \code{edge_engine} names.}
+named by \code{params$edge_engine}.}
 
 \item{size}{Legend key size (not currently used)}
 }

@@ -48,8 +48,11 @@ an error.}
 
 \item{adjust_exposure_outcome}{If \code{TRUE} (default), automatically shift the
 outcome forward by one time point when it is at the same time point as
-the exposure. All descendants of the outcome are also shifted. Only
-applies in auto mode and when the DAG has exposure and outcome set.}
+the exposure. All descendants of the outcome are also shifted. The shift
+is skipped, with a message, when a \code{fixed_time} pin holds the outcome or
+one of its descendants in place, or when the exposure would have to move
+with the outcome. Only applies in auto mode and when the DAG has exposure
+and outcome set.}
 
 \item{force_y}{If \code{TRUE} (default), run force-directed Y optimization to
 minimize node-edge overlaps. If \code{FALSE}, nodes are evenly spaced within

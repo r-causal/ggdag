@@ -22,9 +22,10 @@ exposure is used, which must then be a single variable.}
 outcome is used, which must then be a single variable.}
 
 \item{conditioned_on}{Defunct. \code{\link[dagitty:instrumentalVariables]{dagitty::instrumentalVariables()}} finds the
-conditioning set each instrument needs and reports it in the
-\code{conditioning_set} and \code{conditioned_on} columns, so there is nothing for
-this argument to do. Supplying a value other than \code{NULL} is an error.}
+conditioning set each instrument needs, and \code{query_instrumental()}
+reports it in the \code{conditioning_set} and \code{conditioned_on} columns, so
+there is nothing for this argument to do. Supplying a value other than
+\code{NULL} is an error.}
 }
 \value{
 A tibble with columns:
@@ -38,7 +39,7 @@ A tibble with columns:
 }
 \description{
 Identify instrumental variables for a given exposure-outcome pair.
-Instrumental variables need exactly one exposure and one outcome.
+\code{query_instrumental()} needs exactly one exposure and one outcome.
 }
 \examples{
 library(ggdag)

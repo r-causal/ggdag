@@ -160,7 +160,7 @@ draw_key_dag_point <- function(data, params, size) {
 #'
 #' @param data A data frame containing aesthetic information for the legend key
 #' @param params Layer parameters. The key draws the arrow with the engine
-#'   their `edge_engine` names.
+#'   named by `params$edge_engine`.
 #' @param size Legend key size (not currently used)
 #'
 #' @return A grob object for the legend key
@@ -247,7 +247,7 @@ draw_key_dag_combined <- function(data, params, size) {
 #'
 #' @param data A data frame containing aesthetic information for the legend key
 #' @param params Layer parameters. The key draws the arrow with the engine
-#'   their `edge_engine` names.
+#'   named by `params$edge_engine`.
 #' @param size Legend key size (not currently used)
 #'
 #' @return A grob object for the legend key
@@ -372,7 +372,7 @@ draw_key_dag_collider <- function(data, params, size) {
 #'
 #' @param data A data frame containing aesthetic information for the legend key
 #' @param params Layer parameters. The key draws the arrow with the engine
-#'   their `edge_engine` names.
+#'   named by `params$edge_engine`.
 #' @param size Legend key size (not currently used)
 #'
 #' @return A grob object for the legend key

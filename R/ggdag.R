@@ -4,8 +4,8 @@
 #'
 #' @details
 #' When `ggdag()` lays the DAG out itself, as the other quick plotting
-#' functions do, the time-ordered layout keeps nodes clear of the edges as
-#' `edge_type` and `edge_engine` draw them. The same holds for a DAG tidied
+#' functions do, the time-ordered layout tries to keep nodes off the edges
+#' as `edge_type` and `edge_engine` draw them. The same holds for a DAG tidied
 #' inside the call, as in `ggdag(tidy_dagitty(dag), edge_type = "arc")`,
 #' because R evaluates that argument only when `ggdag()` first uses it. A DAG
 #' tidied beforehand keeps the layout it was given then, computed for the

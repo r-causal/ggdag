@@ -171,9 +171,10 @@ and \code{geom_dag_text_repel2}. To change a parameter that \code{geom_dag()} se
 on the label layer itself, such as \code{size} or \code{col}, wrap the label geom
 and write your value after the dots:
 \code{label_geom = function(...) geom_dag_label_auto(..., size = 4.6)}. The
-layer uses the value written last, so yours takes effect. Written the
-other way around, \code{function(...) geom_dag_label_auto(size = 4.6, ...)},
-your value comes first and the one \code{geom_dag()} sets is used instead.}
+layer uses the value written last, so yours takes effect. If you write it
+the other way around, as
+\code{function(...) geom_dag_label_auto(size = 4.6, ...)}, your value comes
+first and the one \code{geom_dag()} sets is used instead.}
 
 \item{label_wrap}{Width in characters to wrap the label text to. Only the
 automatic label geoms, \code{\link[=geom_dag_label_auto]{geom_dag_label_auto()}} and

@@ -317,9 +317,9 @@ geom_dag_label <- function(
 #'   the simulation. A simulation cut short by `max.time` stops wherever the
 #'   clock runs out, which depends on the speed and load of the machine.
 #' @param max.iter Maximum number of iterations to try to resolve overlaps.
-#'   Defaults to 3000. Drawing time grows in proportion to `max.iter`, so on a
-#'   large DAG you can lower it to draw faster, with labels that have had less
-#'   time to settle, or raise it to let them settle more fully.
+#'   Defaults to 3000. A higher value gives labels more time to settle and
+#'   can make a large DAG slower to draw; a lower value can draw it faster,
+#'   with labels that have had less time to settle.
 #' @param seed Random seed for the repel simulation. Defaults to 1234, so the
 #'   same plot drawn at the same size places its labels the same way in every
 #'   session, as long as `max.iter` rather than `max.time` ends the
@@ -2220,10 +2220,11 @@ geom_dag_ggarrow_edges <- function(
 #' @param edge_route How the ggarrow engine draws directed edges, one of
 #'   `"straight"` (the default), `"spline"`, or `"orthogonal"`. `"spline"`
 #'   detours an edge whose path a node blocks around that node with a smooth
-#'   curve; `"orthogonal"` draws every edge as horizontal and vertical runs
-#'   with rounded corners. Both work out the routes in millimeters when the
-#'   plot is drawn. The ggraph engine can't route edges: asking it to gives a
-#'   warning, and the edges are drawn unrouted.
+#'   curve; `"orthogonal"` draws directed edges as horizontal and vertical
+#'   runs, with rounded corners by default. Both work out the routes in
+#'   millimeters when the plot is drawn. The ggraph engine can't route edges;
+#'   if you ask for routing with it, you get a warning and the edges are drawn
+#'   unrouted.
 #' @param edge_route_options An object from [edge_route_options()] with the
 #'   router's settings, or `NULL` (the default) for the router's own. It is
 #'   used only when `edge_route` names a routing mode.
@@ -2260,9 +2261,10 @@ geom_dag_ggarrow_edges <- function(
 #'   on the label layer itself, such as `size` or `col`, wrap the label geom
 #'   and write your value after the dots:
 #'   `label_geom = function(...) geom_dag_label_auto(..., size = 4.6)`. The
-#'   layer uses the value written last, so yours takes effect. Written the
-#'   other way around, `function(...) geom_dag_label_auto(size = 4.6, ...)`,
-#'   your value comes first and the one `geom_dag()` sets is used instead.
+#'   layer uses the value written last, so yours takes effect. If you write it
+#'   the other way around, as
+#'   `function(...) geom_dag_label_auto(size = 4.6, ...)`, your value comes
+#'   first and the one `geom_dag()` sets is used instead.
 #' @param label_wrap Width in characters to wrap the label text to. Only the
 #'   automatic label geoms, [geom_dag_label_auto()] and
 #'   [geom_dag_text_auto()], wrap their text; the repel label geoms are not
@@ -2893,7 +2895,7 @@ warn_dropped_fan_edge_route <- function() {
   warn(
     c(
       "{.fun ggdag_paths_fan} can't route its edges.",
-      "x" = "It draws one curved copy of each edge per open path, so the {.field edge_route} value {.val {edge_route}} is ignored.",
+      "x" = "It draws one copy of each edge per open path and curves repeated copies apart, so the {.field edge_route} value {.val {edge_route}} is ignored.",
       "i" = "Use {.fun ggdag_paths} to draw the same paths with routed edges."
     ),
     warning_class = "ggdag_edge_route_warning"

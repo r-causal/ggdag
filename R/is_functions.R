@@ -123,7 +123,7 @@ is_adjustment_set <- function(.dag, Z, exposure = NULL, outcome = NULL) {
     abort(
       c(
         "Both {.arg from} and {.arg to} must be set.",
-        "i" = "Pass them directly, or set an exposure and an outcome on the DAG for them to default to."
+        "i" = "Pass them directly, or set an exposure and an outcome on the DAG to use as the defaults."
       ),
       error_class = "ggdag_missing_error",
       call = call
@@ -190,7 +190,7 @@ is_d_connected <- function(
 #' @inheritParams dag_params
 #' @param .var A character string specifying the variable to test
 #' @param exposure,outcome For `is_instrumental()`, a single exposure and a
-#'   single outcome variable name. Instrumental variables need exactly one of
+#'   single outcome variable name. `is_instrumental()` needs exactly one of
 #'   each. If `NULL`, the default, the DAG's exposure or outcome is used, which
 #'   must then be a single variable.
 #'

@@ -334,7 +334,7 @@ query_paths_pair <- function(
 #' Query Instrumental Variables
 #'
 #' Identify instrumental variables for a given exposure-outcome pair.
-#' Instrumental variables need exactly one exposure and one outcome.
+#' `query_instrumental()` needs exactly one exposure and one outcome.
 #'
 #' @inheritParams dag_params
 #' @param exposure A single exposure variable name. If `NULL`, the DAG's
@@ -342,9 +342,10 @@ query_paths_pair <- function(
 #' @param outcome A single outcome variable name. If `NULL`, the DAG's
 #'   outcome is used, which must then be a single variable.
 #' @param conditioned_on Defunct. [dagitty::instrumentalVariables()] finds the
-#'   conditioning set each instrument needs and reports it in the
-#'   `conditioning_set` and `conditioned_on` columns, so there is nothing for
-#'   this argument to do. Supplying a value other than `NULL` is an error.
+#'   conditioning set each instrument needs, and `query_instrumental()`
+#'   reports it in the `conditioning_set` and `conditioned_on` columns, so
+#'   there is nothing for this argument to do. Supplying a value other than
+#'   `NULL` is an error.
 #'
 #' @return A tibble with columns:
 #'   - `instrument`: The instrumental variable
@@ -379,9 +380,9 @@ query_instrumental <- function(
         "{.arg conditioned_on} is defunct and must be {.code NULL}.",
         "x" = "An instrument's conditioning set cannot be chosen: conditioning
                on further variables can stop an instrument from being one.",
-        "i" = "{.fun dagitty::instrumentalVariables} works the set out itself
-               and reports it in the {.field conditioning_set} and
-               {.field conditioned_on} columns."
+        "i" = "{.fun dagitty::instrumentalVariables} works the set out itself,
+               and {.fun query_instrumental} reports it in the
+               {.field conditioning_set} and {.field conditioned_on} columns."
       ),
       error_class = "ggdag_defunct_error"
     )

@@ -137,7 +137,7 @@ millimeter fields and \code{tight_penalty} are worked out from the median drawn
 node radius, which isn't known until the plot is drawn, so an object that
 leaves them unset works at any plot size. The automatic label geoms,
 \code{\link[=geom_dag_label_auto]{geom_dag_label_auto()}} and \code{\link[=geom_dag_text_auto]{geom_dag_text_auto()}}, use the same object as
-the edges, so labels stay clear of the routed paths.
+the edges, so they place labels to avoid the routed paths.
 
 The router chooses among possible routes by adding up their costs.
 Penalties are measured in node radii: a penalty of 2 costs as much as
@@ -151,9 +151,8 @@ through the gaps in each column, or as a free arch that bows around them.
 
 \code{bend_penalty}, \code{crossing_penalty}, \code{congestion_penalty}, \code{head_penalty},
 and \code{tight_penalty} are costs, so \code{0} turns off the rule a cost enforces
-rather than being an error, as does \code{crossing_saturation = FALSE}. The
-defaults suit most plots; set one to \code{0} when a plot looks better without
-that rule.
+rather than being an error. The defaults suit most plots; set one to \code{0}
+when a plot looks better without that rule.
 }
 
 \examples{

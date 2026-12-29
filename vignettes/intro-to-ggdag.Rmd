@@ -46,7 +46,7 @@ tidy_dagitty(dag)
 
 Note that, while `dagitty` supports a number of graph types, `ggdag` currently only supports DAGs. 
 
-`dagitty` uses a syntax similar to the [DOT language of Graphviz](https://graphviz.gitlab.io/doc/info/lang.html). This syntax is compact, but `ggdag` also has `dagify()`, which creates a `dagitty` object from R formulas. `dagify()` accepts any number of formulas to create a DAG. It also has options for declaring which variables are exposures, outcomes, or latent, as well as coordinates and labels for each node.
+`dagitty` uses a syntax similar to the [DOT language of Graphviz](https://graphviz.gitlab.io/doc/info/lang.html). This syntax is compact, but `ggdag` also has `dagify()`, which creates a `dagitty` object from R formulas. `dagify()` accepts any number of formulas to create a DAG. It also has options for declaring which variables are exposures, outcomes, or latent variables, as well as coordinates and labels for each node.
 
 ```{r dagify}
 dagified <- dagify(
@@ -77,7 +77,7 @@ str(tidy_dag)
 
 #  Working with DAGs
 
-Most of the analytic functions in `dagitty` have extensions in `ggdag` and are named `node_*()` when they work on specific nodes and `dag_*()` when they work on the entire DAG. A simple example is `node_parents()`, which adds a `parent` column identifying the parents of a given variable:
+`ggdag` extends most of the analytic functions in `dagitty`. The extensions are named `node_*()` when they work on specific nodes and `dag_*()` when they work on the entire DAG. A simple example is `node_parents()`, which adds a `parent` column identifying the parents of a given variable:
 
 ```{r parents}
 node_parents(tidy_dag, "x")
@@ -112,7 +112,7 @@ bigger_dag |>
 
 #  Plotting DAGs
 
-Most `dag_*()` and `node_*()` functions have a corresponding `ggdag_*()` function for quickly plotting the results. They call the corresponding `dag_*()` or `node_*()` function internally and plot the results in `ggplot2`.
+Most `dag_*()` and `node_*()` functions have a corresponding `ggdag_*()` function for quickly plotting the results. Each `ggdag_*()` function calls its `dag_*()` or `node_*()` counterpart internally and plots the results with `ggplot2`.
 
 ```{r ggdag_path, fig.width = 9, fig.height = 4.5}
 ggdag_paths(bigger_dag)
@@ -182,7 +182,7 @@ dagify(
 
 There are also geoms for adding text and labels. `geom_dag_label_auto()` and `geom_dag_text_auto()` try to place each label clear of the nodes and edges, the same way every time at a given plot size. `ggdag()` and the other quick plotting functions use `geom_dag_label_auto()` when `use_labels = TRUE`. `geom_dag_label_repel()` and `geom_dag_text_repel()` are based on the geoms in `ggrepel`. There is also a special geom called `geom_dag_collider_edges()` that highlights any biasing pathways opened by adjusting for collider nodes. See the [vignette introducing DAGs](intro-to-dags.html) for more information.
 
-The `ggarrow` edge engine can also route edges around nodes. With `edge_route = "spline"`, an edge that passes through a node curves smoothly around it; with `edge_route = "orthogonal"`, every directed edge is drawn as horizontal and vertical runs. Routes are computed in millimeters when the plot is drawn, and `edge_route_options()` sets the routing parameters. Any distance you leave unset is derived from the drawn node size, so the same options work at every plot size.
+The `ggarrow` edge engine can also route edges around nodes. With `edge_route = "spline"`, an edge that passes through a node curves smoothly around it; with `edge_route = "orthogonal"`, directed edges are drawn as horizontal and vertical runs. Routes are computed in millimeters when the plot is drawn, and `edge_route_options()` sets the routing parameters. Any distance you leave unset is derived from the drawn node size, so the same options work at every plot size.
 
 ```{r routing}
 routed_dag <- dagify(

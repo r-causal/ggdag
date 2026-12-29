@@ -35,15 +35,18 @@ behavior back.
   - orders the nodes within each time point to reduce edge crossings;
   - moves nodes off edges that would pass through them (`force_y = TRUE`);
   - moves the outcome one time point later when it shares a time point with
-    the exposure (`adjust_exposure_outcome = TRUE`);
+    the exposure (`adjust_exposure_outcome = TRUE`), unless a `fixed_time`
+    pin holds it back or the exposure would have to move with it;
   - keeps nodes joined by a bidirected edge on one time point, rather than
     treating the edge as directed;
-  - places every node one time point before its earliest child under the
-    default `auto_sort_direction = "right"`, as documented (0.2.13 could
-    leave a node several time points before its only child).
+  - places each node that has children as close as possible to its
+    earliest child under the default `auto_sort_direction = "right"`, as
+    documented (0.2.13 could leave a node several time points before its
+    only child).
 
   Use `time_ordered_coords(force_y = FALSE, adjust_exposure_outcome = FALSE)`
-  for evenly spaced time points closest to the 0.2.13 picture.
+  for nodes spaced evenly within each time point, closest to the 0.2.13
+  picture.
 
 * `time_ordered_coords(.vars)`, with the time periods given, still returns
   the evenly spread tibble of coordinates ggdag 0.2.13 returned. It now
@@ -187,9 +190,10 @@ behavior back.
 
 * `dag_paths()` and `ggdag_paths()` add a `path_type` column (#137).
 
-* `dag_adjustment_sets()` writes new labels in the `set` column, which
-  `ggdag_adjustment_set()` uses for its panel titles, for the two cases that
-  have no set of variables to list. A DAG whose backdoor paths no adjustment
+* `dag_adjustment_sets()` has new labels in the `set` column for the two
+  cases with no variables to list: a DAG with no valid adjustment set and an
+  empty adjustment set. `ggdag_adjustment_set()` uses these labels as panel
+  titles. A DAG whose backdoor paths no adjustment
   set closes is now labeled "No adjustment set closes every backdoor path"
   (was "{(No Way to Block Backdoor Paths)}"), and the empty adjustment set is
   labeled "{} (no adjustment needed)" (was
@@ -214,9 +218,9 @@ behavior back.
 * `is_collider()`, `is_downstream_collider()`, `node_collider()`, and
   `ggdag_collider()` count the arrowheads that bidirected edges contribute,
   so a variable with a directed parent and a bidirected partner, or two
-  bidirected partners, is now a collider. `control_for()`, `ggdag_adjust()`,
-  and `activate_collider_paths()` draw the path that conditioning on such a
-  collider opens.
+  bidirected partners, is now a collider. `control_for()` and
+  `activate_collider_paths()` add the path that conditioning on such a
+  collider opens, and `ggdag_adjust()` draws it.
 
 * A `dagify()` formula that mixes arrow types now keeps each term's arrow:
   `y ~ x + ~z` gives `x -> y` and `y <-> z`. Previously every term of such a
@@ -362,8 +366,8 @@ behavior back.
   They also take `node_size`, `n_edge_points`, and `n_node_points`.
 
 * Plots drawn with the automatic label geoms now leave room in the panel for
-  the labels, so a label for a node at the edge of the panel is no longer
-  pushed far from its node or drawn on top of other nodes and edges.
+  the labels, so a label for a node at the edge of the panel is less likely
+  to be pushed far from its node or drawn on top of other nodes and edges.
 
 ### Edges
 
@@ -376,8 +380,8 @@ behavior back.
   the `edge_route` argument and option (`"straight"`, the default,
   `"spline"`, or `"orthogonal"`), and `edge_route_options()` for the
   routing parameters. Edges are routed around the nodes in their way when the
-  plot is drawn, and the automatic label geoms keep labels clear of the
-  routes.
+  plot is drawn, and the automatic label geoms place labels to avoid the
+  routed paths.
 
 * Per-edge curvature under the ggarrow engine: `curved()` in a `dagify()`
   formula, `curve_edge()`, and `set_curve_edges()`.
@@ -567,7 +571,7 @@ behavior back.
   automatic label geoms is C++ compiled through cpp11, so installing ggdag
   from source needs a C++ compiler.
 
-* ggdag now requires R >= 4.1.0 (was 3.4.0) and imports cli (>= 3.0.0),
+* ggdag now requires R >= 4.1.0 (was 3.4.0) and imports cli (>= 3.4.0),
   lifecycle (>= 1.0.3), and ggarrow (>= 0.2.1). It requires
   ggplot2 >= 3.5.0 (was 3.0.0), dplyr >= 1.1.1, and ggrepel >= 0.9.7. bench
   and ragg are new suggested packages, and testthat >= 3.2.0 is suggested.

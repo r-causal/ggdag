@@ -56,8 +56,8 @@ gives it, and a data frame there is that direction's data as it stands.}
 
 \item{route}{How to route the edges: \code{"spline"} (the default) draws a
 blocked edge as a smooth curve around the obstacle and leaves unblocked
-edges straight. \code{"orthogonal"} draws every edge as horizontal and
-vertical runs with rounded corners, passing the columns of nodes in
+edges straight. \code{"orthogonal"} draws edges as horizontal and vertical
+runs, with rounded corners by default, passing the columns of nodes in
 between through the gaps between nodes or around the outside.}
 
 \item{clearance}{The gap, in millimeters, that a routed edge keeps from the
@@ -152,14 +152,15 @@ A list of \code{\link[ggplot2:layer]{ggplot2::layer()}} objects that can be adde
 \description{
 \code{geom_dag_routed_arrows()} draws DAG edges with the ggarrow engine and
 routes each directed edge that runs through a node around that node.
-Routes are worked out in millimeters when the plot is drawn, so a detour
-clears the drawn nodes whatever the shape of the panel, and the routes are
-redone when you resize the plot. Unblocked edges stay straight, and
-bidirected edges are drawn as arcs by the same geom \code{\link[=geom_dag_arrows]{geom_dag_arrows()}}
-uses. Routing is deterministic: the same DAG drawn at the same size always
-gets the same routes. In spline mode, an unblocked edge that would run
-through another edge's arrowhead is nudged a few millimeters past it, so it
-still looks straight and the arrowhead isn't covered.
+Routes are worked out in millimeters when the plot is drawn, so the
+router plans detours around the nodes as they are drawn, whatever the
+shape of the panel, and works the routes out again when you resize the
+plot. Bidirected edges are drawn as arcs by the same geom
+\code{\link[=geom_dag_arrows]{geom_dag_arrows()}} uses. Routing is deterministic: the same DAG drawn at
+the same size always gets the same routes. In spline mode, unblocked edges
+are drawn straight; one that would run through another edge's arrowhead is
+nudged a few millimeters past it, so it still looks straight and the
+arrowhead isn't covered.
 }
 \details{
 Curvature you set is never rerouted. When the data has an \code{edge_curvature}

@@ -97,9 +97,9 @@ value, these functions scale it by \code{10/8}.
 \code{edge_route} chooses how the ggarrow engine draws directed edges.
 \code{"straight"}, the default, draws straight edges. \code{"spline"} routes each
 directed edge whose path a node blocks around that node with a smooth curve.
-\code{"orthogonal"} draws every directed edge as horizontal and vertical runs
-with rounded corners, passing the columns of nodes in between through the
-gaps between nodes or around the outside. Routes are worked out in
+\code{"orthogonal"} draws directed edges as horizontal and vertical runs, with
+rounded corners by default, passing the columns of nodes in between
+through the gaps between nodes or around the outside. Routes are worked out in
 millimeters when the plot is drawn, so they're redone when you resize the
 plot. Curvature you set yourself,
 through \code{\link[=curved]{curved()}}, \code{\link[=curve_edge]{curve_edge()}}, or DAGitty control points, is never

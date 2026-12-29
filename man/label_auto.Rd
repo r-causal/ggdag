@@ -121,15 +121,15 @@ admissible spot within it exists.}
 \item{segment.colour, segment.size}{Color and linewidth of the leader
 lines.}
 
-\item{max.overlaps}{Maximum number of things a label's final box may still
-hit and be drawn anyway: the nodes it penetrates, the drawn edges within
-the placement margins, the other label boxes it overlaps, the panel
-bounds it spills, and the other nodes and label boxes its leader line
-runs through. A single number of at least 0. The default, \code{Inf}, draws
-every label. A finite value leaves out every label whose box hits more
-than that many things, after placement and without placing the labels
-again, so \code{max.overlaps = 0} leaves out exactly the labels reported as
-\code{unresolved}. The labels that stay do not move.}
+\item{max.overlaps}{Maximum number of overlaps a label may have in its
+final spot and still be drawn. Each of these counts as one: a node its
+box penetrates, a drawn edge within the placement margins, another label
+box it overlaps, the panel bounds when it spills them, and another node
+or label box its leader line runs through. A single number of at least
+0. The default, \code{Inf}, draws every label. A finite value leaves out every
+label with more overlaps than that, after placement and without placing
+the labels again, so \code{max.overlaps = 0} leaves out exactly the labels
+reported as \code{unresolved}. The labels that stay do not move.}
 
 \item{wrap}{Width in characters to wrap the label text to, through
 \code{\link[base:strwrap]{base::strwrap()}}, as a single positive whole number. The wrapped text is
@@ -194,8 +194,8 @@ layer or on the plot, overrides both.
 }
 \section{Placement rules}{
 
-Placement works in millimeters on the device, so the labels of a plot are
-placed the same way at every size that gives them the same room. A
+Placement works in millimeters on the device, so a plot drawn at the same
+size on the same device gets the same label positions every time. A
 label box is admissible when it clears every node disc, comes no closer
 than 1 mm to a drawn edge and 2 mm to the last 5 mm of one (where the
 arrowhead is), overlaps no other label box, and stays inside the panel by
@@ -243,10 +243,11 @@ device window, doesn't warn again. Use \code{max.overlaps} to leave those labels
 out rather than drawing them over the plot, or \code{wrap} to give long labels
 smaller boxes.
 
-The search stops after a fixed amount of work, counted in geometric
-comparisons rather than seconds, so it does the same work and gives the
-same placement on every run. Plots with up to about 50 labels drawn at 7 by
-5 inches stay within it; dense plots with 50 to 80 labels can reach it.
+The search stops after a fixed amount of work, its work budget, counted in
+geometric comparisons rather than seconds, so it does the same work and
+gives the same placement on every run. Plots with up to about 50 labels
+drawn at 7 by 5 inches usually finish within the budget; dense plots with
+50 to 80 labels can reach it.
 Above about 170 labels, the budget grows with the number of labels, up to a
 cap reached at about 200 labels. At the cap, 1000 labels take a little over
 30 seconds, the default time limit of \code{\link[=geom_dag_label_repel]{geom_dag_label_repel()}}. A plot that

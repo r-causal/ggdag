@@ -184,7 +184,7 @@
       No adjustment set closes every backdoor path.
       ! Common reasons include:
       * The graph has a cycle.
-      * The backdoor paths can't be closed with the variables in the DAG.
+      * A bidirected edge, an unmeasured common cause, joins the exposure and the outcome.
       * Variables needed to close them are latent (unmeasured).
 
 # dag_paths print output snapshots

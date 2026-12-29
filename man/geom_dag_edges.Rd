@@ -76,10 +76,11 @@ opposite sides.}
 \item{edge_route}{How the ggarrow engine draws directed edges, one of
 \code{"straight"} (the default), \code{"spline"}, or \code{"orthogonal"}. \code{"spline"}
 detours an edge whose path a node blocks around that node with a smooth
-curve; \code{"orthogonal"} draws every edge as horizontal and vertical runs
-with rounded corners. Both work out the routes in millimeters when the
-plot is drawn. The ggraph engine can't route edges: asking it to gives a
-warning, and the edges are drawn unrouted.}
+curve; \code{"orthogonal"} draws directed edges as horizontal and vertical
+runs, with rounded corners by default. Both work out the routes in
+millimeters when the plot is drawn. The ggraph engine can't route edges;
+if you ask for routing with it, you get a warning and the edges are drawn
+unrouted.}
 
 \item{edge_route_options}{An object from \code{\link[=edge_route_options]{edge_route_options()}} with the
 router's settings, or \code{NULL} (the default) for the router's own. It is

@@ -27,8 +27,8 @@ Assess if a variable confounds a relationship
 A confounder is a common cause of \code{x} and \code{y}. \code{z} therefore has to reach
 \code{x} by a directed path that does not run through \code{y}, and reach \code{y} by a
 directed path that does not run through \code{x}. It isn't enough for \code{x} and
-\code{y} to be descendants of \code{z}: descent passes through \code{x}, so every cause of
-\code{x}, such as an instrument, would qualify even though it opens no backdoor
+\code{y} to be descendants of \code{z}: when \code{x} causes \code{y}, every cause of \code{x}, such
+as an instrument, is an ancestor of both, even though it opens no backdoor
 path.
 }
 \examples{

@@ -114,7 +114,7 @@ edge_route_rc_min <- 0.8
 #' node radius, which isn't known until the plot is drawn, so an object that
 #' leaves them unset works at any plot size. The automatic label geoms,
 #' [geom_dag_label_auto()] and [geom_dag_text_auto()], use the same object as
-#' the edges, so labels stay clear of the routed paths.
+#' the edges, so they place labels to avoid the routed paths.
 #'
 #' The router chooses among possible routes by adding up their costs.
 #' Penalties are measured in node radii: a penalty of 2 costs as much as
@@ -210,9 +210,8 @@ edge_route_rc_min <- 0.8
 #' @section Penalties set to zero:
 #' `bend_penalty`, `crossing_penalty`, `congestion_penalty`, `head_penalty`,
 #' and `tight_penalty` are costs, so `0` turns off the rule a cost enforces
-#' rather than being an error, as does `crossing_saturation = FALSE`. The
-#' defaults suit most plots; set one to `0` when a plot looks better without
-#' that rule.
+#' rather than being an error. The defaults suit most plots; set one to `0`
+#' when a plot looks better without that rule.
 #'
 #' @returns An object of class `ggdag_edge_route_options`, a list of the
 #'   fifteen fields, with the ones you didn't set left as `NULL`.

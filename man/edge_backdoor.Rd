@@ -42,7 +42,7 @@ or "other", or "both" for an edge on paths of more than one kind.
 }
 \description{
 \code{edge_backdoor()} classifies each edge of a DAG by the kinds of path between
-the exposure and outcome it lies on: direct causal paths, backdoor paths,
+the exposure and outcome it lies on: directed causal paths, backdoor paths,
 other paths, or more than one kind.
 }
 \details{

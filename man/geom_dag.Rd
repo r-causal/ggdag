@@ -113,9 +113,10 @@ and \code{geom_dag_text_repel2}. To change a parameter that \code{geom_dag()} se
 on the label layer itself, such as \code{size} or \code{col}, wrap the label geom
 and write your value after the dots:
 \code{label_geom = function(...) geom_dag_label_auto(..., size = 4.6)}. The
-layer uses the value written last, so yours takes effect. Written the
-other way around, \code{function(...) geom_dag_label_auto(size = 4.6, ...)},
-your value comes first and the one \code{geom_dag()} sets is used instead.}
+layer uses the value written last, so yours takes effect. If you write it
+the other way around, as
+\code{function(...) geom_dag_label_auto(size = 4.6, ...)}, your value comes
+first and the one \code{geom_dag()} sets is used instead.}
 
 \item{n_edge_points}{Number of points traced along each edge for label
 placement, passed to the label geom. \code{NULL}, the default, uses the geom's
@@ -154,10 +155,11 @@ If \code{use_labels = TRUE}, the default is to use \code{label}.}
 \item{edge_route}{How the ggarrow engine draws directed edges, one of
 \code{"straight"} (the default), \code{"spline"}, or \code{"orthogonal"}. \code{"spline"}
 detours an edge whose path a node blocks around that node with a smooth
-curve; \code{"orthogonal"} draws every edge as horizontal and vertical runs
-with rounded corners. Both work out the routes in millimeters when the
-plot is drawn. The ggraph engine can't route edges: asking it to gives a
-warning, and the edges are drawn unrouted.}
+curve; \code{"orthogonal"} draws directed edges as horizontal and vertical
+runs, with rounded corners by default. Both work out the routes in
+millimeters when the plot is drawn. The ggraph engine can't route edges;
+if you ask for routing with it, you get a warning and the edges are drawn
+unrouted.}
 
 \item{edge_route_options}{An object from \code{\link[=edge_route_options]{edge_route_options()}} with the
 router's settings, or \code{NULL} (the default) for the router's own. It is

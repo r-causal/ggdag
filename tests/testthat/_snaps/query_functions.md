@@ -78,7 +78,7 @@
       Error in `query_instrumental()`:
       ! `conditioned_on` is defunct and must be `NULL`.
       x An instrument's conditioning set cannot be chosen: conditioning on further variables can stop an instrument from being one.
-      i `dagitty::instrumentalVariables()` works the set out itself and reports it in the conditioning_set and conditioned_on columns.
+      i `dagitty::instrumentalVariables()` works the set out itself, and `query_instrumental()` reports it in the conditioning_set and conditioned_on columns.
 
 ---
 

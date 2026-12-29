@@ -5,8 +5,8 @@
 #' [dagitty::instrumentalVariables()] for details.
 #'
 #' @inheritParams dag_params
-#' @param exposure A single exposure variable name. Instrumental variables
-#'   need exactly one exposure and one outcome. If `NULL`, the default, the
+#' @param exposure A single exposure variable name. These functions need
+#'   exactly one exposure and one outcome. If `NULL`, the default, the
 #'   DAG's exposure is used, which must then be a single variable.
 #' @param outcome A single outcome variable name. If `NULL`, the default, the
 #'   DAG's outcome is used, which must then be a single variable.

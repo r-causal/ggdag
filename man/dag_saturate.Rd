@@ -49,7 +49,8 @@ A \code{tidy_dagitty} object
 }
 \description{
 \code{dag_saturate()} adds an edge from each node to every node later in the
-DAG's time order, which it works out from the directed edges. Set
+DAG's time order, which it works out from the directed edges. Nodes with
+no edges are left out of the saturation. Set
 \code{use_existing_coords = TRUE} to lay the result out with the DAG's existing
 coordinates. To create a saturated DAG from scratch, see
 \code{\link[=as_tidy_dagitty.list]{as_tidy_dagitty.list()}}. \code{dag_prune()} removes edges from a DAG, which is

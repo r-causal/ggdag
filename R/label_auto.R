@@ -4494,36 +4494,47 @@ warn_unresolved_labels <- function(
     list("vec-trunc" = length(unresolved))
   )
   dropped_names <- cli::cli_vec(dropped, list("vec-trunc" = length(dropped)))
-  hint <- if (kept_any && parse) {
-    "Draw the plot on a larger device or shorten the labels, or leave {cli::qty(n_unresolved)}{?it/them} out with {.code max.overlaps = 0}."
-  } else if (kept_any) {
-    "Draw the plot on a larger device, shorten the labels, wrap them with {.arg label_wrap} in {.fn ggdag}, the other {.code ggdag_*()} functions, or {.fn geom_dag} (or {.arg wrap} in {.fn geom_dag_label_auto} and {.fn geom_dag_text_auto}), or leave {cli::qty(n_unresolved)}{?it/them} out with {.code max.overlaps = 0}."
-  } else if (parse) {
-    "Draw the plot on a larger device, or shorten the labels, to make room for {cli::qty(n_unresolved)}{?it/them}."
+  # Plotmath labels can't be wrapped, so their hint leaves wrapping out
+  wrap_hint <- if (!parse) {
+    c(
+      "i" = "To wrap long labels, use {.arg label_wrap} in {.fn ggdag}, {.fn geom_dag}, or the other {.code ggdag_*()} functions, or {.arg wrap} in {.fn geom_dag_label_auto} and {.fn geom_dag_text_auto}."
+    )
+  }
+  hint <- if (kept_any) {
+    c(
+      "i" = "Draw the plot on a larger device or shorten the labels.",
+      wrap_hint,
+      "i" = "To leave {cli::qty(n_unresolved)}{?it/them} out, use {.code max.overlaps = 0}."
+    )
   } else {
-    "Draw the plot on a larger device, shorten the labels, or wrap them with {.arg label_wrap} in {.fn ggdag}, the other {.code ggdag_*()} functions, or {.fn geom_dag} (or {.arg wrap} in {.fn geom_dag_label_auto} and {.fn geom_dag_text_auto}) to make room for {cli::qty(n_unresolved)}{?it/them}."
+    c(
+      "i" = "Draw the plot on a larger device or shorten the labels to make room for {cli::qty(n_unresolved)}{?it/them}.",
+      wrap_hint
+    )
   }
   # A plot that ran out of work rather than room is not helped by a larger
   # device so much as by fewer labels to place, or by the repelled labels,
   # which have no work budget.
   stopped <- if (budget) {
-    hint <- "Label fewer nodes or shorten the labels, or place them with {.fn geom_dag_label_repel}, which has no work budget."
+    hint <- c(
+      "i" = "Label fewer nodes or shorten the labels, or place them with {.fn geom_dag_label_repel}, which has no work budget."
+    )
     c(
       "!" = "Placement stopped at its work budget before it had searched every label's spots."
     )
   }
   if (n_dropped > 0) {
     detail <- if (kept_any) {
-      "{n_dropped} of them {?was/were} left out for overlapping more things than {.arg max.overlaps} allows: {.val {dropped_names}}."
+      "{n_dropped} of them {?was/were} left out for having more overlaps than {.arg max.overlaps} allows: {.val {dropped_names}}."
     } else {
-      "{cli::qty(n_dropped)}{?It/They} {?was/were} left out for overlapping more things than {.arg max.overlaps} allows."
+      "{cli::qty(n_dropped)}{?It/They} {?was/were} left out for having more overlaps than {.arg max.overlaps} allows."
     }
     warn(
       c(
         "{n_unresolved} label{?s} could not be placed in a clear spot: {.val {unresolved_names}}.",
         "x" = detail,
         stopped,
-        "i" = hint
+        hint
       ),
       warning_class = "ggdag_label_unresolved_warning"
     )
@@ -4533,7 +4544,7 @@ warn_unresolved_labels <- function(
     c(
       "{n_unresolved} label{?s} could not be placed in a clear spot: {.val {unresolved_names}}.",
       stopped,
-      "i" = hint
+      hint
     ),
     warning_class = "ggdag_label_unresolved_warning"
   )
@@ -5602,8 +5613,8 @@ densify_polyline <- function(px, py, spacing) {
 #' layer or on the plot, overrides both.
 #'
 #' @section Placement rules:
-#' Placement works in millimeters on the device, so the labels of a plot are
-#' placed the same way at every size that gives them the same room. A
+#' Placement works in millimeters on the device, so a plot drawn at the same
+#' size on the same device gets the same label positions every time. A
 #' label box is admissible when it clears every node disc, comes no closer
 #' than 1 mm to a drawn edge and 2 mm to the last 5 mm of one (where the
 #' arrowhead is), overlaps no other label box, and stays inside the panel by
@@ -5651,10 +5662,11 @@ densify_polyline <- function(px, py, spacing) {
 #' out rather than drawing them over the plot, or `wrap` to give long labels
 #' smaller boxes.
 #'
-#' The search stops after a fixed amount of work, counted in geometric
-#' comparisons rather than seconds, so it does the same work and gives the
-#' same placement on every run. Plots with up to about 50 labels drawn at 7 by
-#' 5 inches stay within it; dense plots with 50 to 80 labels can reach it.
+#' The search stops after a fixed amount of work, its work budget, counted in
+#' geometric comparisons rather than seconds, so it does the same work and
+#' gives the same placement on every run. Plots with up to about 50 labels
+#' drawn at 7 by 5 inches usually finish within the budget; dense plots with
+#' 50 to 80 labels can reach it.
 #' Above about 170 labels, the budget grows with the number of labels, up to a
 #' cap reached at about 200 labels. At the cap, 1000 labels take a little over
 #' 30 seconds, the default time limit of [geom_dag_label_repel()]. A plot that
@@ -5704,15 +5716,15 @@ densify_polyline <- function(px, py, spacing) {
 #'   admissible spot within it exists.
 #' @param segment.colour,segment.size Color and linewidth of the leader
 #'   lines.
-#' @param max.overlaps Maximum number of things a label's final box may still
-#'   hit and be drawn anyway: the nodes it penetrates, the drawn edges within
-#'   the placement margins, the other label boxes it overlaps, the panel
-#'   bounds it spills, and the other nodes and label boxes its leader line
-#'   runs through. A single number of at least 0. The default, `Inf`, draws
-#'   every label. A finite value leaves out every label whose box hits more
-#'   than that many things, after placement and without placing the labels
-#'   again, so `max.overlaps = 0` leaves out exactly the labels reported as
-#'   `unresolved`. The labels that stay do not move.
+#' @param max.overlaps Maximum number of overlaps a label may have in its
+#'   final spot and still be drawn. Each of these counts as one: a node its
+#'   box penetrates, a drawn edge within the placement margins, another label
+#'   box it overlaps, the panel bounds when it spills them, and another node
+#'   or label box its leader line runs through. A single number of at least
+#'   0. The default, `Inf`, draws every label. A finite value leaves out every
+#'   label with more overlaps than that, after placement and without placing
+#'   the labels again, so `max.overlaps = 0` leaves out exactly the labels
+#'   reported as `unresolved`. The labels that stay do not move.
 #' @param wrap Width in characters to wrap the label text to, through
 #'   [base::strwrap()], as a single positive whole number. The wrapped text is
 #'   what is measured, placed, and drawn; a word longer than the width is left
